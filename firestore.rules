@@ -37,18 +37,18 @@ service cloud.firestore {
     // 2. Relational Helpers (Pillar 1)
     // -------------------------------------------------------------------------
     function isAdmin() {
-      return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     function isMember(orgId) {
-      return isVerified() && (
+      return isSignedIn() && (
         exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)) ||
         isAdmin()
       );
     }
 
     function isRole(orgId, role) {
-      return isVerified() && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == role;
+      return isSignedIn() && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == role;
     }
 
     function isOwner(orgId) {
@@ -62,7 +62,8 @@ service cloud.firestore {
     function isValidOrganization(data) {
       return data.name is string && data.name.size() >= 1 && data.name.size() <= 100
           && data.ownerId == request.auth.uid
-          && data.currency is string && data.currency.size() == 3;
+          && data.currency is string
+          && data.plan in ['free', 'standard', 'premium'];
     }
 
     function isValidProduct(data, orgId) {
@@ -82,6 +83,11 @@ service cloud.firestore {
     }
 
     function isValidUser(data) {
+      return (data.email == request.auth.token.email || !data.diff(existing()).affectedKeys().hasAny(['email']))
+          && (data.name is string && data.name.size() >= 1 || !data.diff(existing()).affectedKeys().hasAny(['name']));
+    }
+
+    function isNewUser(data) {
       return data.email == request.auth.token.email
           && data.name is string && data.name.size() >= 1;
     }
@@ -93,8 +99,8 @@ service cloud.firestore {
     // Global User Profiles
     match /users/{userId} {
       allow get: if isSignedIn() && (request.auth.uid == userId || isMember(existing().currentOrgId));
-      allow create: if isVerified() && request.auth.uid == userId && isValidUser(incoming());
-      allow update: if isVerified() && request.auth.uid == userId && isValidUser(incoming())
+      allow create: if isSignedIn() && request.auth.uid == userId && isNewUser(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming())
                     && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'currentOrgId']);
     }
 
@@ -106,14 +112,15 @@ service cloud.firestore {
     // Organizations
     match /organizations/{orgId} {
       allow get: if isMember(orgId);
-      allow create: if isVerified() && isValidId(orgId) && isValidOrganization(incoming());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(orgId) && isValidOrganization(incoming());
       allow update: if isOwner(orgId) && isValidOrganization(incoming())
                     && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt']);
       
       // Members subcollection
       match /members/{memberId} {
         allow read: if isMember(orgId);
-        allow create: if isVerified() && (
+        allow create: if isSignedIn() && (
           // Allow bootstrapping the first member (owner) if org is being created
           (request.auth.uid == memberId && incoming().role == 'owner' && getAfter(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid)
           || isOwner(orgId)

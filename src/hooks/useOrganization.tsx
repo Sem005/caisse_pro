@@ -18,7 +18,23 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
   const [memberships, setMemberships] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Load all memberships for the user
+  // Load all organizations owned by the user
+  useEffect(() => {
+    if (!user) {
+      setMemberships([]);
+      return;
+    }
+
+    const q = query(collection(db, 'organizations'), where('ownerId', '==', user.uid));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const orgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setMemberships(orgs);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
+  // Load current selected organization
   useEffect(() => {
     const loadOrg = async () => {
       // Si l'auth est encore en train de charger, on attend
@@ -31,11 +47,12 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       }
 
       // Si l'utilisateur est connecté mais que le profil n'est pas encore là, 
-      // on reste en état de chargement pour éviter les flashs d'onboarding
+      // on attend que useAuth finisse de créer/charger le profil
       if (!profile) {
         return;
       }
 
+      setLoading(true); // Re-passer en chargement pendant qu'on cherche l'org
       try {
         if (profile.currentOrgId) {
           const orgRef = doc(db, 'organizations', profile.currentOrgId);

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap } from 'lucide-react';
+import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
 import { cn } from '../lib/utils';
@@ -70,7 +70,17 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between p-4 bg-white border-b border-[#E6E6E6]">
-          <h1 className="text-xl font-serif font-bold text-[#5A5A40]">Caisse Pro</h1>
+          <div className="flex items-center gap-3">
+            {activeTab !== 'dashboard' && (
+              <button 
+                onClick={() => setActiveTab('dashboard')}
+                className="p-2 hover:bg-[#F5F5F0] rounded-full transition-all"
+              >
+                <ArrowLeft className="w-5 h-5 text-[#5A5A40]" />
+              </button>
+            )}
+            <h1 className="text-xl font-serif font-bold text-[#5A5A40]">Caisse Pro</h1>
+          </div>
           <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X /> : <Menu />}
           </button>
@@ -109,8 +119,19 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12">
-          {children}
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 relative">
+          {activeTab !== 'dashboard' && (
+            <button 
+              onClick={() => setActiveTab('dashboard')}
+              className="hidden md:flex absolute top-8 lg:top-12 left-4 md:left-2 group items-center gap-2 text-[#8E9299] hover:text-[#5A5A40] transition-all"
+            >
+              <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
+              <span className="text-[10px] font-bold uppercase tracking-widest">Retour</span>
+            </button>
+          )}
+          <div className={cn(activeTab !== 'dashboard' && "mt-12 md:mt-0")}>
+            {children}
+          </div>
         </main>
       </div>
     </div>

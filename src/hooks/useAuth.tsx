@@ -9,7 +9,7 @@ import {
   signInWithEmailAndPassword,
   updateProfile as firebaseUpdateProfile
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 
 interface AuthContextType {
@@ -33,39 +33,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    return onAuthStateChanged(auth, async (user) => {
+    let unsubscribeProfile: (() => void) | null = null;
+    
+    const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+      console.log("Auth state changed:", user?.email);
+      
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+        unsubscribeProfile = null;
+      }
+      
       try {
+        setLoading(true);
         setUser(user);
+        
         if (user) {
-          // Check Admin status
           const adminRef = doc(db, 'admins', user.uid);
           const adminSnap = await getDoc(adminRef);
           setIsAdmin(adminSnap.exists());
-
-          // Load profile
+          
           const docRef = doc(db, 'users', user.uid);
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            setProfile(docSnap.data());
-          } else {
-            const newProfile = {
-              email: user.email,
-              name: user.displayName || 'Utilisateur',
-              createdAt: serverTimestamp(),
-            };
-            await setDoc(docRef, newProfile);
-            setProfile(newProfile);
-          }
+          unsubscribeProfile = onSnapshot(docRef, async (docSnap) => {
+            if (docSnap.exists()) {
+              setProfile(docSnap.data());
+            } else {
+              const newProfile = {
+                email: user.email,
+                name: user.displayName || 'Utilisateur',
+                currentOrgId: '',
+                createdAt: serverTimestamp(),
+              };
+              setDoc(docRef, newProfile).catch(e => console.error(e));
+            }
+            setLoading(false);
+          });
         } else {
           setProfile(null);
           setIsAdmin(false);
+          setLoading(false);
         }
       } catch (error) {
-        console.error("Auth error:", error);
-      } finally {
+        console.error("Auth init error:", error);
         setLoading(false);
       }
     });
+
+    return () => {
+      unsubscribeAuth();
+      if (unsubscribeProfile) unsubscribeProfile();
+    };
   }, []);
 
   const signIn = async () => {

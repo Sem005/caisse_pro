@@ -2,24 +2,32 @@ import React, { useState } from 'react';
 import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuth } from '../hooks/useAuth';
-import { Building2, Plus, ArrowRight, Loader2 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { useOrganization } from '../hooks/useOrganization';
+import { Building2, Plus, ArrowRight, Loader2, Store, ChevronRight } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
 export default function OrgOnboarding() {
   const { user } = useAuth();
+  const { memberships, setOrgId } = useOrganization();
+  const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('XOF');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !name) return;
 
     setLoading(true);
+    setError(null);
     try {
-      const orgId = name.toLowerCase().replace(/\s+/g, '-') + '-' + Math.random().toString(36).substr(2, 5);
-      const orgRef = doc(db, 'organizations', orgId);
+      const orgId = name.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Math.random().toString(36).substr(2, 5);
       
+      const { writeBatch } = await import('firebase/firestore');
+      const batch = writeBatch(db);
+      
+      const orgRef = doc(db, 'organizations', orgId);
       const orgData = {
         name,
         ownerId: user.uid,
@@ -28,11 +36,11 @@ export default function OrgOnboarding() {
         createdAt: serverTimestamp(),
       };
 
-      await setDoc(orgRef, orgData);
+      batch.set(orgRef, orgData);
 
       // Create owner member
       const memberRef = doc(db, 'organizations', orgId, 'members', user.uid);
-      await setDoc(memberRef, {
+      batch.set(memberRef, {
         userId: user.uid,
         role: 'owner',
         orgId,
@@ -41,21 +49,34 @@ export default function OrgOnboarding() {
         createdAt: serverTimestamp(),
       });
 
-      // Update user currentOrgId
-      const userRef = doc(db, 'users', user.uid);
-      await setDoc(userRef, { currentOrgId: orgId }, { merge: true });
-
-      window.location.reload(); // Refresh to update context
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'organizations');
+      await batch.commit();
+      await setOrgId(orgId);
+    } catch (err: any) {
+      console.error("Org creation error:", err);
+      let message = "Erreur lors de la création. Vérifiez votre connexion.";
+      if (err.message?.includes('permission-denied')) {
+        message = "Permission refusée. Votre e-mail doit peut-être être vérifié.";
+      }
+      setError(message);
+      handleFirestoreError(err, OperationType.WRITE, 'organizations');
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSelect = async (orgId: string) => {
+    setLoading(true);
+    await setOrgId(orgId);
+    // Reload will be triggered by setOrgId if it uses window.location.reload logic or we just let App re-render
+  };
+
+  // Decide what to show
+  const showList = memberships.length > 0 && !showCreate;
+
   return (
     <div className="min-h-screen bg-[#F5F5F0] flex items-center justify-center p-4">
       <motion.div 
+        layout
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="max-w-md w-full bg-white rounded-[32px] p-8 shadow-sm border border-[#E6E6E6]"
@@ -64,48 +85,118 @@ export default function OrgOnboarding() {
           <div className="w-16 h-16 bg-[#5A5A40] rounded-full flex items-center justify-center mb-4">
             <Building2 className="text-white w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-serif font-medium text-[#1A1A1A]">Bienvenue sur Caisse Pro</h1>
-          <p className="text-[#8E9299] mt-2">Commençons par configurer votre boutique.</p>
+          <h1 className="text-2xl font-serif font-medium text-[#1A1A1A]">
+            {showList ? 'Vos boutiques' : 'Bienvenue sur Caisse Pro'}
+          </h1>
+          <p className="text-[#8E9299] mt-2">
+            {showList 
+              ? 'Choisissez une boutique pour continuer.' 
+              : 'Commençons par configurer votre boutique.'}
+          </p>
         </div>
 
-        <form onSubmit={handleCreate} className="space-y-6">
-          <div>
-            <label className="block text-xs uppercase tracking-wider font-semibold text-[#8E9299] mb-2">
-              Nom de la boutique
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-1 focus:ring-[#5A5A40] outline-none transition-all"
-              placeholder="Ex: Épicerie du Quartier"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs uppercase tracking-wider font-semibold text-[#8E9299] mb-2">
-              Devise
-            </label>
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-1 focus:ring-[#5A5A40] outline-none transition-all bg-white"
+        <AnimatePresence mode="wait">
+          {showList ? (
+            <motion.div
+              key="list"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              className="space-y-4"
             >
-              <option value="XOF">FCFA (XOF)</option>
-              <option value="EUR">Euro (EUR)</option>
-              <option value="USD">Dollar (USD)</option>
-            </select>
-          </div>
+              <div className="max-h-[300px] overflow-y-auto space-y-3 pr-2 custom-scrollbar">
+                {memberships.map((org) => (
+                  <button
+                    key={org.id}
+                    onClick={() => handleSelect(org.id)}
+                    disabled={loading}
+                    className="w-full flex items-center justify-between p-4 rounded-2xl border border-[#E6E6E6] hover:border-[#5A5A40] hover:bg-[#F5F5F0]/50 transition-all group"
+                  >
+                    <div className="flex items-center gap-4 text-left">
+                      <div className="w-10 h-10 bg-[#F5F5F0] rounded-xl flex items-center justify-center">
+                        <Store className="w-5 h-5 text-[#5A5A40]" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-[#1A1A1A]">{org.name}</p>
+                        <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest">{org.currency}</p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-[#8E9299] group-hover:translate-x-1 transition-transform" />
+                  </button>
+                ))}
+              </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[#5A5A40] hover:bg-[#4A4A30] text-white font-medium py-4 rounded-full flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Créer ma boutique <ArrowRight className="w-5 h-5" /></>}
-          </button>
-        </form>
+              <div className="pt-4 border-t border-[#E6E6E6]">
+                <button
+                  onClick={() => setShowCreate(true)}
+                  className="w-full py-4 rounded-xl border-2 border-dashed border-[#E6E6E6] text-[#8E9299] font-bold uppercase tracking-widest text-[10px] flex items-center justify-center gap-2 hover:border-[#5A5A40] hover:text-[#5A5A40] hover:bg-[#F5F5F0]/30 transition-all"
+                >
+                  <Plus className="w-4 h-4" /> Créer une nouvelle boutique
+                </button>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.form
+              key="form"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              onSubmit={handleCreate}
+              className="space-y-6"
+            >
+              {error && (
+                <div className="p-4 bg-red-50 text-red-600 text-xs font-bold uppercase tracking-widest rounded-xl border border-red-100">
+                  {error}
+                </div>
+              )}
+              {memberships.length > 0 && (
+                <button 
+                  type="button"
+                  onClick={() => setShowCreate(false)}
+                  className="text-[10px] font-bold text-[#8E9299] hover:text-[#5A5A40] uppercase tracking-widest mb-4 flex items-center gap-1"
+                >
+                  <ArrowRight className="w-3 h-3 rotate-180" /> Vos boutiques
+                </button>
+              )}
+              <div>
+                <label className="block text-xs uppercase tracking-wider font-semibold text-[#8E9299] mb-2">
+                  Nom de la boutique
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-1 focus:ring-[#5A5A40] outline-none transition-all"
+                  placeholder="Ex: Épicerie du Quartier"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider font-semibold text-[#8E9299] mb-2">
+                  Devise
+                </label>
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-1 focus:ring-[#5A5A40] outline-none transition-all bg-white"
+                >
+                  <option value="XOF">FCFA (XOF)</option>
+                  <option value="EUR">Euro (EUR)</option>
+                  <option value="USD">Dollar (USD)</option>
+                </select>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-[#5A5A40] hover:bg-[#4A4A30] text-white font-medium py-4 rounded-full flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              >
+                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Créer ma boutique <ArrowRight className="w-5 h-5" /></>}
+              </button>
+            </motion.form>
+          )}
+        </AnimatePresence>
       </motion.div>
     </div>
   );

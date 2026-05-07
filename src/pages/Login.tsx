@@ -18,12 +18,22 @@ export default function Login() {
     setError('');
     try {
       if (isRegister) {
+        if (password.length < 6) throw new Error('Le mot de passe doit faire au moins 6 caractères');
         await signUpEmail(email, password, name);
       } else {
         await signInEmail(email, password);
       }
     } catch (err: any) {
-      setError(err.message || 'Une erreur est survenue');
+      console.error("Login form error:", err);
+      if (err.code === 'auth/operation-not-allowed') {
+        setError('La connexion par e-mail n\'est pas activée dans votre console Firebase (Authentication > Sign-in method).');
+      } else if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+        setError('E-mail ou mot de passe incorrect.');
+      } else if (err.code === 'auth/email-already-in-use') {
+        setError('Cet e-mail est déjà utilisé par un autre compte.');
+      } else {
+        setError(err.message || 'Une erreur est survenue lors de la connexion.');
+      }
     } finally {
       setLoading(false);
     }
