@@ -108,7 +108,7 @@ service cloud.firestore {
       allow get: if isMember(orgId);
       allow create: if isVerified() && isValidId(orgId) && isValidOrganization(incoming());
       allow update: if isOwner(orgId) && isValidOrganization(incoming())
-                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency']);
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt']);
       
       // Members subcollection
       match /members/{memberId} {

@@ -24,6 +24,7 @@ export default function OrgOnboarding() {
         name,
         ownerId: user.uid,
         currency,
+        plan: 'free',
         createdAt: serverTimestamp(),
       };
 

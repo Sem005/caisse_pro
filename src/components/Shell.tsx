@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X } from 'lucide-react';
+import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
 import { cn } from '../lib/utils';
@@ -15,6 +15,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
     { id: 'inventory', label: 'Stock', icon: Package },
     { id: 'sales', label: 'Historique', icon: CreditCard },
     { id: 'credits', label: 'Crédits', icon: User },
+    { id: 'subscription', label: 'Abonnement', icon: Zap },
     { id: 'settings', label: 'Paramètres', icon: Settings },
   ];
 

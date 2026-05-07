@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { LogIn, ShoppingCart, ShieldCheck, Globe } from 'lucide-react';
 import { motion } from 'motion/react';

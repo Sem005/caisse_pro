@@ -8,8 +8,9 @@ import POS from './pages/POS';
 import Inventory from './pages/Inventory';
 import SalesHistory from './pages/SalesHistory';
 import Credits from './pages/Credits';
+import Subscription from './pages/Subscription';
 import Login from './pages/Login';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Zap } from 'lucide-react';
 
 function AppContent() {
   const { user, loading: authLoading } = useAuth();
@@ -42,6 +43,7 @@ function AppContent() {
       case 'inventory': return <Inventory />;
       case 'sales': return <SalesHistory />;
       case 'credits': return <Credits />;
+      case 'subscription': return <Subscription />;
       case 'settings': return (
         <div className="max-w-2xl space-y-8">
            <div>

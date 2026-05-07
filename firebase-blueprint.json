@@ -9,9 +9,11 @@
         "ownerId": { "type": "string", "description": "UID of the owner" },
         "currency": { "type": "string", "description": "Currency code (e.g., XOF)" },
         "whatsapp": { "type": "string", "description": "WhatsApp number for reports" },
+        "plan": { "type": "string", "enum": ["free", "standard", "premium"] },
+        "subscriptionExpiresAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["name", "ownerId", "currency"]
+      "required": ["name", "ownerId", "currency", "plan"]
     },
     "Member": {
       "title": "Member",
