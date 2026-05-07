@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "Organization": {
+      "title": "Organization",
+      "description": "Represents a shop or business entity",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the business" },
+        "ownerId": { "type": "string", "description": "UID of the owner" },
+        "currency": { "type": "string", "description": "Currency code (e.g., XOF)" },
+        "whatsapp": { "type": "string", "description": "WhatsApp number for reports" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerId", "currency"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Association between a user and an organization",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orgId": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner", "cashier"] },
+        "name": { "type": "string" },
+        "email": { "type": "string" }
+      },
+      "required": ["userId", "orgId", "role", "email"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "A product in the shop's inventory",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "buyPrice": { "type": "number" },
+        "sellPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number", "description": "Threshold for low stock alerts" },
+        "category": { "type": "string" },
+        "orgId": { "type": "string" },
+        "barcode": { "type": "string" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "buyPrice", "sellPrice", "stock", "orgId"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "A recorded transaction",
+      "type": "object",
+      "properties": {
+        "total": { "type": "number" },
+        "itemsCount": { "type": "integer" },
+        "paymentMode": { "type": "string", "enum": ["cash", "mobile_money", "credit"] },
+        "cashierId": { "type": "string" },
+        "cashierName": { "type": "string" },
+        "orgId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "isCredit": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["total", "paymentMode", "cashierId", "orgId", "createdAt"]
+    },
+    "SaleItem": {
+      "title": "SaleItem",
+      "description": "Indivdual products in a sale",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "name": { "type": "string" },
+        "quantity": { "type": "number" },
+        "price": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "saleId": { "type": "string" },
+        "orgId": { "type": "string" }
+      },
+      "required": ["productId", "name", "quantity", "price", "subtotal", "saleId", "orgId"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "History of stock changes",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "type": { "type": "string", "enum": ["in", "out", "sale", "adjust"] },
+        "quantity": { "type": "number" },
+        "reason": { "type": "string" },
+        "orgId": { "type": "string" },
+        "cashierId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "type", "quantity", "orgId", "createdAt"]
+    },
+    "Credit": {
+      "title": "Credit",
+      "description": "Tracking customer debts",
+      "type": "object",
+      "properties": {
+        "saleId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "partial", "paid"] },
+        "orgId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["saleId", "customerName", "totalAmount", "paidAmount", "status", "orgId"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Global user profile",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "currentOrgId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name"]
+    }
+  },
+  "firestore": {
+    "/organizations/{orgId}": {
+      "schema": "Organization",
+      "description": "Business settings"
+    },
+    "/organizations/{orgId}/members/{userId}": {
+      "schema": "Member",
+      "description": "Staff in the organization"
+    },
+    "/organizations/{orgId}/products/{productId}": {
+      "schema": "Product",
+      "description": "Inventory items"
+    },
+    "/organizations/{orgId}/sales/{saleId}": {
+      "schema": "Sale",
+      "description": "Individual transactions"
+    },
+    "/organizations/{orgId}/sales/{saleId}/items/{itemId}": {
+      "schema": "SaleItem",
+      "description": "Products within a specific sale"
+    },
+    "/organizations/{orgId}/stock_moves/{moveId}": {
+      "schema": "StockMovement",
+      "description": "History of inventory changes"
+    },
+    "/organizations/{orgId}/credits/{creditId}": {
+      "schema": "Credit",
+      "description": "Customer debts"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Core user information"
+    }
+  }
+}

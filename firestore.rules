@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // -------------------------------------------------------------------------
+    // 0. Global Safety Net
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. Primitive Helpers
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Relational Helpers (Pillar 1)
+    // -------------------------------------------------------------------------
+    function isMember(orgId) {
+      return isVerified() && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid));
+    }
+
+    function isRole(orgId, role) {
+      return isVerified() && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == role;
+    }
+
+    function isOwner(orgId) {
+      return isRole(orgId, 'owner');
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Validation Helpers (Pillar 2)
+    // -------------------------------------------------------------------------
+    
+    function isValidOrganization(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+          && data.ownerId == request.auth.uid
+          && data.currency is string && data.currency.size() == 3;
+    }
+
+    function isValidProduct(data, orgId) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+          && data.buyPrice is number && data.buyPrice >= 0
+          && data.sellPrice is number && data.sellPrice >= 0
+          && data.stock is number
+          && data.orgId == orgId;
+    }
+
+    function isValidSale(data, orgId) {
+      return data.total is number && data.total >= 0
+          && data.paymentMode in ['cash', 'mobile_money', 'credit']
+          && data.cashierId == request.auth.uid
+          && data.orgId == orgId
+          && data.createdAt == request.time;
+    }
+
+    function isValidUser(data) {
+      return data.email == request.auth.token.email
+          && data.name is string && data.name.size() >= 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Collection Matches
+    // -------------------------------------------------------------------------
+
+    // Global User Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isMember(existing().currentOrgId));
+      allow create: if isVerified() && request.auth.uid == userId && isValidUser(incoming());
+      allow update: if isVerified() && request.auth.uid == userId && isValidUser(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'currentOrgId']);
+    }
+
+    // Organizations
+    match /organizations/{orgId} {
+      allow get: if isMember(orgId);
+      allow create: if isVerified() && isValidId(orgId) && isValidOrganization(incoming());
+      allow update: if isOwner(orgId) && isValidOrganization(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency']);
+      
+      // Members subcollection
+      match /members/{memberId} {
+        allow read: if isMember(orgId);
+        allow create: if isVerified() && (
+          // Allow bootstrapping the first member (owner) if org is being created
+          (request.auth.uid == memberId && incoming().role == 'owner' && getAfter(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid)
+          || isOwner(orgId)
+        );
+        allow update: if isOwner(orgId) && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'name']);
+        allow delete: if isOwner(orgId) && memberId != request.auth.uid; // Cannot delete self if owner
+      }
+
+      // Products
+      match /products/{productId} {
+        allow read: if isMember(orgId);
+        allow create: if isOwner(orgId) && isValidId(productId) && isValidProduct(incoming(), orgId);
+        allow update: if isMember(orgId) && isValidProduct(incoming(), orgId) && (
+          // Owner can change anything
+          isOwner(orgId) ||
+          // Cashiers can only perform sales (stock update)
+          (incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt']))
+        );
+      }
+
+      // Sales
+      match /sales/{saleId} {
+        allow read: if isMember(orgId);
+        allow create: if isMember(orgId) && isValidId(saleId) && isValidSale(incoming(), orgId);
+        // Sales are generally immutable for cashiers. Owners might have limited update rights for correction.
+        allow update: if isOwner(orgId) && isValidSale(incoming(), orgId)
+                      && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'paymentMode']);
+        
+        match /items/{itemId} {
+          allow read: if isMember(orgId);
+          allow create: if isMember(orgId) && isValidId(itemId);
+        }
+      }
+
+      // Stock Moves
+      match /stock_moves/{moveId} {
+        allow read: if isMember(orgId);
+        allow create: if isMember(orgId) && isValidId(moveId) && incoming().orgId == orgId;
+      }
+
+      // Credits
+      match /credits/{creditId} {
+        allow read: if isMember(orgId);
+        allow create: if isMember(orgId) && isValidId(creditId) && incoming().orgId == orgId;
+        allow update: if isMember(orgId) && incoming().orgId == orgId
+                      && incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'updatedAt']);
+      }
+    }
+  }
+}

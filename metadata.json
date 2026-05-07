@@ -1,0 +1,12 @@
+{
+  "name": "Caisse Pro",
+  "description": "SaaS de gestion de caisse et de stock pour les commerces d'Afrique de l'Ouest (Bénin, Togo, Côte d'Ivoire...). Optimisé pour mobile et usage hors-ligne.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "Ventes",
+    "Stock",
+    "Rapports"
+  ]
+}
