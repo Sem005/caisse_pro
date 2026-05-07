@@ -36,8 +36,15 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     // 2. Relational Helpers (Pillar 1)
     // -------------------------------------------------------------------------
+    function isAdmin() {
+      return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
     function isMember(orgId) {
-      return isVerified() && exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid));
+      return isVerified() && (
+        exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)) ||
+        isAdmin()
+      );
     }
 
     function isRole(orgId, role) {
@@ -89,6 +96,11 @@ service cloud.firestore {
       allow create: if isVerified() && request.auth.uid == userId && isValidUser(incoming());
       allow update: if isVerified() && request.auth.uid == userId && isValidUser(incoming())
                     && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'currentOrgId']);
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && request.auth.uid == adminId;
+      allow write: if false; // Only manageable via console for safety
     }
 
     // Organizations

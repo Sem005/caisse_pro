@@ -1,13 +1,25 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { 
+  User, 
+  onAuthStateChanged, 
+  signInWithPopup, 
+  GoogleAuthProvider, 
+  signOut,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile as firebaseUpdateProfile
+} from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 
 interface AuthContextType {
   user: User | null;
   profile: any | null;
+  isAdmin: boolean;
   loading: boolean;
   signIn: () => Promise<void>;
+  signInEmail: (email: string, pass: string) => Promise<void>;
+  signUpEmail: (email: string, pass: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: any) => Promise<void>;
 }
@@ -17,6 +29,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<any | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,12 +37,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         setUser(user);
         if (user) {
+          // Check Admin status
+          const adminRef = doc(db, 'admins', user.uid);
+          const adminSnap = await getDoc(adminRef);
+          setIsAdmin(adminSnap.exists());
+
+          // Load profile
           const docRef = doc(db, 'users', user.uid);
           const docSnap = await getDoc(docRef);
           if (docSnap.exists()) {
             setProfile(docSnap.data());
           } else {
-            // Create initial profile
             const newProfile = {
               email: user.email,
               name: user.displayName || 'Utilisateur',
@@ -40,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         } else {
           setProfile(null);
+          setIsAdmin(false);
         }
       } catch (error) {
         console.error("Auth error:", error);
@@ -54,6 +73,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithPopup(auth, provider);
   };
 
+  const signInEmail = async (email: string, pass: string) => {
+    await signInWithEmailAndPassword(auth, email, pass);
+  };
+
+  const signUpEmail = async (email: string, pass: string, name: string) => {
+    const res = await createUserWithEmailAndPassword(auth, email, pass);
+    await firebaseUpdateProfile(res.user, { displayName: name });
+    // Profile will be created by the useEffect hook
+  };
+
   const logout = () => signOut(auth);
 
   const updateProfile = async (data: any) => {
@@ -64,7 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, signIn, logout, updateProfile }}>
+    <AuthContext.Provider value={{ user, profile, isAdmin, loading, signIn, signInEmail, signUpEmail, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

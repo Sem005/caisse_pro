@@ -5,7 +5,7 @@ import { useOrganization } from '../hooks/useOrganization';
 import { cn } from '../lib/utils';
 
 export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
-  const { logout, user } = useAuth();
+  const { logout, user, isAdmin } = useAuth();
   const { currentOrg } = useOrganization();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
@@ -23,8 +23,15 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 bg-white border-right border-[#E6E6E6] py-8 px-4">
         <div className="px-4 mb-8">
-          <h1 className="text-2xl font-serif font-bold text-[#5A5A40]">Caisse Pro</h1>
-          <p className="text-xs text-[#8E9299] font-medium tracking-widest uppercase mt-1">
+          <div className="flex items-center justify-between mb-1">
+            <h1 className="text-2xl font-serif font-bold text-[#5A5A40]">Caisse Pro</h1>
+            {isAdmin && (
+              <span className="bg-emerald-100 text-emerald-700 text-[8px] font-bold px-2 py-0.5 rounded-full uppercase tracking-widest">
+                Admin
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-[#8E9299] font-medium tracking-widest uppercase">
             {currentOrg?.name || 'Ma Boutique'}
           </p>
         </div>
