@@ -3,7 +3,7 @@ import { collection, query, where, onSnapshot, addDoc, doc, updateDoc, deleteDoc
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
-import { Plus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import CategoryManager from '../components/CategoryManager';
 import BarcodeScanner from '../components/BarcodeScanner';
@@ -161,129 +161,175 @@ export default function Inventory() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
         <div>
-          <h2 className="text-3xl font-serif font-medium">Gestion du Stock</h2>
-          <p className="text-[#8E9299]">Gérez votre catalogue de produits et inventaire</p>
+          <h2 className="text-4xl font-serif font-bold text-[#1A1A19]">Inventaire</h2>
+          <p className="text-[#8E9299] mt-1">Gérez votre catalogue et suivez vos stocks en temps réel</p>
         </div>
-        {(canEdit || canManageCategories) && (
-          <div className="flex gap-4">
-            {canManageCategories && (
-              <button
-                onClick={() => setIsCatModalOpen(true)}
-                className="px-6 py-3 rounded-full border border-[#E6E6E6] bg-white flex items-center gap-2 font-medium hover:bg-[#F5F5F0] transition-all text-[#5A5A40]"
-              >
-                <Tags className="w-5 h-5" /> Catégories
-              </button>
-            )}
-            {canEdit && (
-              <button
-                onClick={() => handleOpenModal()}
-                className="bg-[#5A5A40] text-white px-6 py-3 rounded-full flex items-center gap-2 font-medium hover:bg-[#4A4A30] transition-all"
-              >
-                <Plus className="w-5 h-5" /> Ajouter un produit
-              </button>
-            )}
-          </div>
-        )}
+        <div className="flex flex-wrap gap-3">
+          {canManageCategories && (
+            <button
+              onClick={() => setIsCatModalOpen(true)}
+              className="px-6 py-3 rounded-2xl border border-[#E6E6E6] bg-white flex items-center gap-2 font-bold text-[10px] uppercase tracking-widest hover:bg-[#F5F5F0] transition-all text-[#5A5A40] shadow-sm"
+            >
+              <Tags className="w-4 h-4" /> Catégories
+            </button>
+          )}
+          {canEdit && (
+            <button
+              onClick={() => handleOpenModal()}
+              className="bg-[#1A1A19] text-white px-8 py-4 rounded-2xl flex items-center gap-2 font-bold text-[10px] uppercase tracking-widest hover:bg-black transition-all shadow-xl shadow-black/10 active:scale-95"
+            >
+              <Plus className="w-5 h-5" /> Nouveau Produit
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="bg-white rounded-[32px] border border-[#E6E6E6] shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-[#E6E6E6] flex flex-col sm:flex-row gap-4 justify-between items-center text-sm">
-          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto flex-1">
-            <div className="relative w-full sm:w-64 font-medium flex gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
-                <input
-                  type="text"
-                  placeholder="Rechercher..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all"
-                />
-              </div>
-              <button 
-                onClick={() => {
-                  setScannerTarget('search');
-                  setIsScannerOpen(true);
-                }}
-                className="p-3 bg-white border border-[#E6E6E6] rounded-xl text-[#5A5A40] hover:bg-[#F5F5F0]"
-              >
-                <Scan className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="relative w-full sm:w-48 font-medium">
-              <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all appearance-none cursor-pointer"
-              >
-                <option value="all">Toutes les catégories</option>
-                {categories.map(cat => (
-                  <option key={cat.id} value={cat.id}>{cat.name}</option>
-                ))}
-              </select>
-            </div>
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row gap-4 items-center">
+          <div className="relative flex-1 w-full group">
+            <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-[#8E9299] w-5 h-5 group-focus-within:text-[#5A5A40] transition-colors" />
+            <input
+              type="text"
+              placeholder="Rechercher par nom ou code-barres..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-14 pr-6 py-4 rounded-2xl bg-white border border-[#E6E6E6] outline-none focus:border-[#5A5A40] focus:ring-4 focus:ring-[#5A5A40]/5 transition-all shadow-sm text-sm font-medium"
+            />
+            <button 
+              onClick={() => {
+                setScannerTarget('search');
+                setIsScannerOpen(true);
+              }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-[#F5F5F0] rounded-xl text-[#5A5A40] hover:bg-[#E6E6E6] transition-colors"
+            >
+              <Scan className="w-5 h-5" />
+            </button>
           </div>
-          <div className="flex gap-4 items-center">
-            <span className="text-[#8E9299]">{filteredProducts.length} produits</span>
-            <button className="flex items-center gap-2 text-[#5A5A40] font-bold uppercase tracking-widest text-[10px]">
-              <Download className="w-3 h-3" /> Exporter
+          <div className="relative w-full md:w-64">
+            <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="w-full pl-10 pr-10 py-4 rounded-2xl bg-white border border-[#E6E6E6] outline-none appearance-none cursor-pointer text-sm font-medium focus:border-[#5A5A40] transition-all shadow-sm"
+            >
+              <option value="all">Toutes les catégories</option>
+              {categories.map(cat => (
+                <option key={cat.id} value={cat.id}>{cat.name}</option>
+              ))}
+            </select>
+            <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4 pointer-events-none" />
+          </div>
+          <div className="flex gap-2">
+            <button className="p-4 bg-white border border-[#E6E6E6] rounded-2xl text-[#5A5A40] hover:bg-[#F5F5F0] shadow-sm transition-all active:scale-95">
+              <Download className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-[#F5F5F0]/50 border-b border-[#E6E6E6]">
-                <th className="px-6 py-4 text-left font-serif font-medium italic text-[#8E9299]">Produit</th>
-                <th className="px-6 py-4 text-left font-serif font-medium italic text-[#8E9299]">Catégorie</th>
-                <th className="px-6 py-4 text-left font-serif font-medium italic text-[#8E9299]">Prix d'achat</th>
-                <th className="px-6 py-4 text-left font-serif font-medium italic text-[#8E9299]">Prix de vente</th>
-                <th className="px-6 py-4 text-left font-serif font-medium italic text-[#8E9299]">Stock</th>
-                <th className="px-6 py-4 text-right font-serif font-medium italic text-[#8E9299]">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+        <div className="bg-white rounded-[40px] border border-[#E6E6E6] shadow-2xl shadow-black/5 overflow-hidden">
+        <div className="p-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <AnimatePresence mode="popLayout">
               {paginatedProducts.map((p) => (
-                <tr key={p.id} className="border-bottom border-[#E6E6E6] hover:bg-[#F5F5F0]/30 transition-all group">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-[#F5F5F0] rounded-lg flex items-center justify-center">
-                        <Package className="w-4 h-4 text-[#8E9299]" />
-                      </div>
-                      <span className="font-semibold text-[#1A1A1A]">{p.name}</span>
+                <motion.div
+                  layout
+                  key={p.id}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="bg-white rounded-[32px] border border-[#E6E6E6] p-6 hover:border-[#5A5A40] transition-all group flex flex-col h-full shadow-sm hover:shadow-md"
+                >
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="w-12 h-12 bg-[#F5F5F0] rounded-2xl flex items-center justify-center group-hover:bg-[#5A5A40] group-hover:text-white transition-colors">
+                      <Package className="w-6 h-6" />
                     </div>
-                  </td>
-                  <td className="px-6 py-4 text-[#8E9299]">{p.category || 'Non classé'}</td>
-                  <td className="px-6 py-4 font-mono">{formatCurrency(p.buyPrice, currentOrg?.currency)}</td>
-                  <td className="px-6 py-4 font-mono font-bold">{formatCurrency(p.sellPrice, currentOrg?.currency)}</td>
-                  <td className="px-6 py-4">
-                    <span className={cn(
-                      "px-3 py-1 rounded-full text-xs font-mono font-bold",
-                      p.stock <= (p.minStock || 5) ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
+                    <div className="flex gap-1">
+                      {canEdit && (
+                        <button 
+                          onClick={() => handleOpenModal(p)} 
+                          className="p-2 hover:bg-[#F5F5F0] rounded-xl text-[#8E9299] hover:text-[#1A1A1A] transition-colors"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button 
+                          onClick={() => handleDelete(p.id)} 
+                          className="p-2 hover:bg-red-50 rounded-xl text-red-400 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex-1">
+                    <div className="mb-2">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299] bg-[#F5F5F0] px-2 py-1 rounded-lg">
+                        {p.category || 'Non classé'}
+                      </span>
+                    </div>
+                    <h4 className="text-lg font-serif font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors line-clamp-2">
+                      {p.name}
+                    </h4>
+                    {p.barcode && (
+                      <p className="text-[10px] font-mono text-[#8E9299] mt-1">Ref: {p.barcode}</p>
+                    )}
+                  </div>
+
+                  <div className="mt-6 pt-6 border-t border-[#F5F5F0] space-y-4">
+                    <div className="flex justify-between items-end">
+                      <div>
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-[#8E9299] mb-1">Prix de vente</p>
+                        <p className="text-xl font-mono font-bold text-[#1A1A19]">
+                          {formatCurrency(p.sellPrice, currentOrg?.currency)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-[#8E9299] mb-1">Achat</p>
+                        <p className="text-sm font-mono text-[#8E9299]">
+                          {formatCurrency(p.buyPrice, currentOrg?.currency)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className={cn(
+                      "flex items-center justify-between p-3 rounded-2xl",
+                      p.stock <= (p.minStock || 5) ? "bg-red-50" : "bg-emerald-50"
                     )}>
-                      {p.stock}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right space-x-2">
-                    {canEdit && (
-                      <button onClick={() => handleOpenModal(p)} className="p-2 hover:bg-[#F5F5F0] rounded-lg text-[#8E9299] hover:text-[#1A1A1A]">
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                    )}
-                    {canDelete && (
-                      <button onClick={() => handleDelete(p.id)} className="p-2 hover:bg-red-50 rounded-lg text-red-400 hover:text-red-600">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </td>
-                </tr>
+                      <div className="flex items-center gap-2">
+                        <div className={cn(
+                          "w-2 h-2 rounded-full",
+                          p.stock <= (p.minStock || 5) ? "bg-red-500 animate-pulse" : "bg-emerald-500"
+                        )} />
+                        <span className={cn(
+                          "text-[10px] font-bold uppercase tracking-widest",
+                          p.stock <= (p.minStock || 5) ? "text-red-600" : "text-emerald-700"
+                        )}>
+                          Stock: {p.stock}
+                        </span>
+                      </div>
+                      {p.stock <= (p.minStock || 5) && (
+                        <span className="text-[8px] font-bold text-red-400 uppercase tracking-tighter">Alerte</span>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
               ))}
-            </tbody>
-          </table>
+            </AnimatePresence>
+          </div>
+          
+          {filteredProducts.length === 0 && (
+            <div className="py-20 text-center text-[#8E9299]">
+              <div className="w-16 h-16 bg-[#F5F5F0] rounded-full flex items-center justify-center mx-auto mb-4">
+                <Search className="w-8 h-8 opacity-20" />
+              </div>
+              <p className="text-sm font-bold text-[#1A1A19]">Aucun produit trouvé</p>
+              <p className="text-[10px] uppercase tracking-widest mt-1">Essayez d'ajuster votre recherche ou filtre</p>
+            </div>
+          )}
         </div>
 
         {totalPages > 1 && (
@@ -310,8 +356,9 @@ export default function Inventory() {
           </div>
         )}
       </div>
+    </div>
 
-      {/* Modal */}
+    {/* Modal */}
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141414]/40 backdrop-blur-sm">

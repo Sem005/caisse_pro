@@ -14,9 +14,10 @@ import TeamManagement from './components/TeamManagement';
 import { Loader2, Zap, Users } from 'lucide-react';
 
 function AppContent() {
-  const { user, loading: authLoading } = useAuth();
-  const { currentOrg, loading: orgLoading } = useOrganization();
+  const { user, loading: authLoading, isAdmin } = useAuth();
+  const { currentOrg, loading: orgLoading, setOrgId, userRole } = useOrganization();
   const [activeTab, setActiveTab] = useState('dashboard');
+  const isOwner = userRole === 'owner';
 
   if (authLoading || orgLoading) {
     return (
@@ -46,10 +47,6 @@ function AppContent() {
       case 'credits': return <Credits />;
       case 'subscription': return <Subscription />;
       case 'settings': {
-        const { isAdmin } = useAuth();
-        const { setOrgId, userRole } = useOrganization();
-        const isOwner = userRole === 'owner';
-
         return (
           <div className="max-w-4xl space-y-12">
              <div>

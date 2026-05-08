@@ -21,6 +21,8 @@ export default function POS() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
 
   useEffect(() => {
     if (!currentOrg) return;
@@ -52,6 +54,18 @@ export default function POS() {
       return matchesSearch && matchesCategory;
     });
   }, [products, search, selectedCategory]);
+
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const paginatedProducts = useMemo(() => {
+    return filteredProducts.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage
+    );
+  }, [filteredProducts, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedCategory]);
 
   const addToCart = useCallback((product: any) => {
     setCart(prev => {
@@ -187,7 +201,7 @@ export default function POS() {
           </button>
         </div>
 
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-2 custom-scrollbar shrink-0">
+        <div className="flex gap-2 mb-6 overflow-x-auto pb-2 custom-scrollbar shrink-0 no-scrollbar">
           <button
             onClick={() => setSelectedCategory('all')}
             className={cn(
@@ -210,29 +224,96 @@ export default function POS() {
             </button>
           ))}
         </div>
-
-        <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 pb-8">
-            {filteredProducts.map((product) => (
-              <motion.button
-                key={product.id}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => addToCart(product)}
-                className="bg-white p-4 rounded-3xl border border-[#E6E6E6] text-left hover:border-[#5A5A40] transition-all group flex flex-col h-full"
-              >
-                <div className="flex-1">
-                  <h4 className="font-semibold text-[#1A1A1A] line-clamp-2 mb-1 group-hover:text-[#5A5A40]">{product.name}</h4>
-                  <p className="text-xs text-[#8E9299] font-mono">Stock: {product.stock}</p>
-                </div>
-                <div className="mt-4 flex justify-between items-end">
-                  <span className="text-lg font-mono font-bold">{formatCurrency(product.sellPrice, currentOrg?.currency)}</span>
-                  <div className="w-8 h-8 bg-[#F5F5F0] rounded-full flex items-center justify-center group-hover:bg-[#5A5A40] group-hover:text-white transition-all">
-                    <Plus className="w-5 h-5" />
-                  </div>
-                </div>
-              </motion.button>
-            ))}
+        <div className="flex-1 overflow-hidden flex flex-col bg-white border border-[#E6E6E6] rounded-[32px] shadow-sm">
+          <div className="overflow-x-auto h-full no-scrollbar">
+            <table className="w-full text-left border-collapse">
+              <thead className="sticky top-0 z-10 bg-white border-b border-[#E6E6E6]">
+                <tr>
+                  <th className="px-6 py-4 text-[10px] font-bold text-[#8E9299] uppercase tracking-[0.2em]">Produit</th>
+                  <th className="px-6 py-4 text-[10px] font-bold text-[#8E9299] uppercase tracking-[0.2em]">Stock</th>
+                  <th className="px-6 py-4 text-[10px] font-bold text-[#8E9299] uppercase tracking-[0.2em]">Prix</th>
+                  <th className="px-6 py-4 text-right text-[10px] font-bold text-[#8E9299] uppercase tracking-[0.2em]">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F5F5F0]">
+                <AnimatePresence mode="popLayout">
+                  {paginatedProducts.map((product) => (
+                    <motion.tr
+                      layout
+                      key={product.id}
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.98 }}
+                      className="group hover:bg-[#F5F5F0]/50 transition-colors"
+                    >
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-[#F5F5F0] flex items-center justify-center font-bold text-xs text-[#5A5A40]">
+                            {product.name[0]}
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors">{product.name}</p>
+                            <p className="text-[10px] font-mono text-[#8E9299]">{product.barcode || '---'}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className={cn(
+                            "w-1.5 h-1.5 rounded-full",
+                            product.stock <= 0 ? "bg-red-500" : product.stock <= 5 ? "bg-amber-500 animate-pulse" : "bg-emerald-500"
+                          )} />
+                          <span className={cn(
+                            "text-xs font-mono font-bold",
+                            product.stock <= 5 ? "text-amber-600" : "text-[#8E9299]"
+                          )}>
+                            {product.stock}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-sm font-mono font-bold text-[#1A1A19]">
+                          {formatCurrency(product.sellPrice, currentOrg?.currency)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button
+                          onClick={() => addToCart(product)}
+                          className="p-2 rounded-xl border border-[#E6E6E6] text-[#5A5A40] hover:bg-[#1A1A19] hover:text-white hover:border-transparent transition-all"
+                        >
+                          <Plus className="w-5 h-5" />
+                        </button>
+                      </td>
+                    </motion.tr>
+                  ))}
+                </AnimatePresence>
+              </tbody>
+            </table>
           </div>
+          
+          {totalPages > 1 && (
+            <div className="p-4 border-t border-[#E6E6E6] flex items-center justify-between bg-[#F5F5F0]/30 rounded-3xl mb-8 mx-4">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">
+                Page {currentPage} / {totalPages}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(prev => prev - 1)}
+                  className="px-4 py-2 rounded-xl border border-[#E6E6E6] text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
+                >
+                  Précédent
+                </button>
+                <button
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(prev => prev + 1)}
+                  className="px-4 py-2 rounded-xl border border-[#E6E6E6] text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
+                >
+                  Suivant
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -366,13 +447,15 @@ export default function POS() {
           )}
 
           <div className="space-y-2 py-4 border-y border-[#E6E6E6] border-dashed">
-            <div className="flex justify-between items-center text-xs text-[#8E9299] font-medium">
+            <div className="flex justify-between items-center text-[10px] text-[#8E9299] font-bold uppercase tracking-widest">
               <span>Sous-total</span>
               <span className="font-mono">{formatCurrency(total, currentOrg?.currency)}</span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-[#1A1A1A] font-bold uppercase tracking-widest text-xs">Total à payer</span>
-              <span className="text-2xl font-mono font-bold text-[#1A1A1A]">{formatCurrency(total, currentOrg?.currency)}</span>
+            <div className="flex justify-between items-center pt-1">
+              <span className="text-[#1A1A1A] font-bold uppercase tracking-[0.2em] text-[10px]">Net à payer</span>
+              <span className="text-3xl font-mono font-bold text-[#1A1A19] tracking-tighter">
+                {formatCurrency(total, currentOrg?.currency)}
+              </span>
             </div>
           </div>
 
@@ -382,13 +465,13 @@ export default function POS() {
             className={cn(
               "w-full py-4 rounded-2xl font-bold uppercase tracking-widest text-sm flex items-center justify-center gap-3 transition-all",
               success 
-                ? "bg-emerald-500 text-white shadow-[0_4px_12px_rgba(16,185,129,0.3)]" 
+                ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20" 
                 : "bg-[#1A1A19] hover:bg-black text-white disabled:bg-[#E6E6E6] disabled:text-[#8E9299] shadow-lg active:scale-[0.98]"
             )}
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 
-             success ? <CheckCircle2 className="w-5 h-5" /> : 
-             <>Enregistrer la vente</>}
+             success ? <CheckCircle2 className="w-5 h-5 animate-in zoom-in" /> : 
+             <>Valider la vente</>}
           </button>
         </div>
       </div>

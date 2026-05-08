@@ -181,41 +181,43 @@ export default function SalesHistory() {
 
         <div className="divide-y divide-[#E6E6E6]">
           {paginatedSales.map((sale) => (
-            <div key={sale.id} className="group flex items-center">
-              <div className="pl-6">
-                <input 
-                  type="checkbox" 
-                  checked={selectedIds.has(sale.id)}
-                  onChange={(e) => {}}
-                  onClick={(e) => toggleSelect(sale.id, e)}
-                  className="w-4 h-4 rounded border-[#E6E6E6] text-[#5A5A40] focus:ring-[#5A5A40]"
-                />
-              </div>
-              <button
-                onClick={() => setExpandedSale(expandedSale === sale.id ? null : sale.id)}
-                className="flex-1 flex items-center gap-4 px-6 py-5 hover:bg-[#F5F5F0]/30 transition-all text-left"
-              >
-                <div className="w-10 h-10 bg-[#F5F5F0] rounded-xl flex items-center justify-center shrink-0">
-                  <ShoppingBag className="w-5 h-5 text-[#5A5A40]" />
+            <div key={sale.id} className="group border-b border-[#E6E6E6]">
+              <div className="flex items-center">
+                <div className="pl-6">
+                  <input 
+                    type="checkbox" 
+                    checked={selectedIds.has(sale.id)}
+                    onChange={(e) => {}}
+                    onClick={(e) => toggleSelect(sale.id, e)}
+                    className="w-4 h-4 rounded border-[#E6E6E6] text-[#5A5A40] focus:ring-[#5A5A40]"
+                  />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#1A1A1A]">{sale.customerName || 'Vente directe'}</span>
-                    <span className={cn(
-                      "px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest",
-                      sale.paymentMode === 'credit' ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
-                    )}>
-                      {sale.paymentMode}
-                    </span>
+                <button
+                  onClick={() => setExpandedSale(expandedSale === sale.id ? null : sale.id)}
+                  className="flex-1 flex items-center gap-4 px-6 py-5 hover:bg-[#F5F5F0]/30 transition-all text-left"
+                >
+                  <div className="w-10 h-10 bg-[#F5F5F0] rounded-xl flex items-center justify-center shrink-0">
+                    <ShoppingBag className="w-5 h-5 text-[#5A5A40]" />
                   </div>
-                  <p className="text-[10px] text-[#8E9299] font-mono mt-1">ID: {sale.id} • {formatDate(sale.createdAt)}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-mono font-bold text-[#1A1A1A]">{formatCurrency(sale.total, currentOrg?.currency)}</p>
-                  <p className="text-[10px] text-[#8E9299] font-medium tracking-wider uppercase">Par {sale.cashierName}</p>
-                </div>
-                <ChevronDown className={cn("w-5 h-5 text-[#8E9199] transition-transform", expandedSale === sale.id && "rotate-180")} />
-              </button>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#1A1A1A]">{sale.customerName || 'Vente directe'}</span>
+                      <span className={cn(
+                        "px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest",
+                        sale.paymentMode === 'credit' ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
+                      )}>
+                        {sale.paymentMode}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-[#8E9299] font-mono mt-1">ID: {sale.id.slice(0, 8)}... • {formatDate(sale.createdAt)}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-mono font-bold text-[#1A1A1A]">{formatCurrency(sale.total, currentOrg?.currency)}</p>
+                    <p className="text-[10px] text-[#8E9299] font-medium tracking-wider uppercase">Par {sale.cashierName}</p>
+                  </div>
+                  <ChevronDown className={cn("w-5 h-5 text-[#8E9199] transition-transform ml-4", expandedSale === sale.id && "rotate-180")} />
+                </button>
+              </div>
 
               <AnimatePresence>
                 {expandedSale === sale.id && (
@@ -229,9 +231,17 @@ export default function SalesHistory() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div>
                           <h5 className="text-[10px] uppercase font-bold tracking-widest text-[#8E9299] mb-4">Articles</h5>
-                          {/* Note: Fetching subcollection here would be more efficient with a separate component */}
                           <div className="space-y-2">
-                             <p className="text-sm italic text-[#8E9299]">Détail des articles non chargé...</p>
+                             {sale.items && sale.items.length > 0 ? (
+                               sale.items.map((item: any, idx: number) => (
+                                 <div key={idx} className="flex justify-between text-sm">
+                                   <span className="text-[#1A1A1A]">{item.quantity}x {item.name}</span>
+                                   <span className="font-mono font-medium">{formatCurrency(item.sellPrice * item.quantity, currentOrg?.currency)}</span>
+                                 </div>
+                               ))
+                             ) : (
+                               <p className="text-sm italic text-[#8E9299]">Détail des articles non chargé...</p>
+                             )}
                           </div>
                         </div>
                         <div className="bg-white p-6 rounded-2xl border border-[#E6E6E6] h-fit">
@@ -247,7 +257,7 @@ export default function SalesHistory() {
                             </div>
                             <div className="pt-2 border-t border-[#E6E6E6] flex justify-between font-bold">
                               <span>Total</span>
-                              <span className="font-mono">{formatCurrency(sale.total)}</span>
+                              <span className="font-mono">{formatCurrency(sale.total, currentOrg?.currency)}</span>
                             </div>
                           </div>
                           <button className="w-full mt-6 py-2 rounded-xl bg-[#5A5A40] text-white text-[10px] font-bold uppercase tracking-widest hover:bg-[#4A4A30] transition-all">

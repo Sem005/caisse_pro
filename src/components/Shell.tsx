@@ -5,6 +5,8 @@ import { useOrganization } from '../hooks/useOrganization';
 import { cn } from '../lib/utils';
 import ConnectivityStatus from './ConnectivityStatus';
 
+import Logo from './Logo';
+
 export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
   const { logout, user, isAdmin } = useAuth();
   const { currentOrg, userRole } = useOrganization();
@@ -25,17 +27,22 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 bg-white border-right border-[#E6E6E6] py-8 px-4">
         <div className="px-4 mb-8">
-          <div className="flex items-center justify-between mb-1">
-            <h1 className="text-2xl font-serif font-bold text-[#5A5A40]">Caisse Pro</h1>
+          <div className="flex items-center justify-between mb-4">
+            <Logo />
             {isAdmin && (
-              <span className="bg-emerald-100 text-emerald-700 text-[8px] font-bold px-2 py-0.5 rounded-full uppercase tracking-widest">
+              <span className="bg-emerald-100 text-emerald-700 text-[8px] font-bold px-2 py-0.5 rounded-full uppercase tracking-widest ml-2">
                 Admin
               </span>
             )}
           </div>
-          <p className="text-xs text-[#8E9299] font-medium tracking-widest uppercase">
-            {currentOrg?.name || 'Ma Boutique'}
-          </p>
+          <div className="p-3 bg-[#F5F5F0] rounded-2xl border border-[#E6E6E6]">
+            <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1">
+              Organisation
+            </p>
+            <p className="text-xs font-serif font-bold text-[#5A5A40] truncate">
+              {currentOrg?.name || 'Ma Boutique'}
+            </p>
+          </div>
         </div>
 
         <nav className="flex-1 space-y-1">
@@ -56,7 +63,8 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           ))}
         </nav>
 
-        <div className="mt-auto pt-8 border-t border-[#E6E6E6]">
+        <div className="mt-auto space-y-4 pt-8 border-t border-[#E6E6E6]">
+          <ConnectivityStatus />
           <button
             onClick={() => logout()}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition-all"
@@ -80,7 +88,10 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                 <ArrowLeft className="w-5 h-5 text-[#5A5A40]" />
               </button>
             )}
-            <h1 className="text-xl font-serif font-bold text-[#5A5A40]">Caisse Pro</h1>
+            <Logo className="scale-75 origin-left" />
+            <div className="scale-75 origin-right">
+              <ConnectivityStatus />
+            </div>
           </div>
           <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X /> : <Menu />}
@@ -121,10 +132,6 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 relative">
-          <div className="absolute top-4 md:top-8 right-4 md:right-8 lg:right-12 z-10">
-            <ConnectivityStatus />
-          </div>
-
           {activeTab !== 'dashboard' && (
             <button 
               onClick={() => setActiveTab('dashboard')}

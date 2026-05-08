@@ -37,6 +37,8 @@ export default function TeamManagement() {
     const unsubMembers = onSnapshot(collection(db, 'organizations', currentOrg.id, 'members'), (snapshot) => {
       setMembers(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       setLoading(false);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'members');
     });
 
     const unsubConfigs = onSnapshot(collection(db, 'organizations', currentOrg.id, 'role_configs'), (snapshot) => {
@@ -45,6 +47,8 @@ export default function TeamManagement() {
         configs[doc.id] = doc.data();
       });
       setRoleConfigs(configs);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'role_configs');
     });
 
     return () => {
@@ -79,7 +83,6 @@ export default function TeamManagement() {
 
     setSubmitting(true);
     try {
-      // Find user by email
       const usersQ = query(collection(db, 'users'), where('email', '==', inviteData.email));
       const userSnap = await getDocs(usersQ);
       
@@ -92,7 +95,6 @@ export default function TeamManagement() {
       const targetUser = userSnap.docs[0];
       const targetUserId = targetUser.id;
 
-      // Check if already a member
       if (members.some(m => m.id === targetUserId)) {
         alert("Cet utilisateur est déjà membre de l'équipe.");
         setSubmitting(false);
@@ -137,17 +139,24 @@ export default function TeamManagement() {
     }
   };
 
-  if (loading) return <Loader2 className="w-6 h-6 animate-spin mx-auto" />;
+  if (loading) return (
+    <div className="flex flex-col items-center justify-center py-20">
+      <Loader2 className="w-8 h-8 animate-spin text-[#5A5A40] mb-4" />
+      <p className="text-xs text-[#8E9299] uppercase tracking-widest font-bold">Chargement de l'équipe...</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-4 bg-[#F5F5F0] p-1 rounded-2xl">
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex items-center gap-2 bg-[#F5F5F0] p-1.5 rounded-2xl border border-[#E6E6E6]">
           <button 
             onClick={() => setActiveView('members')}
             className={cn(
-              "px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all",
-              activeView === 'members' ? "bg-white text-[#5A5A40] shadow-sm" : "text-[#8E9299] hover:text-[#5A5A40]"
+              "px-6 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] transition-all",
+              activeView === 'members' 
+                ? "bg-white text-[#1A1A19] shadow-md shadow-black/5" 
+                : "text-[#8E9299] hover:text-[#5A5A40]"
             )}
           >
             Membres
@@ -155,8 +164,10 @@ export default function TeamManagement() {
           <button 
             onClick={() => setActiveView('permissions')}
             className={cn(
-              "px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all",
-              activeView === 'permissions' ? "bg-white text-[#5A5A40] shadow-sm" : "text-[#8E9299] hover:text-[#5A5A40]"
+              "px-6 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] transition-all",
+              activeView === 'permissions' 
+                ? "bg-white text-[#1A1A19] shadow-md shadow-black/5" 
+                : "text-[#8E9299] hover:text-[#5A5A40]"
             )}
           >
             Autorisations
@@ -166,79 +177,96 @@ export default function TeamManagement() {
         {activeView === 'members' && (
           <button 
             onClick={() => setShowInvite(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-[#5A5A40] text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-[#4A4A30] transition-all"
+            className="flex items-center gap-3 px-6 py-3 bg-[#1A1A19] text-white rounded-2xl text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-black transition-all shadow-xl shadow-black/10 active:scale-95 group"
           >
-            <UserPlus className="w-4 h-4" /> Ajouter
+            <UserPlus className="w-4 h-4 transition-transform group-hover:scale-110" /> 
+            Inviter un membre
           </button>
         )}
       </div>
 
-      <div className="bg-white rounded-[32px] border border-[#E6E6E6] overflow-hidden">
+      <div className="bg-white rounded-[40px] border border-[#E6E6E6] overflow-hidden shadow-2xl shadow-black/5">
         {activeView === 'members' ? (
-          <div className="divide-y divide-[#E6E6E6]">
-            {members.map((member) => (
-              <div key={member.id} className="p-6 flex items-center justify-between group">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#F5F5F0] flex items-center justify-center font-serif text-lg font-bold text-[#5A5A40]">
-                    {member.name?.[0] || 'M'}
-                  </div>
-                  <div>
-                    <p className="font-bold text-[#1A1A19]">{member.name}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Mail className="w-3 h-3 text-[#8E9299]" />
-                      <span className="text-[10px] text-[#8E9299] font-medium">{member.email}</span>
+          <div className="divide-y divide-[#F5F5F0]">
+            {members.length === 0 ? (
+              <div className="p-20 text-center">
+                <Users className="w-12 h-12 text-[#E6E6E6] mx-auto mb-4" />
+                <p className="text-sm font-bold text-[#1A1A19]">Aucun membre d'équipe</p>
+                <p className="text-[10px] text-[#8E9299] uppercase tracking-widest mt-1">Commencez par inviter vos collaborateurs</p>
+              </div>
+            ) : (
+              members.map((member) => (
+                <div key={member.id} className="p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 group hover:bg-[#F5F5F0]/20 transition-colors">
+                  <div className="flex items-center gap-5">
+                    <div className="w-14 h-14 rounded-2xl bg-white border border-[#E6E6E6] flex items-center justify-center font-serif text-xl font-bold text-[#5A5A40] shadow-sm transform transition-transform group-hover:scale-110">
+                      {member.name?.[0] || 'M'}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-3 mb-1">
+                        <p className="font-serif font-bold text-lg text-[#1A1A19]">{member.name}</p>
+                        <span className={cn(
+                          "px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest",
+                          member.role === 'owner' ? "bg-emerald-50 text-emerald-600" : "bg-[#F5F5F0] text-[#8E9299]"
+                        )}>
+                          {ROLES.find(r => r.id === member.role)?.label}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-3.5 h-3.5 text-[#8E9299]" />
+                        <span className="text-xs text-[#8E9299] font-medium">{member.email}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-4">
-                  <div className="flex flex-col items-end">
-                    <select 
-                      value={member.role}
-                      onChange={(e) => updateRole(member.id, e.target.value)}
-                      disabled={member.role === 'owner'}
-                      className="text-[10px] font-bold uppercase tracking-widest border-none bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full focus:ring-0 cursor-pointer disabled:opacity-50 disabled:cursor-default"
-                    >
-                      {ROLES.map(r => (
-                        <option key={r.id} value={r.id}>{r.label}</option>
-                      ))}
-                    </select>
-                    <span className="text-[8px] text-[#8E9299] mt-1 italic">
-                      {ROLES.find(r => r.id === member.role)?.desc}
-                    </span>
+                  <div className="flex items-center gap-6">
+                    <div className="flex flex-col md:items-end">
+                      <select 
+                        value={member.role}
+                        onChange={(e) => updateRole(member.id, e.target.value)}
+                        disabled={member.role === 'owner'}
+                        className="text-[11px] font-bold uppercase tracking-widest border border-[#E6E6E6] bg-white text-[#1A1A19] px-4 py-2 rounded-xl focus:ring-2 focus:ring-[#5A5A40]/10 focus:border-[#5A5A40] outline-none cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                      >
+                        {ROLES.map(r => (
+                          <option key={r.id} value={r.id}>{r.label}</option>
+                        ))}
+                      </select>
+                      <span className="text-[9px] text-[#8E9299] mt-2 font-medium bg-[#F5F5F0] px-2 py-0.5 rounded uppercase tracking-tighter">
+                        {ROLES.find(r => r.id === member.role)?.desc}
+                      </span>
+                    </div>
+                    
+                    {member.role !== 'owner' && (
+                      <button 
+                        onClick={() => removeMember(member.id)}
+                        className="p-3 text-[#1A1A19]/20 hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all active:scale-90"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    )}
                   </div>
-                  
-                  {member.role !== 'owner' && (
-                    <button 
-                      onClick={() => removeMember(member.id)}
-                      className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F5F5F0]/50 border-b border-[#E6E6E6]">
-                  <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Permission</th>
+                <tr className="bg-[#F5F5F0]/30 border-b border-[#E6E6E6]">
+                  <th className="px-8 py-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">Permission</th>
                   {ROLES.filter(r => r.id !== 'owner').map(role => (
-                    <th key={role.id} className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-center">
+                    <th key={role.id} className="px-8 py-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299] text-center">
                       {role.label}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E6E6]">
+              <tbody className="divide-y divide-[#F5F5F0]">
                 {PERMISSIONS.map(perm => (
                   <tr key={perm.id} className="hover:bg-[#F5F5F0]/20 transition-all">
-                    <td className="px-6 py-4">
-                      <p className="text-xs font-bold text-[#1A1A19]">{perm.label}</p>
-                      <p className="text-[10px] text-[#8E9299] italic">{perm.desc}</p>
+                    <td className="px-8 py-6">
+                      <p className="text-sm font-bold text-[#1A1A19]">{perm.label}</p>
+                      <p className="text-[10px] text-[#8E9299] font-medium mt-0.5">{perm.desc}</p>
                     </td>
                     {ROLES.filter(r => r.id !== 'owner').map(role => {
                       const isAllowed = roleConfigs[role.id]?.[perm.id] ?? (
@@ -247,17 +275,17 @@ export default function TeamManagement() {
                         role.id === 'analyst' ? (perm.id === 'canViewReports') : false
                       );
                       return (
-                        <td key={role.id} className="px-6 py-4 text-center">
+                        <td key={role.id} className="px-8 py-6 text-center">
                           <button
                             onClick={() => togglePermission(role.id, perm.id)}
                             className={cn(
-                              "w-10 h-5 rounded-full transition-all relative",
+                              "w-12 h-6 rounded-full transition-all relative",
                               isAllowed ? "bg-[#5A5A40]" : "bg-[#E6E6E6]"
                             )}
                           >
                             <div className={cn(
-                              "absolute top-1 w-3 h-3 rounded-full bg-white transition-all",
-                              isAllowed ? "left-6" : "left-1"
+                              "absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm",
+                              isAllowed ? "left-7" : "left-1"
                             )} />
                           </button>
                         </td>
@@ -267,78 +295,109 @@ export default function TeamManagement() {
                 ))}
               </tbody>
             </table>
-            <div className="p-6 bg-[#F5F5F0]/30">
-              <p className="text-xs text-[#8E9299] italic">
-                Note: Le rôle <strong>Propriétaire</strong> conserve toujours l'accès complet et ne peut pas être restreint.
-              </p>
+            <div className="p-8 bg-[#F5F5F0]/30 border-t border-[#E6E6E6]">
+              <div className="flex items-center gap-3 text-[10px] text-[#8E9299] font-bold uppercase tracking-widest leading-relaxed">
+                <Shield className="w-4 h-4 text-[#5A5A40]" />
+                <span>Le rôle <strong className="text-[#1A1A19]">Propriétaire</strong> conserve toujours l'accès complet et ne peut pas être restreint.</span>
+              </div>
             </div>
           </div>
         )}
       </div>
 
       {showInvite && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-[40px] p-8 w-full max-w-md animate-in zoom-in-95 duration-200">
-            <h3 className="text-2xl font-serif font-bold text-[#1A1A19] mb-6">Ajouter un membre</h3>
-            <form onSubmit={handleInvite} className="space-y-4">
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">Email de l'utilisateur</label>
-                <input 
-                  required
-                  type="email"
-                  value={inviteData.email}
-                  onChange={e => setInviteData({...inviteData, email: e.target.value})}
-                  className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none text-sm"
-                  placeholder="exemple@email.com"
-                />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1A1A19]/60 backdrop-blur-md animate-in fade-in duration-300">
+          <div className="bg-white rounded-[48px] p-10 w-full max-w-xl animate-in zoom-in-95 duration-300 shadow-2xl relative">
+            <button 
+              onClick={() => setShowInvite(false)}
+              className="absolute top-8 right-8 p-2 text-[#8E9299] hover:text-[#1A1A19] transition-colors"
+            >
+              <Trash2 className="w-5 h-5 rotate-45" />
+            </button>
+            <div className="mb-10 text-center">
+              <h3 className="text-3xl font-serif font-bold text-[#1A1A19] mb-3">Nouvelle invitation</h3>
+              <p className="text-[#8E9299] text-sm">Ajoutez un nouveau collaborateur à votre boutique</p>
+            </div>
+            
+            <form onSubmit={handleInvite} className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">Email professionnel</label>
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E9299]" />
+                    <input 
+                      required
+                      type="email"
+                      value={inviteData.email}
+                      onChange={e => setInviteData({...inviteData, email: e.target.value})}
+                      className="w-full pl-12 pr-4 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40] focus:bg-white outline-none text-sm font-medium transition-all"
+                      placeholder="exemple@email.com"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">Nom complet</label>
+                  <input 
+                    value={inviteData.name}
+                    onChange={e => setInviteData({...inviteData, name: e.target.value})}
+                    className="w-full px-5 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40] focus:bg-white outline-none text-sm font-medium transition-all"
+                    placeholder="Jean Dupont"
+                  />
+                </div>
               </div>
+
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">Nom (facultatif)</label>
-                <input 
-                  value={inviteData.name}
-                  onChange={e => setInviteData({...inviteData, name: e.target.value})}
-                  className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none text-sm"
-                  placeholder="Nom complet"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">Rôle</label>
-                <div className="grid grid-cols-1 gap-2">
+                <label className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299] mb-4">Attribuer un rôle</label>
+                <div className="grid grid-cols-1 gap-3">
                   {ROLES.filter(r => r.id !== 'owner').map(r => (
                     <button
                       key={r.id}
                       type="button"
                       onClick={() => setInviteData({...inviteData, role: r.id})}
                       className={cn(
-                        "p-4 rounded-2xl border text-left transition-all",
+                        "p-6 rounded-3xl border-2 text-left transition-all relative flex items-center gap-5",
                         inviteData.role === r.id 
-                          ? "border-[#5A5A40] bg-[#5A5A40]/5" 
-                          : "border-[#E6E6E6] hover:border-[#8E9299]"
+                          ? "border-[#5A5A40] bg-[#5A5A40]/5 shadow-sm" 
+                          : "border-[#F5F5F0] hover:border-[#E6E6E6]"
                       )}
                     >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-widest">{r.label}</span>
-                        {inviteData.role === r.id && <Shield className="w-4 h-4 text-[#5A5A40]" />}
+                      <div className={cn(
+                        "w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-colors",
+                        inviteData.role === r.id ? "bg-[#5A5A40] text-white" : "bg-white border border-[#E6E6E6] text-[#8E9299]"
+                      )}>
+                        <Shield className="w-5 h-5" />
                       </div>
-                      <p className="text-xs text-[#8E9299]">{r.desc}</p>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 mb-1">
+                          <span className="text-[11px] font-bold uppercase tracking-widest">{r.label}</span>
+                          {inviteData.role === r.id && <div className="w-2 h-2 rounded-full bg-[#5A5A40] animate-pulse" />}
+                        </div>
+                        <p className="text-xs text-[#8E9299] truncate">{r.desc}</p>
+                      </div>
+                      <div className={cn(
+                        "w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all",
+                        inviteData.role === r.id ? "border-[#5A5A40] bg-[#5A5A40]" : "border-[#E6E6E6]"
+                      )}>
+                        {inviteData.role === r.id && <div className="w-2 h-2 rounded-full bg-white" />}
+                      </div>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-4 pt-4">
                 <button 
                   type="button"
                   onClick={() => setShowInvite(false)}
-                  className="flex-1 py-4 rounded-2xl text-[10px] font-bold uppercase tracking-widest text-[#8E9299] hover:bg-[#F5F5F0] transition-all"
+                  className="flex-1 py-5 rounded-[24px] text-[11px] font-bold uppercase tracking-[0.2em] text-[#8E9299] bg-[#F5F5F0] hover:bg-[#E6E6E6] transition-all"
                 >
-                  Annuler
+                  Fermer
                 </button>
                 <button 
                   disabled={submitting}
-                  className="flex-1 py-4 bg-[#5A5A40] text-white rounded-2xl text-[10px] font-bold uppercase tracking-widest hover:bg-[#4A4A30] transition-all flex items-center justify-center gap-2"
+                  className="flex-2 py-5 bg-[#1A1A19] text-white rounded-[24px] text-[11px] font-bold uppercase tracking-[0.2em] hover:bg-black transition-all flex items-center justify-center gap-3 shadow-2xl shadow-black/20"
                 >
-                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Confirmer'}
+                  {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Envoyer l'invitation <UserPlus className="w-4 h-4" /></>}
                 </button>
               </div>
             </form>

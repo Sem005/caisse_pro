@@ -3,6 +3,8 @@ import { useAuth } from '../hooks/useAuth';
 import { LogIn, ShoppingCart, ShieldCheck, Globe } from 'lucide-react';
 import { motion } from 'motion/react';
 
+import Logo from '../components/Logo';
+
 export default function Login() {
   const { signIn, signInEmail, signUpEmail } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
@@ -70,11 +72,8 @@ export default function Login() {
         animate={{ opacity: 1, scale: 1 }}
         className="max-w-md w-full bg-white rounded-[48px] p-8 md:p-12 shadow-2xl border border-[#E6E6E6] relative z-10"
       >
-        <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-16 h-16 bg-[#1A1A19] rounded-[22px] flex items-center justify-center mb-4 shadow-md rotate-3">
-            <ShoppingCart className="text-white w-8 h-8" />
-          </div>
-          <h1 className="text-3xl font-serif font-bold text-[#1A1A19] tracking-tight">Caisse Pro</h1>
+        <div className="flex flex-col items-center text-center mb-12">
+          <Logo className="scale-125 mb-4" />
           <p className="text-[#8E9299] mt-2 font-medium text-sm">
             {isRegister ? 'Créez votre compte commerçant' : 'La gestion simplifiée pour votre commerce'}
           </p>
