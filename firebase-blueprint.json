@@ -22,7 +22,7 @@
       "properties": {
         "userId": { "type": "string" },
         "orgId": { "type": "string" },
-        "role": { "type": "string", "enum": ["owner", "cashier"] },
+        "role": { "type": "string", "enum": ["owner", "cashier", "inventory_manager", "analyst"] },
         "name": { "type": "string" },
         "email": { "type": "string" }
       },
@@ -38,13 +38,25 @@
         "sellPrice": { "type": "number" },
         "stock": { "type": "number" },
         "minStock": { "type": "number", "description": "Threshold for low stock alerts" },
-        "category": { "type": "string" },
+        "categoryId": { "type": "string", "description": "Reference to a Category document" },
+        "category": { "type": "string", "description": "Display name of the category (denormalized)" },
         "orgId": { "type": "string" },
         "barcode": { "type": "string" },
         "active": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "buyPrice", "sellPrice", "stock", "orgId"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "A product category",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "orgId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "orgId"]
     },
     "Sale": {
       "title": "Sale",
@@ -119,6 +131,18 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "name"]
+    },
+    "RoleConfig": {
+      "title": "RoleConfig",
+      "description": "Permissions for a specific role",
+      "type": "object",
+      "properties": {
+        "canEditProducts": { "type": "boolean" },
+        "canEditPrices": { "type": "boolean" },
+        "canDeleteProducts": { "type": "boolean" },
+        "canManageCategories": { "type": "boolean" },
+        "canViewReports": { "type": "boolean" }
+      }
     }
   },
   "firestore": {
@@ -126,9 +150,17 @@
       "schema": "Organization",
       "description": "Business settings"
     },
+    "/organizations/{orgId}/role_configs/{roleId}": {
+      "schema": "RoleConfig",
+      "description": "Customizable permissions per role"
+    },
     "/organizations/{orgId}/members/{userId}": {
       "schema": "Member",
       "description": "Staff in the organization"
+    },
+    "/organizations/{orgId}/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Product categories"
     },
     "/organizations/{orgId}/products/{productId}": {
       "schema": "Product",

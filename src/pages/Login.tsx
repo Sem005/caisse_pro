@@ -39,6 +39,27 @@ export default function Login() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      await signIn();
+    } catch (err: any) {
+      console.error("Google login error:", err);
+      if (err.code === 'auth/unauthorized-domain') {
+        setError('Le domaine "localhost" n\'est pas autorisé dans votre console Firebase (Authentication > Settings > Authorized domains).');
+      } else if (err.code === 'auth/popup-blocked') {
+        setError('Le popup de connexion a été bloqué par votre navigateur.');
+      } else if (err.code === 'auth/cancelled-popup-request') {
+        // Silently ignore or show a small message
+      } else {
+        setError(err.message || 'Erreur lors de la connexion Google.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F5F5F0] flex flex-col items-center justify-center p-6 relative overflow-hidden">
       {/* Background decoration */}
@@ -120,8 +141,9 @@ export default function Login() {
         </div>
 
         <button
-          onClick={signIn}
-          className="w-full border border-[#E6E6E6] hover:bg-[#F5F5F0] text-[#1A1A19] py-4 rounded-2xl flex items-center justify-center gap-3 transition-all"
+          onClick={handleGoogleSignIn}
+          disabled={loading}
+          className="w-full border border-[#E6E6E6] hover:bg-[#F5F5F0] text-[#1A1A19] py-4 rounded-2xl flex items-center justify-center gap-3 transition-all disabled:opacity-50"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path fill="#EA4335" d="M12 5.04c1.94 0 3.68.67 5.05 1.98l3.77-3.77C18.54 1.15 15.48 0 12 0 7.31 0 3.25 2.7 1.21 6.64l4.37 3.39c1.03-3.08 3.91-5.33 7.42-5.33z"/>

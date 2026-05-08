@@ -10,32 +10,135 @@ export default function SalesHistory() {
   const { currentOrg } = useOrganization();
   const [sales, setSales] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year'>('all');
   const [expandedSale, setExpandedSale] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
 
   useEffect(() => {
     if (!currentOrg) return;
-    const q = query(
+
+    let q = query(
       collection(db, 'organizations', currentOrg.id, 'sales'),
       orderBy('createdAt', 'desc'),
-      limit(50)
     );
+
+    const now = new Date();
+    if (dateFilter === 'today') {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      q = query(q, where('createdAt', '>=', start));
+    } else if (dateFilter === 'week') {
+      const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      q = query(q, where('createdAt', '>=', start));
+    } else if (dateFilter === 'month') {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      q = query(q, where('createdAt', '>=', start));
+    } else if (dateFilter === 'year') {
+      const start = new Date(now.getFullYear(), 0, 1);
+      q = query(q, where('createdAt', '>=', start));
+    } else {
+      q = query(q, limit(200));
+    }
+
     return onSnapshot(q, (snap) => {
       const list: any[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() }));
       setSales(list);
     });
-  }, [currentOrg]);
+  }, [currentOrg, dateFilter]);
 
   const filteredSales = sales.filter(s => 
     s.id.toLowerCase().includes(search.toLowerCase()) || 
     (s.customerName && s.customerName.toLowerCase().includes(search.toLowerCase()))
   );
 
+  const totalPages = Math.ceil(filteredSales.length / itemsPerPage);
+  const paginatedSales = filteredSales.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, dateFilter]);
+
+  const handleExportCSV = () => {
+    const salesToExport = selectedIds.size > 0 
+      ? sales.filter(s => selectedIds.has(s.id))
+      : filteredSales;
+
+    if (salesToExport.length === 0) return;
+
+    const headers = ['ID', 'Date', 'Client', 'Total', 'Mode de paiement', 'Caissier'];
+    const rows = salesToExport.map(sale => [
+      sale.id,
+      formatDate(sale.createdAt),
+      sale.customerName || 'Vente directe',
+      sale.total,
+      sale.paymentMode,
+      sale.cashierName
+    ]);
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `ventes_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredSales.length && filteredSales.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredSales.map(s => s.id)));
+    }
+  };
+
+  const toggleSelect = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const next = new Set(selectedIds);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelectedIds(next);
+  };
+
   return (
     <div className="space-y-8">
       <div>
         <h2 className="text-3xl font-serif font-medium">Historique des Ventes</h2>
         <p className="text-[#8E9299]">Consultez et gérez vos transactions passées</p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {(['all', 'today', 'week', 'month', 'year'] as const).map((filter) => (
+          <button
+            key={filter}
+            onClick={() => setDateFilter(filter)}
+            className={cn(
+              "px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all",
+              dateFilter === filter
+                ? "bg-[#5A5A40] text-white shadow-md"
+                : "bg-white text-[#8E9299] border border-[#E6E6E6] hover:bg-[#F5F5F0]"
+            )}
+          >
+            {filter === 'all' ? 'Toutes' :
+             filter === 'today' ? "Aujourd'hui" :
+             filter === 'week' ? 'Cette semaine' :
+             filter === 'month' ? 'Ce mois' : 'Cette année'}
+          </button>
+        ))}
       </div>
 
       <div className="bg-white rounded-[32px] border border-[#E6E6E6] shadow-sm overflow-hidden">
@@ -54,18 +157,43 @@ export default function SalesHistory() {
             <button className="p-3 rounded-xl bg-[#F5F5F0] text-[#8E9299] hover:text-[#1A1A1A] transition-all">
               <ListFilter className="w-5 h-5" />
             </button>
-            <button className="flex items-center gap-2 bg-[#F5F5F0] px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-widest text-[#5A5A40]">
-              <Download className="w-4 h-4" /> Exporter PDF
+            <button 
+              onClick={handleExportCSV}
+              className="flex items-center gap-2 bg-[#5A5A40] px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-widest text-white hover:bg-[#4A4A30] transition-all shadow-sm"
+            >
+              <Download className="w-4 h-4" /> 
+              {selectedIds.size > 0 ? `Exporter (${selectedIds.size})` : 'Exporter CSV'}
             </button>
           </div>
         </div>
 
+        <div className="bg-[#F5F5F0]/50 px-6 py-2 border-b border-[#E6E6E6] flex items-center gap-4">
+          <input 
+            type="checkbox" 
+            checked={selectedIds.size === filteredSales.length && filteredSales.length > 0}
+            onChange={toggleSelectAll}
+            className="w-4 h-4 rounded border-[#E6E6E6] text-[#5A5A40] focus:ring-[#5A5A40]"
+          />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">
+            {selectedIds.size} sélectionné(s)
+          </span>
+        </div>
+
         <div className="divide-y divide-[#E6E6E6]">
-          {filteredSales.map((sale) => (
-            <div key={sale.id} className="group">
+          {paginatedSales.map((sale) => (
+            <div key={sale.id} className="group flex items-center">
+              <div className="pl-6">
+                <input 
+                  type="checkbox" 
+                  checked={selectedIds.has(sale.id)}
+                  onChange={(e) => {}}
+                  onClick={(e) => toggleSelect(sale.id, e)}
+                  className="w-4 h-4 rounded border-[#E6E6E6] text-[#5A5A40] focus:ring-[#5A5A40]"
+                />
+              </div>
               <button
                 onClick={() => setExpandedSale(expandedSale === sale.id ? null : sale.id)}
-                className="w-full flex items-center gap-4 px-6 py-5 hover:bg-[#F5F5F0]/30 transition-all text-left"
+                className="flex-1 flex items-center gap-4 px-6 py-5 hover:bg-[#F5F5F0]/30 transition-all text-left"
               >
                 <div className="w-10 h-10 bg-[#F5F5F0] rounded-xl flex items-center justify-center shrink-0">
                   <ShoppingBag className="w-5 h-5 text-[#5A5A40]" />
@@ -133,12 +261,36 @@ export default function SalesHistory() {
               </AnimatePresence>
             </div>
           ))}
-          {filteredSales.length === 0 && (
+          {paginatedSales.length === 0 && (
             <div className="py-20 text-center text-[#8E9299] italic">
               Aucune vente trouvée
             </div>
           )}
         </div>
+
+        {totalPages > 1 && (
+          <div className="p-6 border-t border-[#E6E6E6] flex items-center justify-between bg-[#F5F5F0]/20">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">
+              Affichage de {(currentPage - 1) * itemsPerPage + 1} à {Math.min(currentPage * itemsPerPage, filteredSales.length)} sur {filteredSales.length} ventes
+            </div>
+            <div className="flex gap-2">
+              <button
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(prev => prev - 1)}
+                className="px-4 py-2 rounded-xl border border-[#E6E6E6] text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-50 transition-all hover:bg-[#F5F5F0]"
+              >
+                Précédent
+              </button>
+              <button
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(prev => prev + 1)}
+                className="px-4 py-2 rounded-xl border border-[#E6E6E6] text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-50 transition-all hover:bg-[#F5F5F0]"
+              >
+                Suivant
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

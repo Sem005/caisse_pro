@@ -43,16 +43,28 @@ service cloud.firestore {
     function isMember(orgId) {
       return isSignedIn() && (
         exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)) ||
+        get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid ||
         isAdmin()
       );
     }
 
     function isRole(orgId, role) {
-      return isSignedIn() && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == role;
+      return isSignedIn() && (
+        (role == 'owner' && get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid) ||
+        get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == role
+      );
     }
 
     function isOwner(orgId) {
       return isRole(orgId, 'owner');
+    }
+
+    function isInventoryManager(orgId) {
+      return isRole(orgId, 'inventory_manager') || isOwner(orgId);
+    }
+
+    function isAnalyst(orgId) {
+      return isRole(orgId, 'analyst') || isOwner(orgId);
     }
 
     // -------------------------------------------------------------------------
@@ -63,7 +75,10 @@ service cloud.firestore {
       return data.name is string && data.name.size() >= 1 && data.name.size() <= 100
           && data.ownerId == request.auth.uid
           && data.currency is string
-          && data.plan in ['free', 'standard', 'premium'];
+          && data.plan in ['free', 'standard', 'premium']
+          && (data.createdAt is timestamp || !data.keys().hasAny(['createdAt']))
+          && (data.updatedAt is timestamp || !data.keys().hasAny(['updatedAt']))
+          && (data.subscriptionExpiresAt is timestamp || !data.keys().hasAny(['subscriptionExpiresAt']));
     }
 
     function isValidProduct(data, orgId) {
@@ -71,6 +86,13 @@ service cloud.firestore {
           && data.buyPrice is number && data.buyPrice >= 0
           && data.sellPrice is number && data.sellPrice >= 0
           && data.stock is number
+          && data.orgId == orgId
+          && (data.categoryId == null || data.categoryId is string)
+          && (data.category == null || data.category is string);
+    }
+
+    function isValidCategory(data, orgId) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100
           && data.orgId == orgId;
     }
 
@@ -111,11 +133,15 @@ service cloud.firestore {
 
     // Organizations
     match /organizations/{orgId} {
-      allow get: if isMember(orgId);
-      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid || 
+        exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
       allow create: if isSignedIn() && isValidId(orgId) && isValidOrganization(incoming());
-      allow update: if isOwner(orgId) && isValidOrganization(incoming())
-                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt']);
+      allow update: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()) && isValidOrganization(incoming())
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt', 'updatedAt']);
       
       // Members subcollection
       match /members/{memberId} {
@@ -129,15 +155,29 @@ service cloud.firestore {
         allow delete: if isOwner(orgId) && memberId != request.auth.uid; // Cannot delete self if owner
       }
 
+      // Role Configs (Permissions)
+      match /role_configs/{roleId} {
+        allow read: if isMember(orgId);
+        allow write: if isOwner(orgId);
+      }
+
+      // Categories
+      match /categories/{categoryId} {
+        allow read: if isMember(orgId);
+        allow create: if isInventoryManager(orgId) && isValidId(categoryId) && isValidCategory(incoming(), orgId);
+        allow update: if isInventoryManager(orgId) && isValidCategory(incoming(), orgId);
+        allow delete: if isInventoryManager(orgId);
+      }
+
       // Products
       match /products/{productId} {
         allow read: if isMember(orgId);
-        allow create: if isOwner(orgId) && isValidId(productId) && isValidProduct(incoming(), orgId);
+        allow create: if isInventoryManager(orgId) && isValidId(productId) && isValidProduct(incoming(), orgId);
         allow update: if isMember(orgId) && isValidProduct(incoming(), orgId) && (
-          // Owner can change anything
-          isOwner(orgId) ||
+          // Owner/Manager can change anything
+          isInventoryManager(orgId) ||
           // Cashiers can only perform sales (stock update)
-          (incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt']))
+          (incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt', 'categoryId', 'category']))
         );
       }
 

@@ -3,16 +3,32 @@ import { collection, query, where, onSnapshot, addDoc, doc, updateDoc, deleteDoc
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
-import { Plus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import CategoryManager from '../components/CategoryManager';
+import BarcodeScanner from '../components/BarcodeScanner';
 
 export default function Inventory() {
-  const { currentOrg } = useOrganization();
+  const { currentOrg, userRole, rolePermissions } = useOrganization();
+  const canEdit = rolePermissions?.canEditProducts || userRole === 'owner';
+  const canDelete = rolePermissions?.canDeleteProducts || userRole === 'owner';
+  const canEditPrices = rolePermissions?.canEditPrices || userRole === 'owner';
+  const canManageCategories = rolePermissions?.canManageCategories || userRole === 'owner';
+
   const [products, setProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCatModalOpen, setIsCatModalOpen] = useState(false);
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [scannerTarget, setScannerTarget] = useState<'search' | 'form'>('search');
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 20;
 
   // Form State
   const [formData, setFormData] = useState({
@@ -21,21 +37,61 @@ export default function Inventory() {
     sellPrice: 0,
     stock: 0,
     minStock: 5,
-    category: '',
+    categoryId: '',
+    category: '', // Label denormalized
     barcode: ''
   });
 
   useEffect(() => {
     if (!currentOrg) return;
-    const q = query(collection(db, 'organizations', currentOrg.id, 'products'), where('active', '==', true));
-    return onSnapshot(q, (snap) => {
+    const pq = query(collection(db, 'organizations', currentOrg.id, 'products'), where('active', '==', true));
+    const cq = collection(db, 'organizations', currentOrg.id, 'categories');
+
+    const unsubProducts = onSnapshot(pq, (snap) => {
       const list: any[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() }));
       setProducts(list);
+    }, (error) => {
+      console.error("Products listener error:", error);
     });
+
+    const unsubCategories = onSnapshot(cq, (snap) => {
+      setCategories(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    });
+
+    return () => {
+      unsubProducts();
+      unsubCategories();
+    };
   }, [currentOrg]);
 
-  const filteredProducts = products.filter(p => p.name.toLowerCase().includes(search.toLowerCase()));
+  const handleBarcodeScan = (barcode: string) => {
+    if (scannerTarget === 'search') {
+      setSearch(barcode);
+    } else {
+      setFormData(prev => ({ ...prev, barcode }));
+    }
+    setIsScannerOpen(false);
+    if (typeof window !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(200);
+    }
+  };
+
+  const filteredProducts = products.filter(p => {
+    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || p.barcode?.includes(search);
+    const matchesCategory = selectedCategory === 'all' || p.categoryId === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const paginatedProducts = filteredProducts.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedCategory]);
 
   const handleOpenModal = (product: any = null) => {
     if (product) {
@@ -46,14 +102,24 @@ export default function Inventory() {
         sellPrice: product.sellPrice,
         stock: product.stock,
         minStock: product.minStock || 5,
+        categoryId: product.categoryId || '',
         category: product.category || '',
         barcode: product.barcode || ''
       });
     } else {
       setEditingProduct(null);
-      setFormData({ name: '', buyPrice: 0, sellPrice: 0, stock: 0, minStock: 5, category: '', barcode: '' });
+      setFormData({ name: '', buyPrice: 0, sellPrice: 0, stock: 0, minStock: 5, categoryId: '', category: '', barcode: '' });
     }
     setIsModalOpen(true);
+  };
+
+  const handleCategoryChange = (catId: string) => {
+    const cat = categories.find(c => c.id === catId);
+    setFormData({ 
+      ...formData, 
+      categoryId: catId, 
+      category: cat ? cat.name : '' 
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -100,25 +166,65 @@ export default function Inventory() {
           <h2 className="text-3xl font-serif font-medium">Gestion du Stock</h2>
           <p className="text-[#8E9299]">Gérez votre catalogue de produits et inventaire</p>
         </div>
-        <button
-          onClick={() => handleOpenModal()}
-          className="bg-[#5A5A40] text-white px-6 py-3 rounded-full flex items-center gap-2 font-medium hover:bg-[#4A4A30] transition-all"
-        >
-          <Plus className="w-5 h-5" /> Ajouter un produit
-        </button>
+        {(canEdit || canManageCategories) && (
+          <div className="flex gap-4">
+            {canManageCategories && (
+              <button
+                onClick={() => setIsCatModalOpen(true)}
+                className="px-6 py-3 rounded-full border border-[#E6E6E6] bg-white flex items-center gap-2 font-medium hover:bg-[#F5F5F0] transition-all text-[#5A5A40]"
+              >
+                <Tags className="w-5 h-5" /> Catégories
+              </button>
+            )}
+            {canEdit && (
+              <button
+                onClick={() => handleOpenModal()}
+                className="bg-[#5A5A40] text-white px-6 py-3 rounded-full flex items-center gap-2 font-medium hover:bg-[#4A4A30] transition-all"
+              >
+                <Plus className="w-5 h-5" /> Ajouter un produit
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-[32px] border border-[#E6E6E6] shadow-sm overflow-hidden">
         <div className="p-6 border-b border-[#E6E6E6] flex flex-col sm:flex-row gap-4 justify-between items-center text-sm">
-          <div className="relative w-full sm:w-96 font-medium">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
-            <input
-              type="text"
-              placeholder="Rechercher par nom..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all"
-            />
+          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto flex-1">
+            <div className="relative w-full sm:w-64 font-medium flex gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
+                <input
+                  type="text"
+                  placeholder="Rechercher..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all"
+                />
+              </div>
+              <button 
+                onClick={() => {
+                  setScannerTarget('search');
+                  setIsScannerOpen(true);
+                }}
+                className="p-3 bg-white border border-[#E6E6E6] rounded-xl text-[#5A5A40] hover:bg-[#F5F5F0]"
+              >
+                <Scan className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="relative w-full sm:w-48 font-medium">
+              <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all appearance-none cursor-pointer"
+              >
+                <option value="all">Toutes les catégories</option>
+                {categories.map(cat => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
+              </select>
+            </div>
           </div>
           <div className="flex gap-4 items-center">
             <span className="text-[#8E9299]">{filteredProducts.length} produits</span>
@@ -141,7 +247,7 @@ export default function Inventory() {
               </tr>
             </thead>
             <tbody>
-              {filteredProducts.map((p) => (
+              {paginatedProducts.map((p) => (
                 <tr key={p.id} className="border-bottom border-[#E6E6E6] hover:bg-[#F5F5F0]/30 transition-all group">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
@@ -163,18 +269,46 @@ export default function Inventory() {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right space-x-2">
-                    <button onClick={() => handleOpenModal(p)} className="p-2 hover:bg-[#F5F5F0] rounded-lg text-[#8E9299] hover:text-[#1A1A1A]">
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => handleDelete(p.id)} className="p-2 hover:bg-red-50 rounded-lg text-red-400 hover:text-red-600">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {canEdit && (
+                      <button onClick={() => handleOpenModal(p)} className="p-2 hover:bg-[#F5F5F0] rounded-lg text-[#8E9299] hover:text-[#1A1A1A]">
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button onClick={() => handleDelete(p.id)} className="p-2 hover:bg-red-50 rounded-lg text-red-400 hover:text-red-600">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="p-6 border-t border-[#E6E6E6] flex items-center justify-between bg-[#F5F5F0]/20">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">
+              Page {currentPage} sur {totalPages}
+            </div>
+            <div className="flex gap-2">
+              <button
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(prev => prev - 1)}
+                className="px-4 py-2 rounded-xl border border-[#E6E6E6] text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-50 transition-all hover:bg-[#F5F5F0]"
+              >
+                Précédent
+              </button>
+              <button
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(prev => prev + 1)}
+                className="px-4 py-2 rounded-xl border border-[#E6E6E6] text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-50 transition-all hover:bg-[#F5F5F0]"
+              >
+                Suivant
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Modal */}
@@ -207,15 +341,30 @@ export default function Inventory() {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-widest text-[#8E9299] mb-2">Catégorie</label>
+                  <select
+                    value={formData.categoryId}
+                    onChange={(e) => handleCategoryChange(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-medium"
+                  >
+                    <option value="">Sélectionner une catégorie</option>
+                    {categories.map(cat => (
+                      <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-widest text-[#8E9299] mb-2">Prix d'achat</label>
                     <input
                       type="number"
                       required
+                      disabled={!canEditPrices}
                       value={formData.buyPrice}
                       onChange={(e) => setFormData({ ...formData, buyPrice: parseFloat(e.target.value) })}
-                      className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono"
+                      className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono disabled:opacity-50"
                     />
                   </div>
                   <div>
@@ -223,9 +372,10 @@ export default function Inventory() {
                     <input
                       type="number"
                       required
+                      disabled={!canEditPrices}
                       value={formData.sellPrice}
                       onChange={(e) => setFormData({ ...formData, sellPrice: parseFloat(e.target.value) })}
-                      className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono"
+                      className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono disabled:opacity-50"
                     />
                   </div>
                 </div>
@@ -252,6 +402,29 @@ export default function Inventory() {
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-widest text-[#8E9299] mb-2">Code-barres / SKU</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={formData.barcode}
+                      onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                      className="flex-1 px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono"
+                      placeholder="Scanner ou saisir..."
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScannerTarget('form');
+                        setIsScannerOpen(true);
+                      }}
+                      className="p-3 bg-[#F5F5F0] rounded-xl text-[#5A5A40] hover:bg-[#E6E6E6]"
+                    >
+                      <Scan className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+
                 <div className="flex gap-4 pt-4">
                   <button
                     type="button"
@@ -273,6 +446,17 @@ export default function Inventory() {
           </div>
         )}
       </AnimatePresence>
+
+      <CategoryManager 
+        isOpen={isCatModalOpen} 
+        onClose={() => setIsCatModalOpen(false)} 
+      />
+
+      <BarcodeScanner 
+        isOpen={isScannerOpen}
+        onClose={() => setIsScannerOpen(false)}
+        onScan={handleBarcodeScan}
+      />
     </div>
   );
 }

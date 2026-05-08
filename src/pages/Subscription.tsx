@@ -77,10 +77,16 @@ export default function Subscription() {
 
   useEffect(() => {
     const handleSuccess = async (response: any) => {
+      console.log("Kkiapay Success Payload:", response);
       // Kkiapay response data contains the 'data' field we passed
-      const planId = response.data;
-      if (!currentOrg || !planId) return;
+      const rawPlanId = response.data || response.planId;
+      if (!currentOrg || !rawPlanId) {
+        console.error("Missing org or planId in success handler", { currentOrg, planId: rawPlanId });
+        setLoading(false);
+        return;
+      }
       
+      const planId = String(rawPlanId).toLowerCase();
       setLoading(true);
       try {
         const orgRef = doc(db, 'organizations', currentOrg.id);
@@ -89,36 +95,63 @@ export default function Subscription() {
 
         await updateDoc(orgRef, {
           plan: planId,
-          subscriptionExpiresAt: expiresAt.toISOString(),
+          subscriptionExpiresAt: expiresAt,
           updatedAt: serverTimestamp()
         });
         
+        console.log("Subscription updated successfully to:", planId);
+        // Loading will resolve via the onSnapshot listener in useOrganization
+        setLoading(false);
+        // We can still reload to ensure everything is clean, but let's see if real-time works first
+        // If we reload, we might lose the "Success" state visibility if we had one
         window.location.reload();
       } catch (error) {
+        console.error("Error updating subscription:", error);
         handleFirestoreError(error, OperationType.WRITE, 'organizations');
         setLoading(false);
       }
     };
 
+    const handleFailure = (error: any) => {
+      console.error("Kkiapay Failure:", error);
+      setLoading(false);
+    };
+
     window.addKkiapayListener('success', handleSuccess);
-    return () => window.removeKkiapayListener('success');
+    window.addKkiapayListener('failed', handleFailure);
+    
+    return () => {
+      window.removeKkiapayListener('success');
+      window.removeKkiapayListener('failed');
+    };
   }, [currentOrg]);
 
   const handleSubscribe = (plan: any) => {
     if (plan.id === 'free') return;
     
     setLoading(true);
-    window.openKkiapayWidget({
-      amount: plan.price,
-      position: 'center',
-      callback: '',
-      data: plan.id,
-      key: publicKey,
-      sandbox: true, // À passer en false pour la prod
-      name: "Caisse Pro - " + plan.name,
-      planId: plan.id // Passé pour pouvoir le récupérer dans le listener
-    });
-    setLoading(false);
+    
+    // Safety timeout: reset loading if no response after 60s (widget closed or network issue)
+    const timeout = setTimeout(() => {
+      setLoading(false);
+    }, 60000);
+
+    try {
+      window.openKkiapayWidget({
+        amount: plan.price,
+        position: 'center',
+        callback: '',
+        data: plan.id,
+        key: publicKey,
+        sandbox: true, // À passer en false pour la prod
+        name: "Caisse Pro - " + plan.name,
+        planId: plan.id
+      });
+    } catch (err) {
+      console.error("Failed to open Kkiapay:", err);
+      setLoading(false);
+      clearTimeout(timeout);
+    }
   };
 
   return (
@@ -129,19 +162,27 @@ export default function Subscription() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-12">
-        {PLANS.map((plan) => (
-          <motion.div
-            key={plan.id}
-            whileHover={{ y: -10 }}
-            className={cn(
-              "relative bg-white p-8 rounded-[40px] border border-[#E6E6E6] shadow-sm flex flex-col h-full transition-all",
-              plan.popular && "border-[#5A5A40] ring-4 ring-[#5A5A40]/10",
-              plan.id === currentOrg?.plan && "ring-2 ring-emerald-500"
-            )}
-          >
-            {plan.popular && (
+        {PLANS.map((plan) => {
+          const isCurrent = plan.id === (currentOrg?.plan?.toLowerCase() || 'free');
+          return (
+            <motion.div
+              key={plan.id}
+              whileHover={{ y: -10 }}
+              className={cn(
+                "relative bg-white p-8 rounded-[40px] border border-[#E6E6E6] shadow-sm flex flex-col h-full transition-all",
+                plan.popular && "border-[#5A5A40] ring-4 ring-[#5A5A40]/10",
+                isCurrent && "ring-2 ring-emerald-500"
+              )}
+            >
+            {plan.popular && !isCurrent && (
               <span className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#5A5A40] text-white px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
                 Plus Populaire
+              </span>
+            )}
+
+            {isCurrent && (
+              <span className="absolute -top-4 left-1/2 -translate-x-1/2 bg-emerald-500 text-white px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                <Check className="w-3 h-3" /> Abonnement Actuel
               </span>
             )}
 
@@ -170,21 +211,22 @@ export default function Subscription() {
             </ul>
 
             <button
-              disabled={loading || plan.id === currentOrg?.plan}
+              disabled={loading || isCurrent}
               onClick={() => handleSubscribe(plan)}
               className={cn(
                 "w-full py-4 rounded-2xl font-bold uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2",
-                plan.id === currentOrg?.plan 
+                isCurrent 
                   ? "bg-emerald-500 text-white cursor-default" 
                   : plan.popular 
                     ? "bg-[#5A5A40] text-white hover:bg-[#4A4A30]" 
                     : "bg-[#F5F5F0] text-[#1A1A19] hover:bg-[#E6E6E6]"
               )}
             >
-              {plan.id === currentOrg?.plan ? 'Forfait Actuel' : loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Souscrire Maintenant'}
+              {isCurrent ? 'Forfait Actuel' : loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Souscrire Maintenant'}
             </button>
           </motion.div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="bg-[#1A1A19] rounded-[40px] p-12 text-center text-white relative overflow-hidden">

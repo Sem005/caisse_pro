@@ -3,21 +3,22 @@ import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, M
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
 import { cn } from '../lib/utils';
+import ConnectivityStatus from './ConnectivityStatus';
 
 export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
   const { logout, user, isAdmin } = useAuth();
-  const { currentOrg } = useOrganization();
+  const { currentOrg, userRole } = useOrganization();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   const tabs = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: BarChart2 },
-    { id: 'pos', label: 'Caisse', icon: ShoppingCart },
-    { id: 'inventory', label: 'Stock', icon: Package },
-    { id: 'sales', label: 'Historique', icon: CreditCard },
-    { id: 'credits', label: 'Crédits', icon: User },
-    { id: 'subscription', label: 'Abonnement', icon: Zap },
-    { id: 'settings', label: 'Paramètres', icon: Settings },
-  ];
+    { id: 'dashboard', label: 'Tableau de bord', icon: BarChart2, roles: ['owner', 'analyst'] },
+    { id: 'pos', label: 'Caisse', icon: ShoppingCart, roles: ['owner', 'cashier', 'inventory_manager'] },
+    { id: 'inventory', label: 'Stock', icon: Package, roles: ['owner', 'inventory_manager', 'cashier', 'analyst'] },
+    { id: 'sales', label: 'Historique', icon: CreditCard, roles: ['owner', 'cashier', 'analyst'] },
+    { id: 'credits', label: 'Crédits', icon: User, roles: ['owner', 'cashier'] },
+    { id: 'subscription', label: 'Abonnement', icon: Zap, roles: ['owner'] },
+    { id: 'settings', label: 'Paramètres', icon: Settings, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
+  ].filter(tab => tab.roles.includes(userRole || 'owner'));
 
   return (
     <div className="flex h-screen bg-[#F5F5F0] overflow-hidden">
@@ -120,6 +121,10 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 relative">
+          <div className="absolute top-4 md:top-8 right-4 md:right-8 lg:right-12 z-10">
+            <ConnectivityStatus />
+          </div>
+
           {activeTab !== 'dashboard' && (
             <button 
               onClick={() => setActiveTab('dashboard')}
