@@ -12,8 +12,21 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  const handleResend = async () => {
+    setResendLoading(true);
+    try {
+      await sendVerification();
+      setSuccess('✅ Un nouveau lien de vérification a été envoyé !');
+    } catch (err: any) {
+      setError("Erreur lors de l'envoi : " + (err.message || "vérifiez votre connexion"));
+    } finally {
+      setResendLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,9 +109,16 @@ export default function Login() {
 
         {success && (
           <div className="mb-6 p-5 rounded-3xl bg-emerald-50 border border-emerald-100 shadow-sm animate-in fade-in slide-in-from-top-4 duration-500">
-            <p className="text-[11px] font-bold text-emerald-700 leading-relaxed italic text-center">
+            <p className="text-[11px] font-bold text-emerald-700 leading-relaxed italic text-center mb-4">
               {success}
             </p>
+            <button 
+              onClick={handleResend}
+              disabled={resendLoading}
+              className="w-full py-2.5 bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {resendLoading ? 'Envoi...' : 'Renvoyer l\'e-mail'}
+            </button>
           </div>
         )}
 

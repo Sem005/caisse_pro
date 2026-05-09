@@ -142,6 +142,7 @@ export default function POS() {
   const handleSubmit = async () => {
     if (cart.length === 0 || !currentOrg || !user) return;
     
+    // Validation 1: Email verification
     if (!user.emailVerified) {
       const banner = document.getElementById('verification-banner');
       banner?.scrollIntoView({ behavior: 'smooth' });
@@ -149,29 +150,61 @@ export default function POS() {
       return;
     }
 
+    // Validation 2: Credit payment requirements
+    if (paymentMode === 'credit' && !customerName.trim()) {
+      alert("Veuillez saisir le nom du client pour une vente à crédit.");
+      return;
+    }
+
+    // Validation 3: Confirmation
+    if (!window.confirm(`Confirmer l'encaissement de ${formatCurrency(total, currentOrg.currency)} ?`)) {
+      return;
+    }
+
     setLoading(true);
 
     try {
       await runTransaction(db, async (transaction) => {
+        // Validation 4: Stock validation inside transaction (Read before write)
+        const productUpdates: { ref: any, newStock: number }[] = [];
+        
+        for (const item of cart) {
+          const prodRef = doc(db, 'organizations', currentOrg.id, 'products', item.id);
+          const prodDoc = await transaction.get(prodRef);
+          
+          if (!prodDoc.exists()) {
+            throw new Error(`Le produit "${item.name}" n'existe plus dans la base de données.`);
+          }
+          
+          const currentStock = prodDoc.data().stock || 0;
+          if (currentStock < item.quantity) {
+            throw new Error(`Stock insuffisant pour "${item.name}". Disponible: ${currentStock}, Demandé: ${item.quantity}`);
+          }
+          
+          productUpdates.push({
+            ref: prodRef,
+            newStock: currentStock - item.quantity
+          });
+        }
+
         const saleRef = doc(collection(db, 'organizations', currentOrg.id, 'sales'));
         
-        const saleRows = cart.map(item => {
-          const prodRef = doc(db, 'organizations', currentOrg.id, 'products', item.id);
-          // Update stock logic
-          transaction.update(prodRef, {
-            stock: item.stock - item.quantity,
+        // Execute stock updates
+        productUpdates.forEach(update => {
+          transaction.update(update.ref, {
+            stock: update.newStock,
             updatedAt: serverTimestamp()
           });
-
-          return {
-            productId: item.id,
-            name: item.name,
-            quantity: item.quantity,
-            price: item.sellPrice,
-            subtotal: item.sellPrice * item.quantity,
-            orgId: currentOrg.id,
-          };
         });
+
+        const saleRows = cart.map(item => ({
+          productId: item.id,
+          name: item.name,
+          quantity: item.quantity,
+          price: item.sellPrice,
+          subtotal: item.sellPrice * item.quantity,
+          orgId: currentOrg.id,
+        }));
 
         transaction.set(saleRef, {
           total,
@@ -205,6 +238,7 @@ export default function POS() {
         }
       });
 
+      // Cart reduction (cleanup) only happens after successful transaction
       setCart([]);
       if (currentOrg) {
         localStorage.removeItem(`cart-store-${currentOrg.id}`);
@@ -212,8 +246,12 @@ export default function POS() {
       setCustomerName('');
       setSuccess(true);
       setTimeout(() => setSuccess(false), 2000);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'sales');
+    } catch (error: any) {
+      if (error instanceof Error && (error.message.includes('Stock') || error.message.includes('n\'existe plus'))) {
+        alert(error.message);
+      } else {
+        handleFirestoreError(error, OperationType.WRITE, 'sales');
+      }
     } finally {
       setLoading(false);
     }

@@ -140,7 +140,7 @@ service cloud.firestore {
         isAdmin()
       );
       allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
-      allow create: if isVerified() && isValidId(orgId) && isValidOrganization(incoming());
+      allow create: if isSignedIn() && isValidId(orgId) && isValidOrganization(incoming());
       allow update: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin()) && isValidOrganization(incoming())
                     && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt', 'updatedAt']);
       
