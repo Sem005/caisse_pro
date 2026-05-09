@@ -129,7 +129,9 @@ export default function Inventory() {
     if (!currentOrg || !user) return;
 
     if (!user.emailVerified) {
-      alert("Action refusée : Votre adresse e-mail n'est pas vérifiée. Veuillez suivre les instructions dans la bannière en haut de l'écran.");
+      const banner = document.getElementById('verification-banner');
+      banner?.scrollIntoView({ behavior: 'smooth' });
+      alert("🔒 Action Interdite : Votre e-mail n'est pas vérifié. \n\nVeuillez vérifier votre boîte mail pour pouvoir ajouter ou modifier des produits.");
       return;
     }
 

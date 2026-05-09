@@ -143,7 +143,9 @@ export default function POS() {
     if (cart.length === 0 || !currentOrg || !user) return;
     
     if (!user.emailVerified) {
-      alert("Action refusée : Votre adresse e-mail n'est pas vérifiée. Veuillez suivre les instructions dans la bannière en haut de l'écran.");
+      const banner = document.getElementById('verification-banner');
+      banner?.scrollIntoView({ behavior: 'smooth' });
+      alert("🔒 Action Interdite : Votre e-mail n'est pas vérifié. \n\nVeuillez cliquer sur le lien envoyé à votre adresse e-mail pour activer les encaissements.");
       return;
     }
 

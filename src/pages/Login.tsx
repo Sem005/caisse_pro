@@ -26,10 +26,10 @@ export default function Login() {
         await signUpEmail(email, password, name);
         try {
           await sendVerification();
-          setSuccess('Compte créé ! Un e-mail de vérification vous a été envoyé.');
+          setSuccess('✅ Inscription réussie ! Un lien de vérification a été envoyé à ' + email + '. Veuillez cliquer sur ce lien pour activer votre compte.');
         } catch (vErr) {
           console.error("Verification email error:", vErr);
-          setSuccess('Compte créé ! Connectez-vous et vérifiez votre e-mail.');
+          setSuccess('✅ Compte créé ! Connectez-vous et vérifiez votre boîte mail.');
         }
       } else {
         await signInEmail(email, password);
@@ -95,8 +95,10 @@ export default function Login() {
         )}
 
         {success && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-50 text-emerald-600 text-xs font-bold uppercase tracking-wider">
-            {success}
+          <div className="mb-6 p-5 rounded-3xl bg-emerald-50 border border-emerald-100 shadow-sm animate-in fade-in slide-in-from-top-4 duration-500">
+            <p className="text-[11px] font-bold text-emerald-700 leading-relaxed italic text-center">
+              {success}
+            </p>
           </div>
         )}
 
