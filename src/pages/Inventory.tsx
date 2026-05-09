@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { collection, query, where, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
+import { useAuth } from '../hooks/useAuth';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
 import { Plus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -10,6 +11,7 @@ import BarcodeScanner from '../components/BarcodeScanner';
 
 export default function Inventory() {
   const { currentOrg, userRole, rolePermissions } = useOrganization();
+  const { user } = useAuth();
   const canEdit = rolePermissions?.canEditProducts || userRole === 'owner';
   const canDelete = rolePermissions?.canDeleteProducts || userRole === 'owner';
   const canEditPrices = rolePermissions?.canEditPrices || userRole === 'owner';
@@ -124,7 +126,13 @@ export default function Inventory() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentOrg) return;
+    if (!currentOrg || !user) return;
+
+    if (!user.emailVerified) {
+      alert("Action refusée : Votre adresse e-mail n'est pas vérifiée. Veuillez suivre les instructions dans la bannière en haut de l'écran.");
+      return;
+    }
+
     setLoading(true);
 
     try {

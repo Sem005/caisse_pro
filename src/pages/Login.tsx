@@ -6,22 +6,31 @@ import { motion } from 'motion/react';
 import Logo from '../components/Logo';
 
 export default function Login() {
-  const { signIn, signInEmail, signUpEmail } = useAuth();
+  const { signIn, signInEmail, signUpEmail, sendVerification } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setSuccess('');
     try {
       if (isRegister) {
         if (password.length < 6) throw new Error('Le mot de passe doit faire au moins 6 caractères');
         await signUpEmail(email, password, name);
+        try {
+          await sendVerification();
+          setSuccess('Compte créé ! Un e-mail de vérification vous a été envoyé.');
+        } catch (vErr) {
+          console.error("Verification email error:", vErr);
+          setSuccess('Compte créé ! Connectez-vous et vérifiez votre e-mail.');
+        }
       } else {
         await signInEmail(email, password);
       }
@@ -82,6 +91,12 @@ export default function Login() {
         {error && (
           <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-600 text-xs font-bold uppercase tracking-wider">
             {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="mb-4 p-3 rounded-xl bg-emerald-50 text-emerald-600 text-xs font-bold uppercase tracking-wider">
+            {success}
           </div>
         )}
 

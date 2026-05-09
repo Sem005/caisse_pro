@@ -11,6 +11,7 @@ import Credits from './pages/Credits';
 import Subscription from './pages/Subscription';
 import Login from './pages/Login';
 import TeamManagement from './components/TeamManagement';
+import VerificationBanner from './components/VerificationBanner';
 import { Loader2, Zap, Users, ShoppingBag, ArrowRight, Settings } from 'lucide-react';
 
 function AppContent() {
@@ -156,9 +157,12 @@ function AppContent() {
   };
 
   return (
-    <Shell activeTab={activeTab} setActiveTab={setActiveTab}>
-      {renderContent()}
-    </Shell>
+    <>
+      <VerificationBanner />
+      <Shell activeTab={activeTab} setActiveTab={setActiveTab}>
+        {renderContent()}
+      </Shell>
+    </>
   );
 }
 

@@ -101,6 +101,7 @@ service cloud.firestore {
           && data.paymentMode in ['cash', 'mobile_money', 'credit']
           && data.cashierId == request.auth.uid
           && data.orgId == orgId
+          && (data.customerName == null || (data.customerName is string && data.customerName.size() <= 100))
           && data.createdAt == request.time;
     }
 
@@ -139,8 +140,8 @@ service cloud.firestore {
         isAdmin()
       );
       allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && isValidId(orgId) && isValidOrganization(incoming());
-      allow update: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()) && isValidOrganization(incoming())
+      allow create: if isVerified() && isValidId(orgId) && isValidOrganization(incoming());
+      allow update: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin()) && isValidOrganization(incoming())
                     && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt', 'updatedAt']);
       
       // Members subcollection
@@ -172,8 +173,8 @@ service cloud.firestore {
       // Products
       match /products/{productId} {
         allow read: if isMember(orgId);
-        allow create: if isInventoryManager(orgId) && isValidId(productId) && isValidProduct(incoming(), orgId);
-        allow update: if isMember(orgId) && isValidProduct(incoming(), orgId) && (
+        allow create: if isVerified() && isInventoryManager(orgId) && isValidId(productId) && isValidProduct(incoming(), orgId);
+        allow update: if isVerified() && isMember(orgId) && isValidProduct(incoming(), orgId) && (
           // Owner/Manager can change anything
           isInventoryManager(orgId) ||
           // Cashiers can only perform sales (stock update)
@@ -184,28 +185,28 @@ service cloud.firestore {
       // Sales
       match /sales/{saleId} {
         allow read: if isMember(orgId);
-        allow create: if isMember(orgId) && isValidId(saleId) && isValidSale(incoming(), orgId);
+        allow create: if isVerified() && isMember(orgId) && isValidId(saleId) && isValidSale(incoming(), orgId);
         // Sales are generally immutable for cashiers. Owners might have limited update rights for correction.
-        allow update: if isOwner(orgId) && isValidSale(incoming(), orgId)
+        allow update: if isVerified() && isOwner(orgId) && isValidSale(incoming(), orgId)
                       && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'paymentMode']);
         
         match /items/{itemId} {
           allow read: if isMember(orgId);
-          allow create: if isMember(orgId) && isValidId(itemId);
+          allow create: if isVerified() && isMember(orgId) && isValidId(itemId);
         }
       }
 
       // Stock Moves
       match /stock_moves/{moveId} {
         allow read: if isMember(orgId);
-        allow create: if isMember(orgId) && isValidId(moveId) && incoming().orgId == orgId;
+        allow create: if isVerified() && isMember(orgId) && isValidId(moveId) && incoming().orgId == orgId;
       }
 
       // Credits
       match /credits/{creditId} {
         allow read: if isMember(orgId);
-        allow create: if isMember(orgId) && isValidId(creditId) && incoming().orgId == orgId;
-        allow update: if isMember(orgId) && incoming().orgId == orgId
+        allow create: if isVerified() && isMember(orgId) && isValidId(creditId) && incoming().orgId == orgId;
+        allow update: if isVerified() && isMember(orgId) && incoming().orgId == orgId
                       && incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'updatedAt']);
       }
     }
