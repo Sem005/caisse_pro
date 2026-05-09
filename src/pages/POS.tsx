@@ -20,6 +20,7 @@ export default function POS() {
   const [paymentMode, setPaymentMode] = useState<'cash' | 'mobile_money' | 'credit'>('cash');
   const [customerName, setCustomerName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [success, setSuccess] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -86,7 +87,14 @@ export default function POS() {
   useEffect(() => {
     if (!currentOrg || !isCartLoaded) return;
     localStorage.setItem(`cart-store-${currentOrg.id}`, JSON.stringify(cart));
+    // Reset confirmation if cart changes
+    setIsConfirming(false);
   }, [cart, currentOrg, isCartLoaded]);
+
+  // Reset confirmation if payment mode or customer changes
+  useEffect(() => {
+    setIsConfirming(false);
+  }, [paymentMode, customerName]);
 
   const clearCart = useCallback(() => {
     if (window.confirm("Voulez-vous vraiment vider le panier ?")) {
@@ -156,12 +164,14 @@ export default function POS() {
       return;
     }
 
-    // Validation 3: Confirmation
-    if (!window.confirm(`Confirmer l'encaissement de ${formatCurrency(total, currentOrg.currency)} ?`)) {
+    // Validation 3: Confirmation transition
+    if (!isConfirming) {
+      setIsConfirming(true);
       return;
     }
 
     setLoading(true);
+    setIsConfirming(false);
 
     try {
       await runTransaction(db, async (transaction) => {
@@ -584,12 +594,18 @@ export default function POS() {
                   "w-full py-5 rounded-[24px] font-bold uppercase tracking-[0.2em] text-[11px] flex items-center justify-center gap-4 transition-all shadow-2xl relative overflow-hidden active:scale-[0.98]",
                   success 
                     ? "bg-emerald-500 text-white shadow-emerald-500/20" 
+                    : isConfirming
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/30 ring-4 ring-emerald-500/20"
                     : "bg-[#1A1A19] hover:bg-black text-white disabled:bg-[#F5F5F0] disabled:text-[#8E9299] disabled:shadow-none"
                 )}
               >
                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 
                  success ? <CheckCircle2 className="w-5 h-5 animate-in zoom-in" /> : 
-                 <>Réaliser l'encaissement <ArrowUpRight className="w-4 h-4" /></>}
+                 isConfirming ? (
+                   <>Confirmer l'encaissement ? <CheckCircle2 className="w-4 h-4" /></>
+                 ) : (
+                   <>Réaliser l'encaissement <ArrowUpRight className="w-4 h-4" /></>
+                 )}
               </button>
             </div>
           </>

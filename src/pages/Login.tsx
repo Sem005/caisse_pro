@@ -6,15 +6,34 @@ import { motion } from 'motion/react';
 import Logo from '../components/Logo';
 
 export default function Login() {
-  const { signIn, signInEmail, signUpEmail, sendVerification } = useAuth();
+  const { signIn, signInEmail, signUpEmail, sendVerification, resetPassword } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  const handleResetPassword = async () => {
+    if (!email) {
+      setError('Veuillez saisir votre e-mail pour réinitialiser le mot de passe.');
+      return;
+    }
+    setResetLoading(true);
+    setError('');
+    setSuccess('');
+    try {
+      await resetPassword(email);
+      setSuccess('✅ Un lien de réinitialisation a été envoyé à ' + email);
+    } catch (err: any) {
+      setError("Erreur : " + (err.message || "impossible d'envoyer l'e-mail"));
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   const handleResend = async () => {
     setResendLoading(true);
@@ -148,7 +167,19 @@ export default function Login() {
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1">Mot de passe</label>
+            <div className="flex items-center justify-between mb-1.5 ml-1">
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Mot de passe</label>
+              {!isRegister && (
+                <button
+                  type="button"
+                  onClick={handleResetPassword}
+                  disabled={resetLoading}
+                  className="text-[9px] font-bold text-[#5A5A40] hover:underline disabled:opacity-50"
+                >
+                  {resetLoading ? 'Envoi...' : 'Oublié ?'}
+                </button>
+              )}
+            </div>
             <input
               type="password"
               required

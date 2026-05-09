@@ -8,7 +8,8 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile as firebaseUpdateProfile,
-  sendEmailVerification
+  sendEmailVerification,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
@@ -24,6 +25,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   updateProfile: (data: any) => Promise<void>;
   sendVerification: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -110,6 +112,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const resetPassword = async (email: string) => {
+    await sendPasswordResetEmail(auth, email);
+  };
+
   const refreshUser = async () => {
     if (auth.currentUser) {
       await auth.currentUser.reload();
@@ -136,6 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout, 
       updateProfile,
       sendVerification,
+      resetPassword,
       refreshUser
     }}>
       {children}
