@@ -61,6 +61,10 @@ export default function SalesHistory() {
     currentPage * itemsPerPage
   );
 
+  const totalSales = filteredSales.reduce((acc, sale) => acc + (sale.total || 0), 0);
+  const transactionCount = filteredSales.length;
+  const averageSale = transactionCount > 0 ? totalSales / transactionCount : 0;
+
   useEffect(() => {
     setCurrentPage(1);
   }, [search, dateFilter]);
@@ -182,8 +186,8 @@ export default function SalesHistory() {
         <div className="divide-y divide-[#E6E6E6]">
           {paginatedSales.map((sale) => (
             <div key={sale.id} className="group border-b border-[#E6E6E6]">
-              <div className="flex items-center">
-                <div className="pl-6">
+              <div className="flex items-center min-w-0">
+                <div className="pl-4 sm:pl-6 shrink-0">
                   <input 
                     type="checkbox" 
                     checked={selectedIds.has(sale.id)}
@@ -194,14 +198,14 @@ export default function SalesHistory() {
                 </div>
                 <button
                   onClick={() => setExpandedSale(expandedSale === sale.id ? null : sale.id)}
-                  className="flex-1 flex items-center gap-4 px-6 py-5 hover:bg-[#F5F5F0]/30 transition-all text-left"
+                  className="flex-1 flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-5 hover:bg-[#F5F5F0]/30 transition-all text-left min-w-0"
                 >
-                  <div className="w-10 h-10 bg-[#F5F5F0] rounded-xl flex items-center justify-center shrink-0">
-                    <ShoppingBag className="w-5 h-5 text-[#5A5A40]" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#F5F5F0] rounded-xl flex items-center justify-center shrink-0">
+                    <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-[#5A5A40]" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#1A1A1A]">{sale.customerName || 'Vente directe'}</span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-[#1A1A1A] text-sm sm:text-base truncate max-w-[120px] sm:max-w-none">{sale.customerName || 'Vente directe'}</span>
                       <span className={cn(
                         "px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest",
                         sale.paymentMode === 'credit' ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
@@ -209,13 +213,13 @@ export default function SalesHistory() {
                         {sale.paymentMode}
                       </span>
                     </div>
-                    <p className="text-[10px] text-[#8E9299] font-mono mt-1">ID: {sale.id.slice(0, 8)}... • {formatDate(sale.createdAt)}</p>
+                    <p className="text-[10px] text-[#8E9299] font-mono mt-0.5 truncate shrink-0">ID: {sale.id.slice(0, 8)} • {formatDate(sale.createdAt)}</p>
                   </div>
-                  <div className="text-right">
-                    <p className="font-mono font-bold text-[#1A1A1A]">{formatCurrency(sale.total, currentOrg?.currency)}</p>
-                    <p className="text-[10px] text-[#8E9299] font-medium tracking-wider uppercase">Par {sale.cashierName}</p>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono font-bold text-[#1A1A1A] text-sm sm:text-base">{formatCurrency(sale.total, currentOrg?.currency)}</p>
+                    <p className="hidden xs:block text-[10px] text-[#8E9299] font-medium tracking-wider uppercase">Par {sale.cashierName?.split(' ')[0]}</p>
                   </div>
-                  <ChevronDown className={cn("w-5 h-5 text-[#8E9199] transition-transform ml-4", expandedSale === sale.id && "rotate-180")} />
+                  <ChevronDown className={cn("w-4 h-4 sm:w-5 sm:h-5 text-[#8E9199] transition-transform ml-2 uppercase", expandedSale === sale.id && "rotate-180")} />
                 </button>
               </div>
 
@@ -225,43 +229,46 @@ export default function SalesHistory() {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden bg-[#F5F5F0]/20"
+                    className="overflow-hidden bg-[#FDFDFB]"
                   >
-                    <div className="px-20 py-6 space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div>
-                          <h5 className="text-[10px] uppercase font-bold tracking-widest text-[#8E9299] mb-4">Articles</h5>
-                          <div className="space-y-2">
+                    <div className="px-6 sm:px-20 py-8 space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-16">
+                        <div className="space-y-4">
+                          <h5 className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#8E9299] border-b border-[#F5F5F0] pb-2">Articles de la transaction</h5>
+                          <div className="space-y-3">
                              {sale.items && sale.items.length > 0 ? (
                                sale.items.map((item: any, idx: number) => (
-                                 <div key={idx} className="flex justify-between text-sm">
-                                   <span className="text-[#1A1A1A]">{item.quantity}x {item.name}</span>
-                                   <span className="font-mono font-medium">{formatCurrency(item.sellPrice * item.quantity, currentOrg?.currency)}</span>
+                                 <div key={idx} className="flex justify-between items-center text-sm group/item">
+                                   <div className="flex flex-col">
+                                      <span className="text-[#1A1A1A] font-bold">{item.quantity}x {item.name}</span>
+                                      <span className="text-[10px] text-[#8E9299] font-mono">{formatCurrency(item.sellPrice || item.price, currentOrg?.currency)} / unité</span>
+                                   </div>
+                                   <span className="font-mono font-bold text-[#5A5A40]">{formatCurrency((item.sellPrice || item.price) * item.quantity, currentOrg?.currency)}</span>
                                  </div>
                                ))
                              ) : (
-                               <p className="text-sm italic text-[#8E9299]">Détail des articles non chargé...</p>
+                               <p className="text-sm italic text-[#8E9299] bg-[#F5F5F0] p-4 rounded-xl text-center">Aucun article trouvé pour cette vente</p>
                              )}
                           </div>
                         </div>
-                        <div className="bg-white p-6 rounded-2xl border border-[#E6E6E6] h-fit">
-                          <h5 className="text-[10px] uppercase font-bold tracking-widest text-[#8E9299] mb-4">Résumé</h5>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                              <span className="text-[#8E9299]">Mode de paiement</span>
-                              <span className="font-medium capitalize">{sale.paymentMode}</span>
+                        <div className="bg-white p-6 rounded-[24px] border border-[#E6E6E6] shadow-sm h-fit">
+                          <h5 className="text-[10px] uppercase font-bold tracking-[0.2em] text-[#8E9299] mb-4">Résumé financier</h5>
+                          <div className="space-y-3 text-sm">
+                            <div className="flex justify-between items-center">
+                              <span className="text-[#8E9299] font-medium">Mode de paiement</span>
+                              <span className="font-bold text-[#1A1A19] capitalize bg-[#F5F5F0] px-3 py-1 rounded-lg text-[11px] font-mono">{sale.paymentMode}</span>
                             </div>
-                            <div className="flex justify-between">
-                              <span className="text-[#8E9299]">Caissier</span>
-                              <span className="font-medium">{sale.cashierName}</span>
+                            <div className="flex justify-between items-center">
+                              <span className="text-[#8E9299] font-medium">Encaissé par</span>
+                              <span className="font-bold text-[#1A1A19]">{sale.cashierName}</span>
                             </div>
-                            <div className="pt-2 border-t border-[#E6E6E6] flex justify-between font-bold">
-                              <span>Total</span>
-                              <span className="font-mono">{formatCurrency(sale.total, currentOrg?.currency)}</span>
+                            <div className="pt-4 mt-2 border-t border-[#F5F5F0] flex justify-between items-end">
+                              <span className="text-[#1A1A19] font-bold uppercase tracking-widest text-[10px]">Net total</span>
+                              <span className="font-mono text-xl font-bold text-[#1A1A19] leading-none">{formatCurrency(sale.total, currentOrg?.currency)}</span>
                             </div>
                           </div>
-                          <button className="w-full mt-6 py-2 rounded-xl bg-[#5A5A40] text-white text-[10px] font-bold uppercase tracking-widest hover:bg-[#4A4A30] transition-all">
-                            Imprimer le reçu
+                          <button className="w-full mt-8 py-3 rounded-xl bg-[#1A1A19] text-white text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-black transition-all shadow-lg active:scale-[0.98]">
+                            Imprimer le ticket
                           </button>
                         </div>
                       </div>
@@ -277,6 +284,36 @@ export default function SalesHistory() {
             </div>
           )}
         </div>
+
+        {filteredSales.length > 0 && (
+          <div className="bg-[#1A1A19] text-white p-6 sm:p-10 grid grid-cols-1 xs:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-10 relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none">
+              <div className="absolute top-[-10%] right-[-5%] w-64 h-64 rounded-full bg-white blur-3xl opacity-50" />
+              <div className="absolute bottom-[-10%] left-[-5%] w-48 h-48 rounded-full bg-white blur-3xl opacity-30" />
+            </div>
+
+            <div className="relative z-10 space-y-1">
+              <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-[#8E9299]">Total des Ventes</p>
+              <p className="text-2xl sm:text-3xl font-mono font-bold text-white tracking-tighter">
+                {formatCurrency(totalSales, currentOrg?.currency)}
+              </p>
+            </div>
+            
+            <div className="relative z-10 space-y-1 xs:border-l xs:border-white/10 xs:pl-6 md:pl-10">
+              <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-[#8E9299]">Transactions</p>
+              <p className="text-2xl sm:text-3xl font-mono font-bold text-white tracking-tighter">
+                {transactionCount}
+              </p>
+            </div>
+
+            <div className="relative z-10 space-y-1 xs:col-span-2 md:col-span-1 md:border-l md:border-white/10 xs:border-t xs:border-white/10 xs:pt-6 md:border-t-0 md:pt-0 md:pl-10">
+              <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-[#8E9299]">Moyenne / Vente</p>
+              <p className="text-2xl sm:text-3xl font-mono font-bold text-white tracking-tighter">
+                {formatCurrency(averageSale, currentOrg?.currency)}
+              </p>
+            </div>
+          </div>
+        )}
 
         {totalPages > 1 && (
           <div className="p-6 border-t border-[#E6E6E6] flex items-center justify-between bg-[#F5F5F0]/20">

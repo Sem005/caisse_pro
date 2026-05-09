@@ -189,48 +189,50 @@ export default function TeamManagement() {
         {activeView === 'members' ? (
           <div className="divide-y divide-[#F5F5F0]">
             {members.length === 0 ? (
-              <div className="p-20 text-center">
-                <Users className="w-12 h-12 text-[#E6E6E6] mx-auto mb-4" />
-                <p className="text-sm font-bold text-[#1A1A19]">Aucun membre d'équipe</p>
-                <p className="text-[10px] text-[#8E9299] uppercase tracking-widest mt-1">Commencez par inviter vos collaborateurs</p>
+              <div className="py-24 text-center bg-[#FDFDFB]">
+                <div className="w-20 h-20 bg-[#F5F5F0] rounded-[40px] flex items-center justify-center mx-auto mb-6">
+                  <Users className="w-10 h-10 text-[#5A5A40] opacity-20" />
+                </div>
+                <p className="text-base font-serif font-bold text-[#1A1A19]">Votre équipe est vide</p>
+                <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] mt-2">Commencez par collaborer en invitant des membres</p>
               </div>
             ) : (
               members.map((member) => (
-                <div key={member.id} className="p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 group hover:bg-[#F5F5F0]/20 transition-colors">
+                <div key={member.id} className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 group hover:bg-[#FDFDFB] transition-all">
                   <div className="flex items-center gap-5">
-                    <div className="w-14 h-14 rounded-2xl bg-white border border-[#E6E6E6] flex items-center justify-center font-serif text-xl font-bold text-[#5A5A40] shadow-sm transform transition-transform group-hover:scale-110">
-                      {member.name?.[0] || 'M'}
+                    <div className="w-14 h-14 rounded-[20px] bg-[#F5F5F0] flex items-center justify-center font-serif text-xl font-bold text-[#5A5A40] shadow-sm transform transition-transform group-hover:scale-105 border border-[#E6E6E6]/50">
+                      {member.name?.[0] || member.email?.[0]?.toUpperCase()}
                     </div>
-                    <div>
-                      <div className="flex items-center gap-3 mb-1">
-                        <p className="font-serif font-bold text-lg text-[#1A1A19]">{member.name}</p>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                        <p className="font-serif font-bold text-lg text-[#1A1A19] truncate leading-none">{member.name}</p>
                         <span className={cn(
-                          "px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest",
-                          member.role === 'owner' ? "bg-emerald-50 text-emerald-600" : "bg-[#F5F5F0] text-[#8E9299]"
+                          "px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-[0.15em]",
+                          member.role === 'owner' ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-white border border-[#E6E6E6] text-[#8E9299]"
                         )}>
                           {ROLES.find(r => r.id === member.role)?.label}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Mail className="w-3.5 h-3.5 text-[#8E9299]" />
-                        <span className="text-xs text-[#8E9299] font-medium">{member.email}</span>
+                      <div className="flex items-center gap-2 text-[#8E9299]">
+                        <Mail className="w-3.5 h-3.5 opacity-50" />
+                        <span className="text-[11px] font-medium truncate">{member.email}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-6">
-                    <div className="flex flex-col md:items-end">
+                  <div className="flex items-center justify-between md:justify-end gap-6 pt-4 md:pt-0 border-t md:border-none border-[#F5F5F0]">
+                    <div className="flex flex-col items-start md:items-end gap-1.5">
                       <select 
                         value={member.role}
                         onChange={(e) => updateRole(member.id, e.target.value)}
                         disabled={member.role === 'owner'}
-                        className="text-[11px] font-bold uppercase tracking-widest border border-[#E6E6E6] bg-white text-[#1A1A19] px-4 py-2 rounded-xl focus:ring-2 focus:ring-[#5A5A40]/10 focus:border-[#5A5A40] outline-none cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                        className="text-[10px] font-black uppercase tracking-[0.15em] border border-[#E6E6E6] bg-white text-[#1A1A19] px-4 py-2.5 rounded-xl focus:ring-4 focus:ring-[#5A5A40]/5 focus:border-[#5A5A40] outline-none cursor-pointer disabled:opacity-30 disabled:cursor-default shadow-sm transition-all"
                       >
                         {ROLES.map(r => (
                           <option key={r.id} value={r.id}>{r.label}</option>
                         ))}
                       </select>
-                      <span className="text-[9px] text-[#8E9299] mt-2 font-medium bg-[#F5F5F0] px-2 py-0.5 rounded uppercase tracking-tighter">
+                      <span className="hidden sm:block text-[9px] text-[#8E9299] font-bold uppercase tracking-tighter opacity-60">
                         {ROLES.find(r => r.id === member.role)?.desc}
                       </span>
                     </div>
@@ -238,9 +240,9 @@ export default function TeamManagement() {
                     {member.role !== 'owner' && (
                       <button 
                         onClick={() => removeMember(member.id)}
-                        className="p-3 text-[#1A1A19]/20 hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all active:scale-90"
+                        className="p-3 text-[#E6E6E6] hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all active:scale-90"
                       >
-                        <Trash2 className="w-5 h-5" />
+                       <Trash2 className="w-5 h-5" />
                       </button>
                     )}
                   </div>
@@ -249,25 +251,33 @@ export default function TeamManagement() {
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F5F5F0]/30 border-b border-[#E6E6E6]">
-                  <th className="px-8 py-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">Permission</th>
-                  {ROLES.filter(r => r.id !== 'owner').map(role => (
-                    <th key={role.id} className="px-8 py-6 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299] text-center">
-                      {role.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#F5F5F0]">
-                {PERMISSIONS.map(perm => (
-                  <tr key={perm.id} className="hover:bg-[#F5F5F0]/20 transition-all">
-                    <td className="px-8 py-6">
-                      <p className="text-sm font-bold text-[#1A1A19]">{perm.label}</p>
-                      <p className="text-[10px] text-[#8E9299] font-medium mt-0.5">{perm.desc}</p>
-                    </td>
+          <div className="flex flex-col">
+            {/* Advanced Permissions Matrix - Desktop */}
+            <div className="hidden lg:grid lg:grid-cols-[1.5fr_1fr_1fr_1fr] bg-[#F5F5F0]/30 border-b border-[#E6E6E6]">
+              <div className="px-10 py-8">
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8E9299]">Matrice des Privilèges</p>
+                <p className="text-[9px] text-[#8E9299] font-bold uppercase tracking-widest mt-1 opacity-50">Gestion Fine des Accès par Rôle</p>
+              </div>
+              {ROLES.filter(r => r.id !== 'owner').map(role => (
+                <div key={role.id} className="px-6 py-8 flex flex-col items-center justify-center text-center border-l border-[#E6E6E6]/50">
+                  <div className="w-10 h-10 rounded-xl bg-white border border-[#E6E6E6] flex items-center justify-center mb-3 shadow-sm">
+                    <Shield className="w-4 h-4 text-[#5A5A40]" />
+                  </div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#1A1A19]">{role.label}</p>
+                  <p className="text-[8px] font-bold text-[#8E9299] uppercase tracking-tighter mt-1 opacity-60">Rôle Limité</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="divide-y divide-[#F5F5F0]">
+              {PERMISSIONS.map(perm => (
+                <div key={perm.id} className="group transition-all">
+                  {/* Desktop Matrix Row */}
+                  <div className="hidden lg:grid lg:grid-cols-[1.5fr_1fr_1fr_1fr] hover:bg-[#FDFDFB]">
+                    <div className="px-10 py-8">
+                      <h4 className="text-base font-serif font-bold text-[#1A1A19] mb-1.5 transition-transform group-hover:translate-x-1 duration-300">{perm.label}</h4>
+                      <p className="text-[11px] text-[#8E9299] font-medium leading-relaxed max-w-sm italic">{perm.desc}</p>
+                    </div>
                     {ROLES.filter(r => r.id !== 'owner').map(role => {
                       const isAllowed = roleConfigs[role.id]?.[perm.id] ?? (
                         role.id === 'inventory_manager' ? (perm.id !== 'canViewReports') :
@@ -275,30 +285,83 @@ export default function TeamManagement() {
                         role.id === 'analyst' ? (perm.id === 'canViewReports') : false
                       );
                       return (
-                        <td key={role.id} className="px-8 py-6 text-center">
+                        <div key={role.id} className="flex items-center justify-center p-8 border-l border-[#F5F5F0]/50 relative overflow-hidden">
+                          <div className={cn(
+                            "absolute inset-0 bg-[#5A5A40]/[0.01] opacity-0 group-hover:opacity-100 transition-opacity",
+                            isAllowed && "opacity-100"
+                          )} />
                           <button
                             onClick={() => togglePermission(role.id, perm.id)}
                             className={cn(
-                              "w-12 h-6 rounded-full transition-all relative",
+                              "relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-300 ease-in-out focus:outline-none focus:ring-4 focus:ring-[#5A5A40]/10 shadow-sm z-10",
                               isAllowed ? "bg-[#5A5A40]" : "bg-[#E6E6E6]"
                             )}
                           >
-                            <div className={cn(
-                              "absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-sm",
-                              isAllowed ? "left-7" : "left-1"
-                            )} />
+                            <span
+                              className={cn(
+                                "pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-xl transition-all duration-300 ease-in-out",
+                                isAllowed ? "translate-x-5" : "translate-x-0"
+                              )}
+                            />
                           </button>
-                        </td>
+                        </div>
                       );
                     })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="p-8 bg-[#F5F5F0]/30 border-t border-[#E6E6E6]">
+                  </div>
+
+                  {/* Tablet & Mobile Layout - Card based */}
+                  <div className="lg:hidden p-8 space-y-8 bg-white hover:bg-[#FDFDFB] transition-colors border-b border-[#F5F5F0] last:border-none">
+                    <div className="max-w-xl">
+                      <h4 className="text-xl font-serif font-bold text-[#1A1A19]">{perm.label}</h4>
+                      <p className="text-[11px] text-[#8E9299] mt-2 font-medium leading-relaxed italic opacity-80">{perm.desc}</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                      {ROLES.filter(r => r.id !== 'owner').map(role => {
+                        const isAllowed = roleConfigs[role.id]?.[perm.id] ?? (
+                          role.id === 'inventory_manager' ? (perm.id !== 'canViewReports') :
+                          role.id === 'cashier' ? false :
+                          role.id === 'analyst' ? (perm.id === 'canViewReports') : false
+                        );
+                        return (
+                          <div key={role.id} className={cn(
+                            "flex flex-col gap-5 p-6 rounded-[32px] border transition-all duration-500",
+                            isAllowed 
+                              ? "bg-white border-[#5A5A40]/20 shadow-xl shadow-[#5A5A40]/5" 
+                              : "bg-[#F5F5F0]/30 border-transparent opacity-80"
+                          )}>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]">
+                                {role.label}
+                              </span>
+                              <div className={cn(
+                                "w-2.5 h-2.5 rounded-full",
+                                isAllowed ? "bg-emerald-500 shadow-lg shadow-emerald-500/40 animate-pulse" : "bg-[#E6E6E6]"
+                              )} />
+                            </div>
+                            <button
+                              onClick={() => togglePermission(role.id, perm.id)}
+                              className={cn(
+                                "w-full py-4 rounded-2xl text-[9px] font-black uppercase tracking-[0.25em] transition-all flex items-center justify-center gap-2",
+                                isAllowed 
+                                  ? "bg-[#5A5A40] text-white shadow-xl shadow-[#5A5A40]/20 active:scale-95" 
+                                  : "bg-white border border-[#E6E6E6] text-[#8E9299] hover:bg-[#F5F5F0]"
+                              )}
+                            >
+                              {isAllowed ? 'Activé' : 'Désactivé'}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div className="p-6 sm:p-8 bg-[#FDFDFB] border-t border-[#E6E6E6]">
               <div className="flex items-center gap-3 text-[10px] text-[#8E9299] font-bold uppercase tracking-widest leading-relaxed">
                 <Shield className="w-4 h-4 text-[#5A5A40]" />
-                <span>Le rôle <strong className="text-[#1A1A19]">Propriétaire</strong> conserve toujours l'accès complet et ne peut pas être restreint.</span>
+                <span>Le rôle <strong className="text-[#1A1A19]">Propriétaire</strong> conserve un accès complet.</span>
               </div>
             </div>
           </div>

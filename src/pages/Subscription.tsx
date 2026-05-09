@@ -155,57 +155,68 @@ export default function Subscription() {
   };
 
   return (
-    <div className="space-y-12">
-      <div className="text-center max-w-2xl mx-auto">
-        <h2 className="text-4xl font-serif font-bold mb-4">Choisissez votre Forfait</h2>
-        <p className="text-[#8E9299] text-lg">Investissez dans la gestion de votre commerce avec nos plans flexibles adaptés au marché local.</p>
+    <div className="space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="text-center max-w-3xl mx-auto space-y-6 pt-10">
+        <div className="inline-flex items-center gap-2 bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-100 mb-2">
+          <Zap className="w-4 h-4 text-emerald-500" />
+          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">Offre Évolutive</span>
+        </div>
+        <h2 className="text-5xl font-serif font-bold text-[#1A1A19] tracking-tight leading-[1.1]">Propulsez votre commerce au niveau supérieur</h2>
+        <p className="text-[#8E9299] text-xl font-medium leading-relaxed max-w-2xl mx-auto italic">
+          Investissez dans l'excellence opérationnelle avec des forfaits pensés pour la réalité de votre boutique.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-12">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12 pb-12">
         {PLANS.map((plan) => {
           const isCurrent = plan.id === (currentOrg?.plan?.toLowerCase() || 'free');
           return (
             <motion.div
               key={plan.id}
-              whileHover={{ y: -10 }}
+              whileHover={{ y: -12 }}
               className={cn(
-                "relative bg-white p-8 rounded-[40px] border border-[#E6E6E6] shadow-sm flex flex-col h-full transition-all",
-                plan.popular && "border-[#5A5A40] ring-4 ring-[#5A5A40]/10",
-                isCurrent && "ring-2 ring-emerald-500"
+                "relative bg-white p-10 rounded-[48px] border border-[#E6E6E6] shadow-xl shadow-black/[0.01] flex flex-col h-full transition-all group overflow-hidden",
+                plan.popular && "border-[#5A5A40] ring-8 ring-[#5A5A40]/5",
+                isCurrent && "border-emerald-500 ring-8 ring-emerald-500/5 bg-[#FDFDFB]"
               )}
             >
             {plan.popular && !isCurrent && (
-              <span className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#5A5A40] text-white px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest">
-                Plus Populaire
-              </span>
+              <div className="absolute top-0 right-0 py-1.5 px-8 bg-[#5A5A40] text-white text-[9px] font-black uppercase tracking-[0.3em] rotate-45 translate-x-[40px] translate-y-[20px] shadow-sm z-20">
+                Premium Choice
+              </div>
             )}
 
             {isCurrent && (
-              <span className="absolute -top-4 left-1/2 -translate-x-1/2 bg-emerald-500 text-white px-4 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
-                <Check className="w-3 h-3" /> Abonnement Actuel
-              </span>
+              <div className="absolute top-6 right-8 flex items-center gap-1.5 bg-emerald-500 text-white px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20 animate-pulse">
+                <Check className="w-3 h-3" strokeWidth={4} /> Forfait Actuel
+              </div>
             )}
 
-            <div className="mb-8">
-              <div className={cn("inline-flex p-3 rounded-2xl mb-4", plan.bg)}>
-                <plan.icon className={cn("w-6 h-6", plan.color)} />
+            <div className="mb-10 relative z-10">
+              <div className={cn("inline-flex p-5 rounded-[24px] mb-8 shadow-inner", plan.bg)}>
+                <plan.icon className={cn("w-8 h-8", plan.color)} />
               </div>
-              <h3 className="text-2xl font-serif font-bold text-[#1A1A19]">{plan.name}</h3>
-              <p className="text-[#8E9299] text-sm mt-1">{plan.description}</p>
+              <h3 className="text-3xl font-serif font-bold text-[#1A1A19] tracking-tight">{plan.name}</h3>
+              <p className="text-[#8E9299] text-sm mt-3 font-medium leading-relaxed">{plan.description}</p>
             </div>
 
-            <div className="mb-8">
-              <span className="text-4xl font-mono font-bold tracking-tighter">{formatCurrency(plan.price)}</span>
-              <span className="text-[#8E9299] text-sm ml-2">/ mois</span>
+            <div className="mb-10 border-y border-[#F5F5F0] py-8 group-hover:border-[#5A5A40]/20 transition-colors">
+              <div className="flex items-baseline gap-1">
+                <span className="text-5xl font-mono font-bold tracking-tighter text-[#1A1A19]">{formatCurrency(plan.price)}</span>
+                <span className="text-[#8E9299] text-[10px] font-black uppercase tracking-widest ml-1">/ mois</span>
+              </div>
             </div>
 
-            <ul className="space-y-4 mb-10 flex-1">
+            <ul className="space-y-5 mb-12 flex-1 relative z-10">
               {plan.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <div className="mt-1 bg-emerald-50 text-emerald-600 rounded-full p-0.5">
-                    <Check className="w-3 h-3" />
+                <li key={i} className="flex items-start gap-4">
+                  <div className={cn(
+                    "mt-1 rounded-full p-1 shadow-sm",
+                    isCurrent ? "bg-emerald-500 text-white" : "bg-emerald-50 text-emerald-600"
+                  )}>
+                    <Check className="w-3.5 h-3.5" strokeWidth={3} />
                   </div>
-                  <span className="text-sm text-[#1A1A19] font-medium">{feature}</span>
+                  <span className="text-sm text-[#1A1A19] font-bold opacity-80 leading-snug">{feature}</span>
                 </li>
               ))}
             </ul>
@@ -214,35 +225,49 @@ export default function Subscription() {
               disabled={loading || isCurrent}
               onClick={() => handleSubscribe(plan)}
               className={cn(
-                "w-full py-4 rounded-2xl font-bold uppercase tracking-widest text-[10px] transition-all flex items-center justify-center gap-2",
+                "w-full py-5 rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] transition-all flex items-center justify-center gap-3 relative z-10",
                 isCurrent 
-                  ? "bg-emerald-500 text-white cursor-default" 
+                  ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20" 
                   : plan.popular 
-                    ? "bg-[#5A5A40] text-white hover:bg-[#4A4A30]" 
-                    : "bg-[#F5F5F0] text-[#1A1A19] hover:bg-[#E6E6E6]"
+                    ? "bg-[#1A1A19] text-white hover:bg-black hover:shadow-2xl hover:shadow-black/20" 
+                    : "bg-[#F5F5F0] text-[#1A1A19] hover:bg-[#E6E6E6] hover:scale-[1.02]"
               )}
             >
-              {isCurrent ? 'Forfait Actuel' : loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Souscrire Maintenant'}
+              {isCurrent ? (
+                <> <Check className="w-4 h-4" /> Actif & Protégé </>
+              ) : loading ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <> <CreditCard className="w-4 h-4" /> Passer au Plan {plan.name} </>
+              )}
             </button>
+            
+            <div className="absolute bottom-0 right-0 w-32 h-32 bg-[#F5F5F0] rounded-full -mr-16 -mb-16 blur-3xl opacity-0 group-hover:opacity-100 transition-opacity" />
           </motion.div>
           );
         })}
       </div>
 
-      <div className="bg-[#1A1A19] rounded-[40px] p-12 text-center text-white relative overflow-hidden">
-        <div className="relative z-10">
-          <h3 className="text-2xl font-serif font-bold mb-4">Besoin d'un forfait sur mesure ?</h3>
-          <p className="text-[#8E9299] max-w-xl mx-auto mb-8">
-            Si vous gérez un réseau de plusieurs boutiques, contactez-nous pour une offre entreprise personnalisée avec déploiement sur place.
+      <div className="bg-[#1A1A19] rounded-[60px] p-16 text-center text-white relative overflow-hidden shadow-2xl shadow-black/30">
+        <div className="relative z-10 space-y-8">
+          <div className="w-16 h-16 bg-white/5 rounded-3xl flex items-center justify-center mx-auto mb-2 border border-white/10 backdrop-blur-xl">
+             <Crown className="w-8 h-8 text-[#5A5A40]" />
+          </div>
+          <h3 className="text-3xl font-serif font-bold tracking-tight">Besoin d'un déploiement personnalisé ?</h3>
+          <p className="text-[#8E9299] text-lg max-w-2xl mx-auto leading-relaxed">
+            Pour les réseaux multi-boutiques ou les besoins de logistique avancée, notre équipe vous accompagne sur le terrain.
           </p>
-          <button className="bg-white text-[#1A1A19] px-8 py-4 rounded-full font-bold uppercase tracking-widest text-xs hover:scale-105 transition-all">
-            Parler avec un conseiller
-          </button>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-4">
+            <button className="w-full sm:w-auto bg-white text-[#1A1A19] px-10 py-5 rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] hover:bg-emerald-50 hover:scale-105 transition-all shadow-xl shadow-black/20">
+              Contacter le support expert
+            </button>
+            <p className="text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-60">Réponse sous 2h ouvrées</p>
+          </div>
         </div>
         
         {/* Background decorative elements */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-[#5A5A40]/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-        <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#B8B8A0]/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[#5A5A40]/10 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/2" />
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-500/5 rounded-full blur-[120px] translate-y-1/2 -translate-x-1/2" />
       </div>
     </div>
   );

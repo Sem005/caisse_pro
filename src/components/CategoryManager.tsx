@@ -65,55 +65,81 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
             exit={{ scale: 0.9, opacity: 0 }}
             className="bg-white rounded-[40px] w-full max-w-md overflow-hidden shadow-2xl border border-[#E6E6E6]"
           >
-            <div className="bg-[#1A1A19] p-6 flex justify-between items-center text-white">
-              <h3 className="text-xl font-serif font-medium flex items-center gap-2">
-                <Tags className="w-5 h-5" /> Gérer les catégories
-              </h3>
-              <button onClick={onClose}><X /></button>
+            <div className="bg-[#1A1A19] p-8 flex justify-between items-center text-white relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 blur-2xl" />
+              <div className="relative z-10">
+                <h3 className="text-2xl font-serif font-bold flex items-center gap-3">
+                  <Tags className="w-6 h-6 text-[#5A5A40]" /> Catégories
+                </h3>
+                <p className="text-[10px] text-white/40 uppercase tracking-[0.2em] mt-1 font-bold">Organisation du catalogue</p>
+              </div>
+              <button 
+                onClick={onClose}
+                className="relative z-10 p-2 hover:bg-white/10 rounded-full transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
             </div>
 
-            <div className="p-8 space-y-6">
-              <form onSubmit={handleSubmit} className="flex gap-2">
+            <div className="p-8 sm:p-10 space-y-8">
+              <form onSubmit={handleSubmit} className="flex gap-3">
                 <input
                   type="text"
                   required
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="flex-1 px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20"
-                  placeholder="Nouvelle catégorie..."
+                  className="flex-1 px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40] focus:bg-white outline-none transition-all text-sm font-medium"
+                  placeholder="Nom de la catégorie..."
                 />
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-3 bg-[#5A5A40] text-white rounded-xl hover:bg-[#4A4A30] transition-all disabled:opacity-50"
+                  className="px-6 py-4 bg-[#1A1A19] text-white rounded-2xl hover:bg-black transition-all disabled:opacity-50 shadow-xl shadow-black/10 active:scale-95 flex items-center justify-center min-w-[64px]"
                 >
                   {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : editingId ? <Save className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
                 </button>
               </form>
 
-              <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
-                {categories.map((cat) => (
-                  <div key={cat.id} className="flex items-center justify-between p-3 rounded-xl bg-[#F5F5F0]/50 border border-[#E6E6E6]">
-                    <span className="font-medium">{cat.name}</span>
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => {
-                          setEditingId(cat.id);
-                          setNewName(cat.name);
-                        }}
-                        className="p-2 text-[#8E9299] hover:text-[#5A5A40]"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(cat.id)}
-                        className="p-2 text-red-400 hover:text-red-600"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+              <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                {categories.length === 0 ? (
+                  <div className="py-12 text-center bg-[#FDFDFB] rounded-3xl border-2 border-dashed border-[#E6E6E6]">
+                    <Tags className="w-12 h-12 text-[#E6E6E6] mx-auto mb-4 opacity-20" />
+                    <p className="text-sm font-bold text-[#1A1A19]">Aucune catégorie</p>
+                    <p className="text-[10px] text-[#8E9299] uppercase tracking-widest mt-1">Créez votre première catégorie ci-dessus</p>
                   </div>
-                ))}
+                ) : (
+                  categories.map((cat) => (
+                    <motion.div 
+                      layout
+                      key={cat.id} 
+                      className="flex items-center justify-between p-4 rounded-2xl bg-white border border-[#E6E6E6] shadow-sm hover:border-[#5A5A40] transition-all group"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-xl bg-[#F5F5F0] flex items-center justify-center text-[#5A5A40] font-bold text-xs uppercase">
+                          {cat.name[0]}
+                        </div>
+                        <span className="font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors">{cat.name}</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            setEditingId(cat.id);
+                            setNewName(cat.name);
+                          }}
+                          className="p-2.5 text-[#8E9299] hover:text-[#5A5A40] hover:bg-[#F5F5F0] rounded-xl transition-all"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(cat.id)}
+                          className="p-2.5 text-[#8E9299] hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  ))
+                )}
               </div>
             </div>
           </motion.div>

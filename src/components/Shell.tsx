@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
 import { cn } from '../lib/utils';
 import ConnectivityStatus from './ConnectivityStatus';
+import { motion, AnimatePresence } from 'motion/react';
 
 import Logo from './Logo';
 
@@ -78,7 +79,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
       {/* Mobile Shell */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between p-4 bg-white border-b border-[#E6E6E6]">
+        <header className="md:hidden flex items-center justify-between p-4 bg-white border-b border-[#E6E6E6] sticky top-0 z-40">
           <div className="flex items-center gap-3">
             {activeTab !== 'dashboard' && (
               <button 
@@ -89,49 +90,97 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
               </button>
             )}
             <Logo className="scale-75 origin-left" />
+          </div>
+          <div className="flex items-center gap-4">
             <div className="scale-75 origin-right">
               <ConnectivityStatus />
             </div>
+            <button 
+              onClick={() => setMobileMenuOpen(true)}
+              className="p-2 bg-[#F5F5F0] rounded-xl text-[#5A5A40]"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
           </div>
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-            {mobileMenuOpen ? <X /> : <Menu />}
-          </button>
         </header>
 
         {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div className="md:hidden absolute inset-0 z-50 bg-white p-4">
-            <div className="flex justify-between items-center mb-8">
-              <h1 className="text-2xl font-serif font-bold text-[#5A5A40]">Menu</h1>
-              <button onClick={() => setMobileMenuOpen(false)}><X /></button>
-            </div>
-            <nav className="space-y-2">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => { setActiveTab(tab.id); setMobileMenuOpen(false); }}
-                  className={cn(
-                    "w-full flex items-center gap-3 px-4 py-4 rounded-xl text-lg font-medium",
-                    activeTab === tab.id ? "bg-[#5A5A40] text-white" : "text-[#8E9299]"
-                  )}
-                >
-                  <tab.icon />
-                  {tab.label}
-                </button>
-              ))}
-              <button
-                onClick={() => logout()}
-                className="w-full flex items-center gap-3 px-4 py-4 rounded-xl text-lg font-medium text-red-500"
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <>
+              {/* Overlay */}
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setMobileMenuOpen(false)}
+                className="md:hidden fixed inset-0 z-[60] bg-[#141414]/40 backdrop-blur-sm"
+              />
+              
+              {/* Drawer Content */}
+              <motion.div 
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                className="md:hidden fixed right-0 top-0 bottom-0 w-[80%] z-[70] bg-white shadow-2xl flex flex-col"
               >
-                <LogOut />
-                Déconnexion
-              </button>
-            </nav>
-          </div>
-        )}
+                <div className="p-6 border-b border-[#E6E6E6] flex justify-between items-center bg-[#FDFDFB]">
+                  <div>
+                    <h2 className="text-xl font-serif font-bold text-[#1A1A19]">Menu</h2>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Navigation rapide</p>
+                  </div>
+                  <button 
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="p-2 bg-[#F5F5F0] rounded-full"
+                  >
+                    <X className="w-5 h-5 text-[#8E9299]" />
+                  </button>
+                </div>
+
+                <nav className="flex-1 overflow-y-auto p-4 space-y-2">
+                  <div className="px-4 py-6 mb-4 bg-[#F5F5F0] rounded-3xl border border-[#E6E6E6]">
+                    <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1">
+                      Organisation
+                    </p>
+                    <p className="text-base font-serif font-bold text-[#5A5A40]">
+                      {currentOrg?.name || 'Ma Boutique'}
+                    </p>
+                  </div>
+
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => { setActiveTab(tab.id); setMobileMenuOpen(false); }}
+                      className={cn(
+                        "w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-base font-bold transition-all active:scale-[0.98]",
+                        activeTab === tab.id 
+                          ? "bg-[#5A5A40] text-white shadow-lg shadow-[#5A5A40]/20" 
+                          : "text-[#8E9299] hover:bg-[#F5F5F0]"
+                      )}
+                    >
+                      <tab.icon className={cn("w-6 h-6", activeTab === tab.id ? "text-white" : "text-[#5A5A40]")} />
+                      {tab.label}
+                    </button>
+                  ))}
+                </nav>
+
+                <div className="p-6 bg-[#FDFDFB] border-t border-[#E6E6E6] space-y-4">
+                  <button
+                    onClick={() => logout()}
+                    className="w-full flex items-center justify-center gap-3 px-6 py-4 rounded-2xl text-base font-bold text-red-500 bg-red-50 hover:bg-red-100 transition-all active:scale-[0.98]"
+                  >
+                    <LogOut className="w-5 h-5" />
+                    Déconnexion
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 relative">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 relative no-scrollbar">
           {activeTab !== 'dashboard' && (
             <button 
               onClick={() => setActiveTab('dashboard')}
