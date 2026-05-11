@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { collection, query, where, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { uploadImageToImgBB } from '../lib/imgbb';
 import { useOrganization } from '../hooks/useOrganization';
 import { useAuth } from '../hooks/useAuth';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
-import { Plus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan, ChevronDown } from 'lucide-react';
+import { Plus, Minus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import CategoryManager from '../components/CategoryManager';
 import BarcodeScanner from '../components/BarcodeScanner';
@@ -27,9 +28,11 @@ export default function Inventory() {
   const [scannerTarget, setScannerTarget] = useState<'search' | 'form'>('search');
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const itemsPerPage = 20;
 
   // Form State
@@ -41,7 +44,8 @@ export default function Inventory() {
     minStock: 5,
     categoryId: '',
     category: '', // Label denormalized
-    barcode: ''
+    barcode: '',
+    imageUrl: ''
   });
 
   useEffect(() => {
@@ -79,17 +83,41 @@ export default function Inventory() {
     }
   };
 
-  const filteredProducts = products.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || p.barcode?.includes(search);
-    const matchesCategory = selectedCategory === 'all' || p.categoryId === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredProducts = useMemo(() => {
+    let result = products.filter(p => {
+      const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || p.barcode?.includes(search);
+      const matchesCategory = selectedCategory === 'all' || p.categoryId === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+
+    if (sortConfig) {
+      result.sort((a, b) => {
+        const aValue = a[sortConfig.key];
+        const bValue = b[sortConfig.key];
+        if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return result;
+  }, [products, search, selectedCategory, sortConfig]);
+
+  const requestSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
 
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  const paginatedProducts = filteredProducts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  const paginatedProducts = useMemo(() => {
+    return filteredProducts.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage
+    );
+  }, [filteredProducts, currentPage]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -106,13 +134,35 @@ export default function Inventory() {
         minStock: product.minStock || 5,
         categoryId: product.categoryId || '',
         category: product.category || '',
-        barcode: product.barcode || ''
+        barcode: product.barcode || '',
+        imageUrl: product.imageUrl || ''
       });
     } else {
       setEditingProduct(null);
-      setFormData({ name: '', buyPrice: 0, sellPrice: 0, stock: 0, minStock: 5, categoryId: '', category: '', barcode: '' });
+      setFormData({ name: '', buyPrice: 0, sellPrice: 0, stock: 0, minStock: 5, categoryId: '', category: '', barcode: '', imageUrl: '' });
     }
     setIsModalOpen(true);
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !currentOrg) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert("Veuillez sélectionner une image valide.");
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const url = await uploadImageToImgBB(file);
+      setFormData(prev => ({ ...prev, imageUrl: url }));
+    } catch (error) {
+      console.error("Image upload error:", error);
+      alert("Erreur lors de l'envoi de l'image. Vérifiez votre clé API ImgBB.");
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const handleCategoryChange = (catId: string) => {
@@ -157,6 +207,20 @@ export default function Inventory() {
       handleFirestoreError(error, OperationType.WRITE, 'products');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const updateStock = async (id: string, delta: number) => {
+    if (!currentOrg) return;
+    const p = products.find(prod => prod.id === id);
+    if (!p) return;
+    try {
+      await updateDoc(doc(db, 'organizations', currentOrg.id, 'products', id), {
+        stock: Math.max(0, (p.stock || 0) + delta),
+        updatedAt: serverTimestamp()
+      });
+    } catch (e) {
+      console.error(e);
     }
   };
 
@@ -239,96 +303,151 @@ export default function Inventory() {
         </div>
 
         <div className="bg-white rounded-[40px] border border-[#E6E6E6] shadow-2xl shadow-black/5 overflow-hidden">
-        <div className="p-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            <AnimatePresence mode="popLayout">
-              {paginatedProducts.map((p) => (
-                <motion.div
-                  layout
-                  key={p.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="bg-white rounded-[32px] border border-[#E6E6E6] p-6 hover:border-[#5A5A40] transition-all group flex flex-col h-full shadow-sm hover:shadow-md"
-                >
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="w-12 h-12 bg-[#F5F5F0] rounded-2xl flex items-center justify-center group-hover:bg-[#5A5A40] group-hover:text-white transition-colors">
-                      <Package className="w-6 h-6" />
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#F5F5F0] bg-[#FDFDFB]">
+                  <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] w-16">#</th>
+                  <th className="px-4 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] w-20">Image</th>
+                  <th 
+                    className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors"
+                    onClick={() => requestSort('name')}
+                  >
+                    <div className="flex items-center gap-2">
+                       Produit
+                       {sortConfig?.key === 'name' && <span className="text-[8px]">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                     </div>
-                    <div className="flex gap-1">
-                      {canEdit && (
-                        <button 
-                          onClick={() => handleOpenModal(p)} 
-                          className="p-2 hover:bg-[#F5F5F0] rounded-xl text-[#8E9299] hover:text-[#1A1A1A] transition-colors"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                      )}
-                      {canDelete && (
-                        <button 
-                          onClick={() => handleDelete(p.id)} 
-                          className="p-2 hover:bg-red-50 rounded-xl text-red-400 hover:text-red-600 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                  </th>
+                  <th 
+                    className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors"
+                    onClick={() => requestSort('category')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Catégorie
+                      {sortConfig?.key === 'category' && <span className="text-[8px]">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                     </div>
-                  </div>
-
-                  <div className="flex-1">
-                    <div className="mb-2">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299] bg-[#F5F5F0] px-2 py-1 rounded-lg">
-                        {p.category || 'Non classé'}
-                      </span>
+                  </th>
+                  <th 
+                    className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors"
+                    onClick={() => requestSort('stock')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Stock
+                      {sortConfig?.key === 'stock' && <span className="text-[8px]">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                     </div>
-                    <h4 className="text-lg font-serif font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors line-clamp-2">
-                      {p.name}
-                    </h4>
-                    {p.barcode && (
-                      <p className="text-[10px] font-mono text-[#8E9299] mt-1">Ref: {p.barcode}</p>
-                    )}
-                  </div>
-
-                  <div className="mt-6 pt-6 border-t border-[#F5F5F0] space-y-4">
-                    <div className="flex justify-between items-end">
-                      <div>
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-[#8E9299] mb-1">Prix de vente</p>
-                        <p className="text-xl font-mono font-bold text-[#1A1A19]">
-                          {formatCurrency(p.sellPrice, currentOrg?.currency)}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-[9px] font-bold uppercase tracking-widest text-[#8E9299] mb-1">Achat</p>
-                        <p className="text-sm font-mono text-[#8E9299]">
-                          {formatCurrency(p.buyPrice, currentOrg?.currency)}
-                        </p>
-                      </div>
+                  </th>
+                  <th 
+                    className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors"
+                    onClick={() => requestSort('sellPrice')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Prix Vente
+                      {sortConfig?.key === 'sellPrice' && <span className="text-[8px]">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                     </div>
-
-                    <div className={cn(
-                      "flex items-center justify-between p-3 rounded-2xl",
-                      p.stock <= (p.minStock || 5) ? "bg-red-50" : "bg-emerald-50"
-                    )}>
-                      <div className="flex items-center gap-2">
-                        <div className={cn(
-                          "w-2 h-2 rounded-full",
-                          p.stock <= (p.minStock || 5) ? "bg-red-500 animate-pulse" : "bg-emerald-500"
-                        )} />
-                        <span className={cn(
-                          "text-[10px] font-bold uppercase tracking-widest",
-                          p.stock <= (p.minStock || 5) ? "text-red-600" : "text-emerald-700"
-                        )}>
-                          Stock: {p.stock}
+                  </th>
+                  <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F5F5F0]">
+                <AnimatePresence mode="popLayout">
+                  {paginatedProducts.map((p, index) => (
+                    <motion.tr
+                      layout
+                      key={p.id}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="group hover:bg-[#FDFDFB] transition-all"
+                    >
+                      <td className="px-8 py-5">
+                        <span className="text-[10px] font-mono font-bold text-[#8E9299]">
+                          {index + 1 + (currentPage - 1) * itemsPerPage}
                         </span>
-                      </div>
-                      {p.stock <= (p.minStock || 5) && (
-                        <span className="text-[8px] font-bold text-red-400 uppercase tracking-tighter">Alerte</span>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                      </td>
+                      <td className="px-4 py-5">
+                        <div className="w-12 h-12 rounded-xl bg-[#F5F5F0] overflow-hidden flex items-center justify-center border border-[#E6E6E6]">
+                          {p.imageUrl ? (
+                            <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                          ) : (
+                            <Package className="w-6 h-6 text-[#8E9299]/30" />
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-6 py-5">
+                        <div className="flex items-center gap-4">
+                          <div className={cn(
+                            "w-10 h-10 rounded-xl flex items-center justify-center font-serif text-sm font-bold transition-all shrink-0",
+                            "bg-[#F5F5F0] text-[#5A5A40] group-hover:bg-[#5A5A40] group-hover:text-white"
+                          )}>
+                            {p.name[0]}
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors">{p.name}</span>
+                            {p.barcode && <span className="text-[9px] font-mono text-[#8E9299]">Ref: {p.barcode}</span>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-5">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299] bg-[#F5F5F0] px-2 py-1 rounded-lg">
+                          {p.category || 'Non classé'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-5">
+                        <div className="flex items-center gap-3">
+                          <div className={cn(
+                            "inline-flex items-center px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest",
+                            p.stock <= 0 ? "bg-red-50 text-red-600" : 
+                            p.stock <= (p.minStock || 5) ? "bg-amber-50 text-amber-600 animate-pulse" : 
+                            "bg-emerald-50 text-emerald-600"
+                          )}>
+                            {p.stock} U
+                          </div>
+                          <div className="flex opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button 
+                              onClick={() => updateStock(p.id, -1)}
+                              className="p-1 hover:bg-red-50 text-red-400 rounded-lg"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <button 
+                              onClick={() => updateStock(p.id, 1)}
+                              className="p-1 hover:bg-emerald-50 text-emerald-400 rounded-lg"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-5">
+                        <span className="text-sm font-mono font-bold text-[#1A1A19]">
+                          {formatCurrency(p.sellPrice, currentOrg?.currency)}
+                        </span>
+                      </td>
+                      <td className="px-8 py-5 text-right">
+                        <div className="flex gap-1 justify-end">
+                          {canEdit && (
+                            <button 
+                              onClick={() => handleOpenModal(p)} 
+                              className="p-2.5 hover:bg-[#F5F5F0] rounded-xl text-[#8E9299] hover:text-[#5A5A40] transition-colors"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                          )}
+                          {canDelete && (
+                            <button 
+                              onClick={() => handleDelete(p.id)} 
+                              className="p-2.5 hover:bg-red-50 rounded-xl text-red-400 hover:text-red-600 transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </motion.tr>
+                  ))}
+                </AnimatePresence>
+              </tbody>
+            </table>
           </div>
           
           {filteredProducts.length === 0 && (
@@ -366,7 +485,6 @@ export default function Inventory() {
           </div>
         )}
       </div>
-    </div>
 
     {/* Modal */}
       <AnimatePresence>
@@ -420,7 +538,7 @@ export default function Inventory() {
                       required
                       disabled={!canEditPrices}
                       value={formData.buyPrice}
-                      onChange={(e) => setFormData({ ...formData, buyPrice: parseFloat(e.target.value) })}
+                      onChange={(e) => setFormData({ ...formData, buyPrice: parseFloat(e.target.value) || 0 })}
                       className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono disabled:opacity-50"
                     />
                   </div>
@@ -431,7 +549,7 @@ export default function Inventory() {
                       required
                       disabled={!canEditPrices}
                       value={formData.sellPrice}
-                      onChange={(e) => setFormData({ ...formData, sellPrice: parseFloat(e.target.value) })}
+                      onChange={(e) => setFormData({ ...formData, sellPrice: parseFloat(e.target.value) || 0 })}
                       className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono disabled:opacity-50"
                     />
                   </div>
@@ -444,7 +562,7 @@ export default function Inventory() {
                       type="number"
                       required
                       value={formData.stock}
-                      onChange={(e) => setFormData({ ...formData, stock: parseFloat(e.target.value) })}
+                      onChange={(e) => setFormData({ ...formData, stock: parseFloat(e.target.value) || 0 })}
                       className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono"
                     />
                   </div>
@@ -453,9 +571,49 @@ export default function Inventory() {
                     <input
                       type="number"
                       value={formData.minStock}
-                      onChange={(e) => setFormData({ ...formData, minStock: parseFloat(e.target.value) })}
+                      onChange={(e) => setFormData({ ...formData, minStock: parseFloat(e.target.value) || 0 })}
                       className="w-full px-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono"
                     />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-widest text-[#8E9299] mb-2">Image du produit (Optionnel)</label>
+                  <div className="flex items-center gap-4">
+                    <div className="w-20 h-20 rounded-2xl bg-[#F5F5F0] border-2 border-dashed border-[#E6E6E6] flex items-center justify-center overflow-hidden relative group">
+                      {formData.imageUrl ? (
+                        <>
+                          <img src={formData.imageUrl} alt="Preview" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, imageUrl: '' })}
+                            className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </>
+                      ) : (
+                        <Package className="w-8 h-8 text-[#8E9299]/30" />
+                      )}
+                      {uploadingImage && (
+                        <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
+                          <Loader2 className="w-6 h-6 animate-spin text-[#5A5A40]" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <label className="inline-flex items-center px-4 py-2 border border-[#E6E6E6] rounded-xl text-[10px] font-bold uppercase tracking-widest text-[#5A5A40] cursor-pointer hover:bg-[#F5F5F0] transition-colors">
+                        {formData.imageUrl ? 'Changer l\'image' : 'Choisir une image'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          disabled={uploadingImage}
+                          className="hidden"
+                        />
+                      </label>
+                      <p className="text-[9px] text-[#8E9299] mt-2 uppercase tracking-tight">Format supporté: JPG, PNG, WebP</p>
+                    </div>
                   </div>
                 </div>
 

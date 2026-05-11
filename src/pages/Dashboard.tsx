@@ -7,7 +7,11 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, ShoppingBag, Users, Package, ArrowUpRight, ArrowDownRight, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 
-export default function Dashboard() {
+interface DashboardProps {
+  onViewHistory?: () => void;
+}
+
+export default function Dashboard({ onViewHistory }: DashboardProps) {
   const { currentOrg, userRole, rolePermissions } = useOrganization();
   const canViewReports = rolePermissions?.canViewReports || userRole === 'owner';
 
@@ -349,7 +353,10 @@ export default function Dashboard() {
             )}
           </div>
           
-          <button className="w-full mt-8 py-4 px-6 rounded-2xl border-2 border-[#F5F5F0] text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299] hover:bg-[#F5F5F0] hover:text-[#1A1A19] transition-all">
+          <button 
+            onClick={onViewHistory}
+            className="w-full mt-8 py-4 px-6 rounded-2xl border-2 border-[#F5F5F0] text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299] hover:bg-[#F5F5F0] hover:text-[#1A1A19] transition-all"
+          >
             Voir tout l'historique
           </button>
         </div>

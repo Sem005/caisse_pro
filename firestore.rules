@@ -82,13 +82,18 @@ service cloud.firestore {
     }
 
     function isValidProduct(data, orgId) {
-      return data.name is string && data.name.size() >= 1 && data.name.size() <= 150
-          && data.buyPrice is number && data.buyPrice >= 0
-          && data.sellPrice is number && data.sellPrice >= 0
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+          && data.buyPrice is number
+          && data.sellPrice is number
           && data.stock is number
-          && data.orgId == orgId
-          && (data.categoryId == null || data.categoryId is string)
-          && (data.category == null || data.category is string);
+          && (data.orgId == orgId || !data.keys().hasAny(['orgId']))
+          && (data.active == true || data.active == false || !data.keys().hasAny(['active']))
+          && (data.minStock is number || !data.keys().hasAny(['minStock']))
+          && (data.barcode is string || data.barcode == null || data.barcode == "" || !data.keys().hasAny(['barcode']))
+          && (data.categoryId == null || data.categoryId == "" || data.categoryId is string)
+          && (data.category == null || data.category == "" || data.category is string)
+          && (data.createdAt is timestamp || data.createdAt == request.time || !data.keys().hasAny(['createdAt']))
+          && (data.updatedAt is timestamp || data.updatedAt == request.time || !data.keys().hasAny(['updatedAt']));
     }
 
     function isValidCategory(data, orgId) {
@@ -173,8 +178,8 @@ service cloud.firestore {
       // Products
       match /products/{productId} {
         allow read: if isMember(orgId);
-        allow create: if isVerified() && isInventoryManager(orgId) && isValidId(productId) && isValidProduct(incoming(), orgId);
-        allow update: if isVerified() && isMember(orgId) && isValidProduct(incoming(), orgId) && (
+        allow create: if isSignedIn() && isInventoryManager(orgId) && isValidProduct(incoming(), orgId);
+        allow update: if isSignedIn() && isMember(orgId) && isValidProduct(incoming(), orgId) && (
           // Owner/Manager can change anything
           isInventoryManager(orgId) ||
           // Cashiers can only perform sales (stock update)

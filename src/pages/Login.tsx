@@ -169,16 +169,6 @@ export default function Login() {
           <div>
             <div className="flex items-center justify-between mb-1.5 ml-1">
               <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Mot de passe</label>
-              {!isRegister && (
-                <button
-                  type="button"
-                  onClick={handleResetPassword}
-                  disabled={resetLoading}
-                  className="text-[9px] font-bold text-[#5A5A40] hover:underline disabled:opacity-50"
-                >
-                  {resetLoading ? 'Envoi...' : 'Oublié ?'}
-                </button>
-              )}
             </div>
             <input
               type="password"
@@ -188,6 +178,18 @@ export default function Login() {
               className="w-full px-4 py-3 rounded-2xl bg-[#F5F5F0] border-none focus:ring-2 focus:ring-[#5A5A40]/20 outline-none"
               placeholder="••••••••"
             />
+            {!isRegister && (
+              <div className="flex justify-end mt-2">
+                <button
+                  type="button"
+                  onClick={handleResetPassword}
+                  disabled={resetLoading}
+                  className="text-[9px] font-bold text-[#5A5A40] hover:text-[#1A1A19] transition-colors disabled:opacity-50 uppercase tracking-widest"
+                >
+                  {resetLoading ? 'Envoi...' : 'Mot de passe oublié ?'}
+                </button>
+              </div>
+            )}
           </div>
           <button
             type="submit"

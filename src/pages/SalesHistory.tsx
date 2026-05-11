@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
@@ -16,6 +16,7 @@ export default function SalesHistory() {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const itemsPerPage = 20;
 
   useEffect(() => {
@@ -50,16 +51,47 @@ export default function SalesHistory() {
     });
   }, [currentOrg, dateFilter]);
 
-  const filteredSales = sales.filter(s => 
-    s.id.toLowerCase().includes(search.toLowerCase()) || 
-    (s.customerName && s.customerName.toLowerCase().includes(search.toLowerCase()))
-  );
+  const filteredSales = useMemo(() => {
+    let result = sales.filter(s => 
+      s.id.toLowerCase().includes(search.toLowerCase()) || 
+      (s.customerName && s.customerName.toLowerCase().includes(search.toLowerCase()))
+    );
+
+    if (sortConfig) {
+      result.sort((a, b) => {
+        let aValue = a[sortConfig.key];
+        let bValue = b[sortConfig.key];
+        
+        // Handle nested fields or special formatting
+        if (sortConfig.key === 'createdAt') {
+          aValue = aValue?.toMillis?.() || new Date(aValue).getTime();
+          bValue = bValue?.toMillis?.() || new Date(bValue).getTime();
+        }
+
+        if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return result;
+  }, [sales, search, sortConfig]);
+
+  const requestSort = (key: string) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
 
   const totalPages = Math.ceil(filteredSales.length / itemsPerPage);
-  const paginatedSales = filteredSales.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  const paginatedSales = useMemo(() => {
+    return filteredSales.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage
+    );
+  }, [filteredSales, currentPage]);
 
   const totalSales = filteredSales.reduce((acc, sale) => acc + (sale.total || 0), 0);
   const transactionCount = filteredSales.length;
@@ -171,22 +203,55 @@ export default function SalesHistory() {
           </div>
         </div>
 
-        <div className="bg-[#F5F5F0]/50 px-6 py-2 border-b border-[#E6E6E6] flex items-center gap-4">
-          <input 
-            type="checkbox" 
-            checked={selectedIds.size === filteredSales.length && filteredSales.length > 0}
-            onChange={toggleSelectAll}
-            className="w-4 h-4 rounded border-[#E6E6E6] text-[#5A5A40] focus:ring-[#5A5A40]"
-          />
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">
-            {selectedIds.size} sélectionné(s)
-          </span>
+        <div className="bg-[#F5F5F0]/50 px-6 py-4 border-b border-[#E6E6E6] flex items-center gap-4">
+          <div className="w-12 shrink-0 flex items-center justify-center border-r border-[#E6E6E6]">
+             <span className="text-[10px] font-black uppercase text-[#8E9299]">#</span>
+          </div>
+          <div className="flex-1 flex items-center gap-8 pl-4">
+            <div className="flex items-center gap-3 shrink-0">
+              <input 
+                type="checkbox" 
+                checked={selectedIds.size === filteredSales.length && filteredSales.length > 0}
+                onChange={toggleSelectAll}
+                className="w-4 h-4 rounded border-[#E6E6E6] text-[#5A5A40] focus:ring-[#5A5A40]"
+              />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">
+                {selectedIds.size} sélectionné(s)
+              </span>
+            </div>
+            
+            <div className="flex-1 flex items-center gap-12">
+               <button 
+                onClick={() => requestSort('customerName')}
+                className="text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:text-[#5A5A40] transition-colors"
+               >
+                 Client {sortConfig?.key === 'customerName' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+               </button>
+               <button 
+                onClick={() => requestSort('createdAt')}
+                className="text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:text-[#5A5A40] transition-colors"
+               >
+                 Date {sortConfig?.key === 'createdAt' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+               </button>
+               <button 
+                onClick={() => requestSort('total')}
+                className="text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:text-[#5A5A40] transition-colors ml-auto pr-20"
+               >
+                 Total {sortConfig?.key === 'total' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
+               </button>
+            </div>
+          </div>
         </div>
 
         <div className="divide-y divide-[#E6E6E6]">
-          {paginatedSales.map((sale) => (
+          {paginatedSales.map((sale, index) => (
             <div key={sale.id} className="group border-b border-[#E6E6E6]">
               <div className="flex items-center min-w-0">
+                <div className="w-12 shrink-0 self-stretch flex items-center justify-center border-r border-[#E6E6E6] bg-[#FDFDFB]/50">
+                  <span className="text-[10px] font-mono font-bold text-[#8E9299]">
+                    {index + 1 + (currentPage - 1) * itemsPerPage}
+                  </span>
+                </div>
                 <div className="pl-4 sm:pl-6 shrink-0">
                   <input 
                     type="checkbox" 

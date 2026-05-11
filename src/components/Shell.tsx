@@ -180,15 +180,17 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         </AnimatePresence>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 relative no-scrollbar">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 no-scrollbar">
           {activeTab !== 'dashboard' && (
-            <button 
-              onClick={() => setActiveTab('dashboard')}
-              className="hidden md:flex absolute top-8 lg:top-12 left-4 md:left-2 group items-center gap-2 text-[#8E9299] hover:text-[#5A5A40] transition-all"
-            >
-              <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">Retour</span>
-            </button>
+            <div className="hidden md:block mb-8">
+              <button 
+                onClick={() => setActiveTab('dashboard')}
+                className="group flex items-center gap-2 text-[#8E9299] hover:text-[#5A5A40] transition-all"
+              >
+                <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
+                <span className="text-[10px] font-bold uppercase tracking-widest">Retour au tableau de bord</span>
+              </button>
+            </div>
           )}
           <div className={cn(activeTab !== 'dashboard' && "mt-12 md:mt-0")}>
             {children}
