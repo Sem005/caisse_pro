@@ -1,22 +1,28 @@
 import React from 'react';
-import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap, ArrowLeft } from 'lucide-react';
+import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap, ArrowLeft, Wallet, Bell, Trash2, Check } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
+import { useNotifications } from '../hooks/useNotifications';
 import { cn } from '../lib/utils';
 import ConnectivityStatus from './ConnectivityStatus';
 import { motion, AnimatePresence } from 'motion/react';
+import { Toaster } from 'sonner';
+import NotificationPanel from './NotificationPanel';
 
 import Logo from './Logo';
 
 export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
   const { logout, user, isAdmin } = useAuth();
   const { currentOrg, userRole } = useOrganization();
+  const { notifications, unreadCount, markAsRead, deleteNotification } = useNotifications();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const [notifOpen, setNotifOpen] = React.useState(false);
 
   const tabs = [
     { id: 'dashboard', label: 'Tableau de bord', icon: BarChart2, roles: ['owner', 'analyst'] },
     { id: 'pos', label: 'Caisse', icon: ShoppingCart, roles: ['owner', 'cashier', 'inventory_manager'] },
     { id: 'inventory', label: 'Stock', icon: Package, roles: ['owner', 'inventory_manager', 'cashier', 'analyst'] },
+    { id: 'expenses', label: 'Charges', icon: Wallet, roles: ['owner', 'inventory_manager', 'analyst'] },
     { id: 'sales', label: 'Historique', icon: CreditCard, roles: ['owner', 'cashier', 'analyst'] },
     { id: 'credits', label: 'Crédits', icon: User, roles: ['owner', 'cashier'] },
     { id: 'subscription', label: 'Abonnement', icon: Zap, roles: ['owner'] },
@@ -25,6 +31,15 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
 
   return (
     <div className="flex h-screen bg-[#F5F5F0] overflow-hidden">
+      <Toaster position="top-right" richColors />
+      <NotificationPanel 
+        isOpen={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        notifications={notifications}
+        unreadCount={unreadCount}
+        markAsRead={markAsRead}
+        deleteNotification={deleteNotification}
+      />
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 bg-white border-right border-[#E6E6E6] py-8 px-4">
         <div className="px-4 mb-8">
@@ -65,6 +80,24 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         </nav>
 
         <div className="mt-auto space-y-4 pt-8 border-t border-[#E6E6E6]">
+          <button
+            onClick={() => setNotifOpen(!notifOpen)}
+            className={cn(
+              "w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all relative group",
+              notifOpen ? "bg-[#F5F5F0] text-[#1A1A1A]" : "text-[#8E9299] hover:bg-[#F5F5F0] hover:text-[#1A1A1A]"
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <Bell className="w-5 h-5" />
+              <span>Notifications</span>
+            </div>
+            {unreadCount > 0 && (
+              <span className="w-5 h-5 bg-[#D14D45] text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+          
           <ConnectivityStatus />
           <button
             onClick={() => logout()}
@@ -91,7 +124,19 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
             )}
             <Logo className="scale-75 origin-left" />
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={() => setNotifOpen(!notifOpen)}
+              className="p-2 bg-[#F5F5F0] rounded-xl text-[#5A5A40] relative"
+            >
+              <Bell className="w-6 h-6" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#D14D45] text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+            
             <div className="scale-75 origin-right">
               <ConnectivityStatus />
             </div>

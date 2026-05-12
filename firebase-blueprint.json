@@ -9,6 +9,9 @@
         "ownerId": { "type": "string", "description": "UID of the owner" },
         "currency": { "type": "string", "description": "Currency code (e.g., XOF)" },
         "whatsapp": { "type": "string", "description": "WhatsApp number for reports" },
+        "email": { "type": "string", "description": "Business email" },
+        "address": { "type": "string", "description": "Physical address" },
+        "phone": { "type": "string", "description": "Business phone number" },
         "plan": { "type": "string", "enum": ["free", "standard", "premium"] },
         "subscriptionExpiresAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" }
@@ -143,12 +146,59 @@
         "canManageCategories": { "type": "boolean" },
         "canViewReports": { "type": "boolean" }
       }
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Fixed charges like rent, utilities, etc.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "orgId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "amount", "orgId", "createdAt"]
+    },
+    "Salary": {
+      "title": "Salary",
+      "description": "Salary payments to staff",
+      "type": "object",
+      "properties": {
+        "memberName": { "type": "string" },
+        "amount": { "type": "number" },
+        "position": { "type": "string", "description": "Employee's position/role" },
+        "status": { "type": "string", "enum": ["pending", "paid"] },
+        "month": { "type": "string", "description": "Month of payment (e.g., 2024-05)" },
+        "orgId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberName", "amount", "status", "orgId", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "System alerts and user notifications",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["info", "success", "warning", "error"] },
+        "read": { "type": "boolean" },
+        "orgId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "actionUrl": { "type": "string" }
+      },
+      "required": ["title", "message", "type", "read", "orgId", "createdAt"]
     }
   },
   "firestore": {
     "/organizations/{orgId}": {
       "schema": "Organization",
       "description": "Business settings"
+    },
+    "/organizations/{orgId}/notifications/{notifId}": {
+      "schema": "Notification",
+      "description": "Real-time system alerts"
     },
     "/organizations/{orgId}/role_configs/{roleId}": {
       "schema": "RoleConfig",
@@ -165,6 +215,14 @@
     "/organizations/{orgId}/products/{productId}": {
       "schema": "Product",
       "description": "Inventory items"
+    },
+    "/organizations/{orgId}/expenses/{expenseId}": {
+      "schema": "Expense",
+      "description": "Fixed charges"
+    },
+    "/organizations/{orgId}/salaries/{salaryId}": {
+      "schema": "Salary",
+      "description": "Salary tracking"
     },
     "/organizations/{orgId}/sales/{saleId}": {
       "schema": "Sale",

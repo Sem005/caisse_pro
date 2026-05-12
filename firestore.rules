@@ -76,6 +76,9 @@ service cloud.firestore {
           && data.ownerId == request.auth.uid
           && data.currency is string
           && data.plan in ['free', 'standard', 'premium']
+          && (data.email == null || (data.email is string && data.email.size() <= 200))
+          && (data.address == null || (data.address is string && data.address.size() <= 500))
+          && (data.phone == null || (data.phone is string && data.phone.size() <= 30))
           && (data.createdAt is timestamp || !data.keys().hasAny(['createdAt']))
           && (data.updatedAt is timestamp || !data.keys().hasAny(['updatedAt']))
           && (data.subscriptionExpiresAt is timestamp || !data.keys().hasAny(['subscriptionExpiresAt']));
@@ -101,13 +104,42 @@ service cloud.firestore {
           && data.orgId == orgId;
     }
 
+    function isValidExpense(data, orgId) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+          && data.amount is number && data.amount >= 0
+          && data.orgId == orgId
+          && (data.category is string || data.category == null || !data.keys().hasAny(['category']))
+          && data.createdAt is timestamp
+          && (data.updatedAt is timestamp || !data.keys().hasAny(['updatedAt']));
+    }
+
+    function isValidSalary(data, orgId) {
+      return data.memberName is string && data.memberName.size() >= 1 && data.memberName.size() <= 100
+          && data.amount is number && data.amount >= 0
+          && data.status in ['pending', 'paid']
+          && data.orgId == orgId
+          && (data.month is string || !data.keys().hasAny(['month']))
+          && (data.position is string || !data.keys().hasAny(['position']))
+          && data.createdAt is timestamp
+          && (data.updatedAt is timestamp || !data.keys().hasAny(['updatedAt']));
+    }
+
+    function isValidNotification(data, orgId) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+          && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+          && data.type in ['info', 'success', 'warning', 'error']
+          && data.read is bool
+          && data.orgId == orgId
+          && data.createdAt is timestamp;
+    }
+
     function isValidSale(data, orgId) {
       return data.total is number && data.total >= 0
           && data.paymentMode in ['cash', 'mobile_money', 'credit']
           && data.cashierId == request.auth.uid
           && data.orgId == orgId
           && (data.customerName == null || (data.customerName is string && data.customerName.size() <= 100))
-          && data.createdAt == request.time;
+          && data.createdAt is timestamp;
     }
 
     function isValidUser(data) {
@@ -147,7 +179,7 @@ service cloud.firestore {
       allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
       allow create: if isSignedIn() && isValidId(orgId) && isValidOrganization(incoming());
       allow update: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin()) && isValidOrganization(incoming())
-                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt', 'updatedAt']);
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt', 'updatedAt', 'email', 'address', 'phone']);
       
       // Members subcollection
       match /members/{memberId} {
@@ -186,14 +218,45 @@ service cloud.firestore {
           (incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt', 'categoryId', 'category']))
         );
       }
+      
+      // Expenses (Charges Fixes)
+      match /expenses/{expenseId} {
+        allow read: if isMember(orgId);
+        allow create: if isVerified() && isInventoryManager(orgId) && isValidId(expenseId) 
+                      && isValidExpense(incoming(), orgId) && incoming().createdAt == request.time;
+        allow update: if isVerified() && isInventoryManager(orgId) 
+                      && isValidExpense(incoming(), orgId) && incoming().createdAt == existing().createdAt;
+        allow delete: if isVerified() && isInventoryManager(orgId);
+      }
+
+      // Salaries
+      match /salaries/{salaryId} {
+        allow read: if isMember(orgId);
+        allow create: if isVerified() && isOwner(orgId) && isValidId(salaryId) 
+                      && isValidSalary(incoming(), orgId) && incoming().createdAt == request.time;
+        allow update: if isVerified() && isOwner(orgId) 
+                      && isValidSalary(incoming(), orgId) && incoming().createdAt == existing().createdAt;
+        allow delete: if isVerified() && isOwner(orgId);
+      }
+
+      // Notifications
+      match /notifications/{notifId} {
+        allow read: if isMember(orgId);
+        allow create: if isVerified() && isMember(orgId) && isValidId(notifId) 
+                      && isValidNotification(incoming(), orgId) && incoming().createdAt == request.time;
+        allow update: if isVerified() && isMember(orgId) && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isVerified() && isOwner(orgId);
+      }
 
       // Sales
       match /sales/{saleId} {
         allow read: if isMember(orgId);
-        allow create: if isVerified() && isMember(orgId) && isValidId(saleId) && isValidSale(incoming(), orgId);
+        allow create: if isVerified() && isMember(orgId) && isValidId(saleId) 
+                      && isValidSale(incoming(), orgId) && incoming().createdAt == request.time;
         // Sales are generally immutable for cashiers. Owners might have limited update rights for correction.
         allow update: if isVerified() && isOwner(orgId) && isValidSale(incoming(), orgId)
-                      && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'paymentMode']);
+                      && incoming().createdAt == existing().createdAt
+                      && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'paymentMode', 'updatedAt']);
         
         match /items/{itemId} {
           allow read: if isMember(orgId);

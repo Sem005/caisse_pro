@@ -6,6 +6,7 @@ import { useOrganization } from '../hooks/useOrganization';
 import { Users, UserPlus, Shield, Trash2, Loader2, Mail, X, ChevronRight } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { handleFirestoreError, OperationType } from '../lib/firebase';
+import DeleteConfirmationModal from './DeleteConfirmationModal';
 
 const ROLES = [
   { id: 'cashier', label: 'Caissier', desc: 'Ventes et historique personnel' },
@@ -31,6 +32,7 @@ export default function TeamManagement() {
   const [inviteData, setInviteData] = useState({ email: '', role: 'cashier', name: '' });
   const [submitting, setSubmitting] = useState(false);
   const [activeView, setActiveView] = useState<'members' | 'permissions'>('members');
+  const [memberToDelete, setMemberToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     if (!currentOrg) return;
@@ -131,12 +133,16 @@ export default function TeamManagement() {
     }
   };
 
-  const removeMember = async (memberId: string) => {
-    if (!currentOrg || !window.confirm("Supprimer ce membre ?")) return;
+  const removeMember = async () => {
+    if (!currentOrg || !memberToDelete) return;
+    setSubmitting(true);
     try {
-      await deleteDoc(doc(db, 'organizations', currentOrg.id, 'members', memberId));
+      await deleteDoc(doc(db, 'organizations', currentOrg.id, 'members', memberToDelete));
+      setMemberToDelete(null);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'members');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -259,7 +265,7 @@ export default function TeamManagement() {
                     <td className="px-8 py-5 text-right">
                       {member.role !== 'owner' && (
                         <button 
-                          onClick={() => removeMember(member.id)}
+                          onClick={() => setMemberToDelete(member.id)}
                           className="p-2.5 text-[#E6E6E6] hover:text-red-500 hover:bg-red-50 rounded-xl transition-all active:scale-90"
                         >
                          <Trash2 className="w-4 h-4" />
@@ -497,6 +503,15 @@ export default function TeamManagement() {
         </div>,
         document.body
       )}
+
+      <DeleteConfirmationModal
+        isOpen={!!memberToDelete}
+        onClose={() => setMemberToDelete(null)}
+        onConfirm={removeMember}
+        loading={submitting}
+        title="Supprimer le membre"
+        message="Êtes-vous sûr de vouloir retirer ce membre de votre équipe ? Il n'aura plus accès à votre boutique."
+      />
     </div>
   );
 }

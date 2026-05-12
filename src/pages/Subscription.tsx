@@ -22,12 +22,12 @@ const PLANS = [
     name: 'Gratuit',
     price: 0,
     icon: Zap,
-    description: 'Pour débuter',
+    description: 'Pour débuter sereinement',
     features: [
-      '1 utilisateur',
+      '1 utilisateur unique',
       'Jusqu\'à 50 produits',
-      'Jusqu\'à 200 ventes / mois',
-      'Rapport hebdomadaire',
+      'Ventes & Inventaire de base',
+      'Notifications quotidiennes',
       'Mode hors-ligne'
     ],
     color: 'text-[#8E9299]',
@@ -38,14 +38,14 @@ const PLANS = [
     name: 'Standard',
     price: 5000,
     icon: Crown,
-    description: 'Pour la croissance',
+    description: 'Pour la croissance active',
     features: [
-      '2 utilisateurs (+1 caissier)',
+      '3 utilisateurs (Admin + Caissiers)',
       'Jusqu\'à 500 produits',
-      'Jusqu\'à 2000 ventes / mois',
-      'Rapport quotidien WhatsApp',
-      'Gestion des crédits',
-      'Mode hors-ligne'
+      'Gestion des Charges Fixes',
+      'Alertes de stock faible',
+      'Notifications temps réel',
+      'Rapports WhatsApp quotidiens'
     ],
     color: 'text-amber-600',
     bg: 'bg-amber-50',
@@ -56,14 +56,14 @@ const PLANS = [
     name: 'Premium',
     price: 12000,
     icon: Crown,
-    description: 'Expérience complète',
+    description: 'Contrôle total & Analytique',
     features: [
       'Utilisateurs illimités',
       'Produits illimités',
-      'Ventes illimitées',
-      'Rapports SMS + WhatsApp',
-      'Export PDF / Excel',
-      'Support prioritaire'
+      'Gestion Complète des Salaires',
+      'Analyses de rentabilité',
+      'Export PDF / Excel illimités',
+      'Support prioritaire 24/7'
     ],
     color: 'text-[#5A5A40]',
     bg: 'bg-[#F5F5F0]'
@@ -258,7 +258,10 @@ export default function Subscription() {
             Pour les réseaux multi-boutiques ou les besoins de logistique avancée, notre équipe vous accompagne sur le terrain.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-4">
-            <button className="w-full sm:w-auto bg-white text-[#1A1A19] px-10 py-5 rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] hover:bg-emerald-50 hover:scale-105 transition-all shadow-xl shadow-black/20">
+            <button 
+              onClick={() => window.open('mailto:sem.globalorderpoint@gmail.com?subject=Demande de déploiement personnalisé - Caisse Pro')}
+              className="w-full sm:w-auto bg-white text-[#1A1A19] px-10 py-5 rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] hover:bg-emerald-50 hover:scale-105 transition-all shadow-xl shadow-black/20 cursor-pointer"
+            >
               Contacter le support expert
             </button>
             <p className="text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-60">Réponse sous 2h ouvrées</p>

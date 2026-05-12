@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
-import { Search, User, CheckCircle2, Clock, AlertCircle, TrendingUp, HandCoins } from 'lucide-react';
+import { Search, User, CheckCircle2, Clock, AlertCircle, TrendingUp, HandCoins, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
+import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 
 export default function Credits() {
   const { currentOrg } = useOrganization();
   const [credits, setCredits] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [creditToDelete, setCreditToDelete] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!currentOrg) return;
@@ -44,7 +47,21 @@ export default function Credits() {
     }
   };
 
-  return (    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+  const handleDelete = async () => {
+    if (!currentOrg || !creditToDelete) return;
+    setLoading(true);
+    try {
+      await deleteDoc(doc(db, 'organizations', currentOrg.id, 'credits', creditToDelete));
+      setCreditToDelete(null);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, 'credits');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b border-[#E6E6E6] pb-10">
         <div className="space-y-1">
           <h2 className="text-4xl font-serif font-bold text-[#1A1A19] tracking-tight">Gestion des Crédits</h2>
@@ -140,15 +157,23 @@ export default function Credits() {
                     </div>
                   </td>
                   <td className="px-8 py-5 text-right">
-                    {credit.status !== 'paid' && (
-                      <button
-                        onClick={() => handleRepay(credit)}
-                        className="bg-[#1A1A19] text-white px-5 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] hover:bg-black transition-all flex items-center gap-2 ml-auto"
+                    <div className="flex items-center justify-end gap-2">
+                      {credit.status !== 'paid' && (
+                        <button
+                          onClick={() => handleRepay(credit)}
+                          className="bg-[#1A1A19] text-white px-5 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] hover:bg-black transition-all flex items-center gap-2"
+                        >
+                          <HandCoins className="w-3.5 h-3.5" />
+                          Payer
+                        </button>
+                      )}
+                      <button 
+                        onClick={() => setCreditToDelete(credit.id)}
+                        className="p-2.5 text-[#8E9299] hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
                       >
-                        <HandCoins className="w-3.5 h-3.5" />
-                        Payer
+                        <Trash2 className="w-4 h-4" />
                       </button>
-                    )}
+                    </div>
                   </td>
                 </motion.tr>
               ))}
@@ -165,6 +190,15 @@ export default function Credits() {
           </div>
         )}
       </div>
+
+      <DeleteConfirmationModal
+        isOpen={!!creditToDelete}
+        onClose={() => setCreditToDelete(null)}
+        onConfirm={handleDelete}
+        loading={loading}
+        title="Supprimer le crédit"
+        message="Êtes-vous sûr de vouloir supprimer cet enregistrement de crédit ? Cette action est définitive."
+      />
     </div>
   );
 }

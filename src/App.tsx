@@ -8,9 +8,11 @@ import POS from './pages/POS';
 import Inventory from './pages/Inventory';
 import SalesHistory from './pages/SalesHistory';
 import Credits from './pages/Credits';
+import Expenses from './pages/Expenses';
 import Subscription from './pages/Subscription';
 import Login from './pages/Login';
 import TeamManagement from './components/TeamManagement';
+import OrganizationSettings from './components/OrganizationSettings';
 import VerificationBanner from './components/VerificationBanner';
 import { Loader2, Zap, Users, ShoppingBag, ArrowRight, Settings } from 'lucide-react';
 
@@ -44,6 +46,7 @@ function AppContent() {
       case 'dashboard': return <Dashboard onViewHistory={() => setActiveTab('sales')} />;
       case 'pos': return <POS />;
       case 'inventory': return <Inventory />;
+      case 'expenses': return <Expenses />;
       case 'sales': return <SalesHistory />;
       case 'credits': return <Credits />;
       case 'subscription': return <Subscription />;
@@ -83,55 +86,7 @@ function AppContent() {
               )}
 
               <div className="grid grid-cols-1 lg:grid-cols-[1fr,1.5fr] gap-10 items-start">
-                <div className="bg-white p-10 rounded-[40px] border border-[#E6E6E6] shadow-xl shadow-black/[0.02] space-y-8 relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-[#F5F5F0] rounded-full -mr-12 -mt-12 blur-2xl opacity-50" />
-                  
-                  <div className="flex items-center gap-4 relative z-10 mb-2">
-                    <div className="w-12 h-12 rounded-2xl bg-[#5A5A40] flex items-center justify-center text-white shadow-lg shadow-[#5A5A40]/20">
-                      <ShoppingBag className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-serif font-bold text-[#1A1A19]">La Boutique</h3>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Profil public</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-6 relative z-10">
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Identifiant Commercial</label>
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent text-[#1A1A19] font-bold text-sm">
-                          {currentOrg.name}
-                        </div>
-                        {isOwner && (
-                          <button 
-                            onClick={() => setOrgId('')}
-                            className="p-4 bg-white border border-[#E6E6E6] text-[#5A5A40] rounded-2xl hover:bg-[#F5F5F0] transition-all shadow-sm group"
-                          >
-                            <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Devise Opérationnelle</label>
-                      <div className="px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent text-[#1A1A19] font-bold text-sm flex items-center justify-between">
-                        <span>{currentOrg.currency}</span>
-                        <span className="text-[10px] bg-white px-2 py-0.5 rounded uppercase tracking-tighter opacity-60">ISO Default</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-6 border-t border-[#F5F5F0]">
-                      <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#F5F5F0]/50 border border-dashed border-[#E6E6E6]">
-                        <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
-                        <p className="text-[11px] text-[#8E9299] leading-relaxed">
-                          Ces paramètres sont verrouillés pendant la durée de votre abonnement actuel. Contactez le support pour toute modification majeure.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <OrganizationSettings />
 
                 <div className="lg:sticky lg:top-8">
                   {isOwner ? (

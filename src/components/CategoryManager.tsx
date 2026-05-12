@@ -4,12 +4,14 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { X, Plus, Trash2, Edit2, Loader2, Tags } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import DeleteConfirmationModal from './DeleteConfirmationModal';
 
 export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
   const { currentOrg } = useOrganization();
   const [categories, setCategories] = useState<any[]>([]);
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [catToDelete, setCatToDelete] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -46,12 +48,16 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!currentOrg || !confirm("Supprimer cette catégorie ?")) return;
+  const handleDelete = async () => {
+    if (!currentOrg || !catToDelete) return;
+    setLoading(true);
     try {
-      await deleteDoc(doc(db, 'organizations', currentOrg.id, 'categories', id));
+      await deleteDoc(doc(db, 'organizations', currentOrg.id, 'categories', catToDelete));
+      setCatToDelete(null);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'categories');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -131,7 +137,7 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
-                          onClick={() => handleDelete(cat.id)}
+                          onClick={() => setCatToDelete(cat.id)}
                           className="p-2.5 text-[#8E9299] hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -145,6 +151,15 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
           </motion.div>
         </div>
       )}
+
+      <DeleteConfirmationModal
+        isOpen={!!catToDelete}
+        onClose={() => setCatToDelete(null)}
+        onConfirm={handleDelete}
+        loading={loading}
+        title="Supprimer la catégorie"
+        message="Êtes-vous sûr de vouloir supprimer cette catégorie ? Cette action est irréversible."
+      />
     </AnimatePresence>
   );
 }

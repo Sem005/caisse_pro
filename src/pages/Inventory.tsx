@@ -9,6 +9,7 @@ import { Plus, Minus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download
 import { motion, AnimatePresence } from 'motion/react';
 import CategoryManager from '../components/CategoryManager';
 import BarcodeScanner from '../components/BarcodeScanner';
+import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 
 export default function Inventory() {
   const { currentOrg, userRole, rolePermissions } = useOrganization();
@@ -27,6 +28,7 @@ export default function Inventory() {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannerTarget, setScannerTarget] = useState<'search' | 'form'>('search');
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [productToDelete, setProductToDelete] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   
@@ -224,12 +226,16 @@ export default function Inventory() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!currentOrg || !confirm("Êtes-vous sûr de vouloir supprimer ce produit ?")) return;
+  const handleDelete = async () => {
+    if (!currentOrg || !productToDelete) return;
+    setLoading(true);
     try {
-      await updateDoc(doc(db, 'organizations', currentOrg.id, 'products', id), { active: false });
+      await updateDoc(doc(db, 'organizations', currentOrg.id, 'products', productToDelete), { active: false });
+      setProductToDelete(null);
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'products');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -435,7 +441,7 @@ export default function Inventory() {
                           )}
                           {canDelete && (
                             <button 
-                              onClick={() => handleDelete(p.id)} 
+                              onClick={() => setProductToDelete(p.id)} 
                               className="p-2.5 hover:bg-red-50 rounded-xl text-red-400 hover:text-red-600 transition-colors"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -671,6 +677,15 @@ export default function Inventory() {
         isOpen={isScannerOpen}
         onClose={() => setIsScannerOpen(false)}
         onScan={handleBarcodeScan}
+      />
+
+      <DeleteConfirmationModal
+        isOpen={!!productToDelete}
+        onClose={() => setProductToDelete(null)}
+        onConfirm={handleDelete}
+        loading={loading}
+        title="Supprimer le produit"
+        message="Êtes-vous sûr de vouloir supprimer ce produit ? Cette action est irréversible et le produit ne sera plus visible dans votre inventaire."
       />
     </div>
   );

@@ -8,9 +8,12 @@ import { Search, Plus, Minus, ShoppingCart, Trash2, CreditCard, Wallet, User as 
 import { motion, AnimatePresence } from 'motion/react';
 import BarcodeScanner from '../components/BarcodeScanner';
 
+import { useNotifications } from '../hooks/useNotifications';
+
 export default function POS() {
   const { currentOrg } = useOrganization();
   const { user } = useAuth();
+  const { sendNotification } = useNotifications();
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [search, setSearch] = useState('');
@@ -195,9 +198,11 @@ export default function POS() {
     setIsConfirming(false);
 
     try {
+      const lowStockItems: { name: string, stock: number }[] = [];
+
       await runTransaction(db, async (transaction) => {
         // Validation 4: Stock validation inside transaction (Read before write)
-        const productUpdates: { ref: any, newStock: number }[] = [];
+        const productUpdates: { ref: any, newStock: number, name: string, minStock: number }[] = [];
         
         for (const item of cart) {
           const prodRef = doc(db, 'organizations', currentOrg.id, 'products', item.id);
@@ -207,15 +212,25 @@ export default function POS() {
             throw new Error(`Le produit "${item.name}" n'existe plus dans la base de données.`);
           }
           
-          const currentStock = prodDoc.data().stock || 0;
+          const data = prodDoc.data();
+          const currentStock = data.stock || 0;
+          const minStock = data.minStock || 0;
+
           if (currentStock < item.quantity) {
             throw new Error(`Stock insuffisant pour "${item.name}". Disponible: ${currentStock}, Demandé: ${item.quantity}`);
           }
           
+          const newStock = currentStock - item.quantity;
           productUpdates.push({
             ref: prodRef,
-            newStock: currentStock - item.quantity
+            newStock,
+            name: item.name,
+            minStock
           });
+
+          if (newStock <= minStock) {
+            lowStockItems.push({ name: item.name, stock: newStock });
+          }
         }
 
         const saleRef = doc(collection(db, 'organizations', currentOrg.id, 'sales'));
@@ -267,6 +282,24 @@ export default function POS() {
             updatedAt: serverTimestamp()
           });
         }
+      });
+
+      // Send low stock notifications
+      for (const item of lowStockItems) {
+        await sendNotification({
+          title: 'Stock Faible !',
+          message: `Le stock de "${item.name}" est presque épuisé (${item.stock} restants).`,
+          type: 'warning',
+          actionUrl: 'inventory'
+        });
+      }
+
+      // Send sale success notification for owners
+      await sendNotification({
+        title: 'Nouvelle Vente',
+        message: `Une vente de ${formatCurrency(total, currentOrg.currency)} a été réalisée par ${user.displayName}.`,
+        type: 'success',
+        actionUrl: 'sales'
       });
 
       // Cart reduction (cleanup) only happens after successful transaction
@@ -346,7 +379,7 @@ export default function POS() {
                         : "bg-white border-[#E6E6E6] text-[#8E9299] hover:border-[#1A1A19] hover:text-[#1A1A19]"
                     )}
                   >
-                    🚀 Tous les produits
+                    Tous les produits
                   </button>
                   {categories.map(cat => (
                     <button
@@ -759,6 +792,43 @@ export default function POS() {
         onClose={() => setIsScannerOpen(false)} 
         onScan={handleBarcodeScan}
       />
+
+      {/* Persistent View Cart FAB (Mobile/Tablet) */}
+      <AnimatePresence>
+        {cart.length > 0 && (
+          <motion.button
+            initial={{ y: 100, opacity: 0, x: '-50%' }}
+            animate={{ y: 0, opacity: 1, x: '-50%' }}
+            exit={{ y: 100, opacity: 0, x: '-50%' }}
+            onClick={() => {
+              const cartElement = document.getElementById('mobile-cart');
+              cartElement?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="fixed bottom-8 left-1/2 z-[60] flex items-center gap-4 bg-[#1A1A19] text-white px-8 py-5 rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.4)] border border-white/10 hover:scale-105 active:scale-95 transition-transform backdrop-blur-md"
+          >
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center border border-white/10">
+                  <ShoppingCart className="w-6 h-6 text-emerald-400" />
+                </div>
+                <span className="absolute -top-2 -right-2 w-6 h-6 bg-emerald-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-[#1A1A19] shadow-lg">
+                  {cart.reduce((s, i) => s + i.quantity, 0)}
+                </span>
+              </div>
+              <div className="flex flex-col items-start leading-tight">
+                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 truncate w-24">Encaissement</span>
+                <span className="text-lg font-mono font-bold tracking-tighter text-emerald-50">
+                  {formatCurrency(total, currentOrg?.currency)}
+                </span>
+              </div>
+            </div>
+            <div className="h-8 w-px bg-white/10 mx-2" />
+            <div className="flex items-center gap-2 pr-2 font-black uppercase tracking-[0.2em] text-[10px]">
+              Finaliser <ArrowUpRight className="w-4 h-4 text-emerald-400" />
+            </div>
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

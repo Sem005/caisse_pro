@@ -3,14 +3,16 @@ import { collection, query, where, onSnapshot, orderBy, limit } from 'firebase/f
 import { db } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
-import { Search, CreditCard, ChevronDown, ListFilter, Download, ShoppingBag } from 'lucide-react';
+import { Search, CreditCard, ChevronDown, ListFilter, Download, ShoppingBag, User, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export default function SalesHistory() {
   const { currentOrg } = useOrganization();
   const [sales, setSales] = useState<any[]>([]);
+  const [members, setMembers] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year'>('all');
+  const [cashierFilter, setCashierFilter] = useState<string>('all');
   const [expandedSale, setExpandedSale] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -18,6 +20,17 @@ export default function SalesHistory() {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
   const itemsPerPage = 20;
+
+  useEffect(() => {
+    if (!currentOrg) return;
+
+    const membersRef = collection(db, 'organizations', currentOrg.id, 'members');
+    return onSnapshot(membersRef, (snap) => {
+      const list: any[] = [];
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+      setMembers(list);
+    });
+  }, [currentOrg]);
 
   useEffect(() => {
     if (!currentOrg) return;
@@ -52,10 +65,14 @@ export default function SalesHistory() {
   }, [currentOrg, dateFilter]);
 
   const filteredSales = useMemo(() => {
-    let result = sales.filter(s => 
-      s.id.toLowerCase().includes(search.toLowerCase()) || 
-      (s.customerName && s.customerName.toLowerCase().includes(search.toLowerCase()))
-    );
+    let result = sales.filter(s => {
+      const matchesSearch = s.id.toLowerCase().includes(search.toLowerCase()) || 
+        (s.customerName && s.customerName.toLowerCase().includes(search.toLowerCase()));
+      
+      const matchesCashier = cashierFilter === 'all' || s.cashierId === cashierFilter;
+      
+      return matchesSearch && matchesCashier;
+    });
 
     if (sortConfig) {
       result.sort((a, b) => {
@@ -99,7 +116,7 @@ export default function SalesHistory() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, dateFilter]);
+  }, [search, dateFilter, cashierFilter]);
 
   const handleExportCSV = () => {
     const salesToExport = selectedIds.size > 0 
@@ -189,7 +206,21 @@ export default function SalesHistory() {
               className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all text-sm"
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 items-center w-full sm:w-auto">
+            <div className="relative shrink-0">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8E9299] w-3.5 h-3.5" />
+              <select
+                value={cashierFilter}
+                onChange={(e) => setCashierFilter(e.target.value)}
+                className="pl-9 pr-8 py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] text-xs font-bold uppercase tracking-widest text-[#5A5A40] appearance-none cursor-pointer"
+              >
+                <option value="all">Tous les caissiers</option>
+                {members.map(m => (
+                  <option key={m.id} value={m.id}>{m.name}</option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E9299] w-3.5 h-3.5 pointer-events-none" />
+            </div>
             <button className="p-3 rounded-xl bg-[#F5F5F0] text-[#8E9299] hover:text-[#1A1A1A] transition-all">
               <ListFilter className="w-5 h-5" />
             </button>
@@ -245,9 +276,18 @@ export default function SalesHistory() {
 
         <div className="divide-y divide-[#E6E6E6]">
           {paginatedSales.map((sale, index) => (
-            <div key={sale.id} className="group border-b border-[#E6E6E6]">
+            <div key={sale.id} className={cn(
+              "group border-b border-[#E6E6E6] transition-colors relative",
+              sale.paymentMode === 'credit' ? "bg-red-50/30 hover:bg-red-50/50" : "hover:bg-[#F5F5F0]/20"
+            )}>
+              {sale.paymentMode === 'credit' && (
+                <div className="absolute left-0 top-0 bottom-0 w-1 bg-red-500/50" />
+              )}
               <div className="flex items-center min-w-0">
-                <div className="w-12 shrink-0 self-stretch flex items-center justify-center border-r border-[#E6E6E6] bg-[#FDFDFB]/50">
+                <div className={cn(
+                  "w-12 shrink-0 self-stretch flex items-center justify-center border-r border-[#E6E6E6]",
+                  sale.paymentMode === 'credit' ? "bg-red-50/50" : "bg-[#FDFDFB]/50"
+                )}>
                   <span className="text-[10px] font-mono font-bold text-[#8E9299]">
                     {index + 1 + (currentPage - 1) * itemsPerPage}
                   </span>
@@ -263,18 +303,22 @@ export default function SalesHistory() {
                 </div>
                 <button
                   onClick={() => setExpandedSale(expandedSale === sale.id ? null : sale.id)}
-                  className="flex-1 flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-5 hover:bg-[#F5F5F0]/30 transition-all text-left min-w-0"
+                  className="flex-1 flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-5 transition-all text-left min-w-0"
                 >
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#F5F5F0] rounded-xl flex items-center justify-center shrink-0">
-                    <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-[#5A5A40]" />
+                  <div className={cn(
+                    "w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0",
+                    sale.paymentMode === 'credit' ? "bg-red-100 text-red-600" : "bg-[#F5F5F0] text-[#5A5A40]"
+                  )}>
+                    {sale.paymentMode === 'credit' ? <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5" /> : <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-[#1A1A1A] text-sm sm:text-base truncate max-w-[120px] sm:max-w-none">{sale.customerName || 'Vente directe'}</span>
                       <span className={cn(
-                        "px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest",
-                        sale.paymentMode === 'credit' ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"
+                        "px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest flex items-center gap-1",
+                        sale.paymentMode === 'credit' ? "bg-red-500 text-white shadow-sm" : "bg-emerald-50 text-emerald-600"
                       )}>
+                        {sale.paymentMode === 'credit' && <AlertCircle className="w-2.5 h-2.5" />}
                         {sale.paymentMode}
                       </span>
                     </div>
