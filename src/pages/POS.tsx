@@ -10,10 +10,13 @@ import BarcodeScanner from '../components/BarcodeScanner';
 
 import { useNotifications } from '../hooks/useNotifications';
 
+import { useTranslation } from 'react-i18next';
+
 export default function POS() {
   const { currentOrg } = useOrganization();
   const { user } = useAuth();
   const { sendNotification } = useNotifications();
+  const { t } = useTranslation();
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [search, setSearch] = useState('');
@@ -121,31 +124,31 @@ export default function POS() {
   }, [paymentMode, customerName]);
 
   const clearCart = useCallback(() => {
-    if (window.confirm("Voulez-vous vraiment vider le panier ?")) {
+    if (window.confirm(t('pos.clear_cart_confirm'))) {
       setCart([]);
       if (currentOrg) {
         localStorage.removeItem(`cart-store-${currentOrg.id}`);
       }
     }
-  }, [currentOrg]);
+  }, [currentOrg, t]);
 
   const addToCart = useCallback((product: any) => {
     setCart(prev => {
       const existing = prev.find(item => item.id === product.id);
       if (existing) {
         if (existing.quantity >= product.stock) {
-          alert("Stock insuffisant !");
+          alert(t('pos.insufficient_stock'));
           return prev;
         }
         return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
       }
       if (product.stock <= 0) {
-        alert("Produit en rupture de stock !");
+        alert(t('pos.out_of_stock'));
         return prev;
       }
       return [...prev, { ...product, quantity: 1 }];
     });
-  }, []);
+  }, [t]);
 
   const handleBarcodeScan = (barcode: string) => {
     const product = products.find(p => p.barcode === barcode);
@@ -155,7 +158,7 @@ export default function POS() {
         navigator.vibrate(200);
       }
     } else {
-      alert("Produit avec code '" + barcode + "' non trouvé.");
+      alert(t('pos.barcode_not_found', { barcode }));
     }
   };
 
@@ -178,13 +181,13 @@ export default function POS() {
     if (!user.emailVerified) {
       const banner = document.getElementById('verification-banner');
       banner?.scrollIntoView({ behavior: 'smooth' });
-      alert("🔒 Action Interdite : Votre e-mail n'est pas vérifié. \n\nVeuillez cliquer sur le lien envoyé à votre adresse e-mail pour activer les encaissements.");
+      alert(t('pos.email_not_verified'));
       return;
     }
 
     // Validation 2: Credit payment requirements
     if (paymentMode === 'credit' && !customerName.trim()) {
-      alert("Veuillez saisir le nom du client pour une vente à crédit.");
+      alert(t('pos.customer_name_required_for_credit'));
       return;
     }
 
@@ -209,7 +212,7 @@ export default function POS() {
           const prodDoc = await transaction.get(prodRef);
           
           if (!prodDoc.exists()) {
-            throw new Error(`Le produit "${item.name}" n'existe plus dans la base de données.`);
+            throw new Error(t('common.error'));
           }
           
           const data = prodDoc.data();
@@ -217,7 +220,7 @@ export default function POS() {
           const minStock = data.minStock || 0;
 
           if (currentStock < item.quantity) {
-            throw new Error(`Stock insuffisant pour "${item.name}". Disponible: ${currentStock}, Demandé: ${item.quantity}`);
+            throw new Error(`${t('pos.insufficient_stock')} (${item.name})`);
           }
           
           const newStock = currentStock - item.quantity;
@@ -257,7 +260,7 @@ export default function POS() {
           itemsCount: cart.length,
           paymentMode,
           cashierId: user.uid,
-          cashierName: user.displayName || 'Vendeur',
+          cashierName: user.displayName || t('team.roles.cashier.title'),
           orgId: currentOrg.id,
           customerName: customerName || null,
           isCredit: paymentMode === 'credit',
@@ -274,7 +277,7 @@ export default function POS() {
           const creditRef = doc(collection(db, 'organizations', currentOrg.id, 'credits'));
           transaction.set(creditRef, {
             saleId: saleRef.id,
-            customerName: customerName || 'Client Inconnu',
+            customerName: customerName || t('modals.delete.customer'),
             totalAmount: total,
             paidAmount: 0,
             status: 'pending',
@@ -287,8 +290,8 @@ export default function POS() {
       // Send low stock notifications
       for (const item of lowStockItems) {
         await sendNotification({
-          title: 'Stock Faible !',
-          message: `Le stock de "${item.name}" est presque épuisé (${item.stock} restants).`,
+          title: t('pos.low_stock_title'),
+          message: t('pos.low_stock_message', { name: item.name, stock: item.stock }),
           type: 'warning',
           actionUrl: 'inventory'
         });
@@ -296,8 +299,11 @@ export default function POS() {
 
       // Send sale success notification for owners
       await sendNotification({
-        title: 'Nouvelle Vente',
-        message: `Une vente de ${formatCurrency(total, currentOrg.currency)} a été réalisée par ${user.displayName}.`,
+        title: t('pos.new_sale_title'),
+        message: t('pos.new_sale_message', { 
+          total: formatCurrency(total, currentOrg.currency), 
+          cashier: user.displayName || t('settings.role_cashier')
+        }),
         type: 'success',
         actionUrl: 'sales'
       });
@@ -321,27 +327,27 @@ export default function POS() {
     }
   };
   return (
-    <div className="flex flex-col lg:flex-row gap-8 h-full relative">
+    <div className="flex flex-col lg:flex-row gap-4 sm:gap-8 h-full relative">
       {/* Products Selection */}
         <div className="flex-1 flex flex-col min-w-0 transition-all duration-500">
-          <div className="flex flex-col sm:flex-row gap-4 mb-6 px-1">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-4 sm:mb-6 px-1">
             <div className="relative flex-1 group">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-5 h-5 group-focus-within:text-[#5A5A40] transition-colors" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4 sm:w-5 sm:h-5 group-focus-within:text-[#5A5A40] transition-colors" />
               <input
                 type="text"
-                placeholder="Rechercher un produit ou scanner..."
+                placeholder={t('pos.search_placeholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-12 pr-4 py-4 rounded-2xl bg-white border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-4 focus:ring-[#5A5A40]/5 outline-none transition-all shadow-sm text-sm"
+                className="w-full pl-10 sm:pl-12 pr-4 py-3 sm:py-4 rounded-xl sm:rounded-2xl bg-white border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-4 focus:ring-[#5A5A40]/5 outline-none transition-all shadow-sm text-[12px] sm:text-sm"
               />
             </div>
             <div className="flex gap-2">
               <button
                 onClick={() => setIsScannerOpen(true)}
-                className="flex-1 sm:flex-none px-6 py-4 bg-white border border-[#E6E6E6] rounded-2xl text-[#5A5A40] hover:bg-[#F5F5F0] transition-all shadow-sm flex items-center justify-center gap-2 font-bold text-[10px] uppercase tracking-widest active:scale-95"
+                className="flex-1 sm:flex-none px-4 sm:px-6 py-3 sm:py-4 bg-white border border-[#E6E6E6] rounded-xl sm:rounded-2xl text-[#5A5A40] hover:bg-[#F5F5F0] transition-all shadow-sm flex items-center justify-center gap-2 font-bold text-[9px] sm:text-[10px] uppercase tracking-widest active:scale-95"
               >
-                <Scan className="w-5 h-5" />
-                <span className="sm:hidden lg:inline">Scanner</span>
+                <Scan className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="hidden xs:inline sm:hidden lg:inline">{t('pos.scan')}</span>
               </button>
               <button
                 onClick={() => {
@@ -349,15 +355,15 @@ export default function POS() {
                   if (cartElement) {
                     cartElement.scrollIntoView({ behavior: 'smooth' });
                   } else {
-                    alert("Le panier est actuellement vide.");
+                    alert(t('pos.empty_cart'));
                   }
                 }}
-                className="lg:hidden flex-1 sm:flex-none px-6 py-4 bg-[#1A1A19] text-white rounded-2xl flex items-center justify-center gap-2 font-bold text-[10px] uppercase tracking-widest shadow-xl relative active:scale-95"
+                className="lg:hidden flex-1 sm:flex-none px-4 sm:px-6 py-3 sm:py-4 bg-[#1A1A19] text-white rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 font-bold text-[9px] sm:text-[10px] uppercase tracking-widest shadow-xl relative active:scale-95"
               >
-                <ShoppingCart className="w-5 h-5" />
-                Panier
+                <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5" />
+                {t('pos.cart')}
                 {cart.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#5A5A40] text-white text-[10px] rounded-full flex items-center justify-center animate-bounce">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-[#5A5A40] text-white text-[8px] sm:text-[10px] rounded-full flex items-center justify-center animate-bounce">
                     {cart.reduce((s, i) => s + i.quantity, 0)}
                   </span>
                 )}
@@ -366,27 +372,27 @@ export default function POS() {
           </div>
 
           <div className="min-w-0">
-            <div className="bg-white rounded-[40px] border border-[#E6E6E6] shadow-xl overflow-hidden flex flex-col">
+            <div className="bg-white rounded-[24px] sm:rounded-[40px] border border-[#E6E6E6] shadow-xl overflow-hidden flex flex-col">
               {/* Categories Integrated into Table Header Area */}
-              <div className="px-6 pt-6 pb-2 border-b border-[#F5F5F0] bg-[#FDFDFB]">
-                <div className="flex gap-2 overflow-x-auto pb-4 custom-scrollbar no-scrollbar">
+              <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-1 sm:pb-2 border-b border-[#F5F5F0] bg-[#FDFDFB]">
+                <div className="flex gap-2 overflow-x-auto pb-3 sm:pb-4 custom-scrollbar no-scrollbar">
                   <button
                     onClick={() => setSelectedCategory('all')}
                     className={cn(
-                      "px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] whitespace-nowrap transition-all shadow-sm border",
+                      "px-4 sm:px-6 py-2 sm:py-3 rounded-xl sm:rounded-2xl text-[9px] sm:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] whitespace-nowrap transition-all shadow-sm border",
                       selectedCategory === 'all' 
                         ? "bg-[#1A1A19] border-[#1A1A19] text-white shadow-lg" 
                         : "bg-white border-[#E6E6E6] text-[#8E9299] hover:border-[#1A1A19] hover:text-[#1A1A19]"
                     )}
                   >
-                    Tous les produits
+                    {t('pos.all_categories')}
                   </button>
                   {categories.map(cat => (
                     <button
                       key={cat.id}
                       onClick={() => setSelectedCategory(cat.id)}
                       className={cn(
-                        "px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] whitespace-nowrap transition-all shadow-sm border",
+                        "px-4 sm:px-6 py-2 sm:py-3 rounded-xl sm:rounded-2xl text-[9px] sm:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] whitespace-nowrap transition-all shadow-sm border",
                         selectedCategory === cat.id 
                           ? "bg-[#1A1A19] border-[#1A1A19] text-white shadow-lg" 
                           : "bg-white border-[#E6E6E6] text-[#8E9299] hover:border-[#1A1A19] hover:text-[#1A1A19]"
@@ -402,42 +408,42 @@ export default function POS() {
                 <table className="w-full text-left border-separate border-spacing-0 table-auto">
                   <thead>
                     <tr className="bg-[#FDFDFB]">
-                  <th className="pl-6 pr-2 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 w-10 text-center border-b border-[#F5F5F0]">#</th>
-                  <th className="px-2 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 w-14 border-b border-[#F5F5F0]">Image</th>
+                  <th className="hidden lg:table-cell pl-6 pr-2 py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 w-10 text-center border-b border-[#F5F5F0]">#</th>
+                  <th className="hidden sm:table-cell px-2 py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 w-14 border-b border-[#F5F5F0]">{t('inventory.table.image', { defaultValue: 'Image' })}</th>
                   <th 
-                    className="px-4 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors border-b border-[#F5F5F0]"
+                    className="px-4 py-3 sm:py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors border-b border-[#F5F5F0]"
                     onClick={() => requestSort('name')}
                   >
                     <div className="flex items-center gap-1">
-                       Produit
+                       {t('inventory.table.product')}
                        {sortConfig?.key === 'name' ? (
                          <span className="text-emerald-500 font-bold">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                       ) : <ArrowUpRight className="w-2.5 h-2.5 opacity-20" />}
+                       ) : <ArrowUpRight className="w-2 sm:w-2.5 h-2 sm:h-2.5 opacity-20" />}
                     </div>
                   </th>
                   <th 
-                    className="px-4 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors border-b border-[#F5F5F0]"
+                    className="hidden md:table-cell px-4 py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors border-b border-[#F5F5F0]"
                     onClick={() => requestSort('stock')}
                   >
                     <div className="flex items-center gap-1">
-                      Stock
+                      {t('inventory.table.stock')}
                       {sortConfig?.key === 'stock' ? (
                         <span className="text-emerald-500 font-bold">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
                       ) : <ArrowUpRight className="w-2.5 h-2.5 opacity-20" />}
                     </div>
                   </th>
                   <th 
-                    className="px-4 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors border-b border-[#F5F5F0]"
+                    className="px-4 py-3 sm:py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors border-b border-[#F5F5F0]"
                     onClick={() => requestSort('sellPrice')}
                   >
                     <div className="flex items-center gap-1">
-                      Prix
+                      {t('inventory.table.price')}
                       {sortConfig?.key === 'sellPrice' ? (
                         <span className="text-emerald-500 font-bold">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
-                      ) : <ArrowUpRight className="w-2.5 h-2.5 opacity-20" />}
+                      ) : <ArrowUpRight className="w-2 sm:w-2.5 h-2 sm:h-2.5 opacity-20" />}
                     </div>
                   </th>
-                  <th className="pl-4 pr-6 py-4 text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 text-right w-32 border-b border-[#F5F5F0]">Action</th>
+                  <th className="pl-4 pr-4 sm:pr-6 py-3 sm:py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 text-right w-20 sm:w-32 border-b border-[#F5F5F0]">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F5F0]">
@@ -458,7 +464,7 @@ export default function POS() {
                         )}
                         onClick={() => product.stock > 0 && addToCart(product)}
                       >
-                        <td className="pl-6 pr-2 py-4 text-center relative">
+                        <td className="hidden lg:table-cell pl-6 pr-2 py-4 text-center relative">
                           {cartItem && (
                             <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.4)]" />
                           )}
@@ -466,9 +472,9 @@ export default function POS() {
                             {String(index + 1 + (currentPage - 1) * itemsPerPage).padStart(2, '0')}
                           </span>
                         </td>
-                        <td className="px-2 py-4">
+                        <td className="hidden sm:table-cell px-2 py-4">
                           <div className={cn(
-                            "w-10 h-10 rounded-xl flex items-center justify-center font-serif text-sm font-bold transition-all relative border overflow-hidden",
+                            "w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center font-serif text-[10px] sm:text-sm font-bold transition-all relative border overflow-hidden",
                             product.stock <= 0 
                               ? "bg-[#F5F5F0] border-transparent text-[#8E9299]" 
                               : cartItem 
@@ -481,27 +487,27 @@ export default function POS() {
                               product.name[0]
                             )}
                             {cartItem && (
-                              <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#1A1A19] text-white text-[9px] rounded-full flex items-center justify-center border-2 border-white font-mono font-black shadow-lg">
+                              <div className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-[#1A1A19] text-white text-[8px] sm:text-[9px] rounded-full flex items-center justify-center border border-white font-mono font-black shadow-lg">
                                 {cartItem.quantity}
                               </div>
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="px-4 py-3 sm:py-4">
                           <div className="flex flex-col">
-                            <span className="text-xs font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors line-clamp-1">
+                            <span className="text-[10px] sm:text-xs font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors line-clamp-1">
                               {product.name}
                             </span>
                             {product.barcode && (
-                              <span className="text-[9px] font-mono text-[#8E9299] mt-0.5 tracking-wider">
+                              <span className="text-[7px] sm:text-[8px] font-mono text-[#8E9299] mt-0.5 tracking-wider">
                                 {product.barcode}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="hidden md:table-cell px-4 py-4">
                           <div className={cn(
-                            "inline-flex items-center px-2 py-1 rounded-lg text-[8px] font-black uppercase tracking-widest border",
+                            "inline-flex items-center px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[7px] sm:text-[8px] font-black uppercase tracking-widest border",
                             product.stock <= 0 
                               ? "bg-red-50 border-red-100 text-red-600" 
                               : product.stock <= 5 
@@ -512,30 +518,30 @@ export default function POS() {
                               "w-1 h-1 rounded-full mr-1.5",
                               product.stock <= 0 ? "bg-red-500" : product.stock <= 5 ? "bg-amber-500" : "bg-emerald-500"
                             )} />
-                            {product.stock <= 0 ? 'Sur commande' : `${product.stock} U`}
+                            {product.stock <= 0 ? t('pos.on_order') : `${product.stock} ${t('pos.units')}`}
                           </div>
                         </td>
-                        <td className="px-4 py-4">
-                          <span className="text-xs font-mono font-bold text-[#1A1A19] tabular-nums">
+                        <td className="px-4 py-3 sm:py-4">
+                          <span className="text-[10px] sm:text-xs font-mono font-bold text-[#1A1A19] tabular-nums">
                             {formatCurrency(product.sellPrice, currentOrg?.currency)}
                           </span>
                         </td>
-                        <td className="pl-4 pr-6 py-4 text-right whitespace-nowrap">
-                          <div className="flex items-center justify-end gap-2 opacity-80 group-hover:opacity-100 transition-all">
+                        <td className="pl-2 sm:pl-4 pr-4 sm:pr-6 py-3 sm:py-4 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5 sm:gap-2">
                             {cartItem && (
-                              <div className="flex items-center bg-white border border-[#E6E6E6] rounded-xl p-0.5 shadow-sm" onClick={e => e.stopPropagation()}>
+                              <div className="flex items-center bg-white border border-[#E6E6E6] rounded-lg sm:rounded-xl p-0.5 shadow-sm" onClick={e => e.stopPropagation()}>
                                 <button 
                                   onClick={(e) => { e.stopPropagation(); updateQuantity(product.id, -1); }}
-                                  className="w-7 h-7 flex items-center justify-center hover:bg-[#F5F5F0] text-[#1A1A19] transition-all rounded-lg"
+                                  className="w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center hover:bg-[#F5F5F0] text-[#1A1A19] transition-all rounded-md sm:rounded-lg"
                                 >
-                                  <Minus className="w-3 h-3" />
+                                  <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                                 </button>
-                                <span className="px-2 text-[10px] font-mono font-black text-[#1A1A19]">{cartItem.quantity}</span>
+                                <span className="px-1.5 sm:px-2 text-[8px] sm:text-[10px] font-mono font-black text-[#1A1A19]">{cartItem.quantity}</span>
                                 <button 
                                   onClick={(e) => { e.stopPropagation(); addToCart(product); }}
-                                  className="w-7 h-7 flex items-center justify-center hover:bg-[#F5F5F0] text-[#1A1A19] transition-all rounded-lg"
+                                  className="w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center hover:bg-[#F5F5F0] text-[#1A1A19] transition-all rounded-md sm:rounded-lg"
                                 >
-                                  <Plus className="w-3 h-3" />
+                                  <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                                 </button>
                               </div>
                             )}
@@ -546,7 +552,7 @@ export default function POS() {
                                 addToCart(product);
                               }}
                               className={cn(
-                                "w-9 h-9 rounded-xl flex items-center justify-center transition-all shadow-lg active:scale-90",
+                                "w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center transition-all shadow-lg active:scale-90 shrink-0",
                                 product.stock <= 0 
                                   ? "bg-[#F5F5F0] text-[#8E9299] cursor-not-allowed shadow-none" 
                                   : cartItem 
@@ -554,7 +560,7 @@ export default function POS() {
                                   : "bg-[#1A1A19] text-white shadow-black/10 hover:bg-black"
                               )}
                             >
-                              <Plus className="w-4 h-4" />
+                              <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
                             </button>
                           </div>
                         </td>
@@ -568,34 +574,34 @@ export default function POS() {
         </div>
 
           {filteredProducts.length === 0 && (
-            <div className="py-20 text-center text-[#8E9299]">
-              <div className="w-20 h-20 bg-white rounded-full border-2 border-dashed border-[#E6E6E6] flex items-center justify-center mx-auto mb-4">
-                <ShoppingCart className="w-10 h-10 opacity-20" />
+            <div className="py-12 sm:py-20 text-center text-[#8E9299]">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-full border-2 border-dashed border-[#E6E6E6] flex items-center justify-center mx-auto mb-4">
+                <ShoppingCart className="w-8 h-8 sm:w-10 sm:h-10 opacity-20" />
               </div>
-              <p className="text-sm font-bold text-[#1A1A19]">Aucun produit trouvé</p>
-              <p className="text-[10px] uppercase tracking-widest mt-1">Essayez un autre mot-clé ou catégorie</p>
+              <p className="text-[12px] sm:text-sm font-bold text-[#1A1A19]">{t('inventory.no_products')}</p>
+              <p className="text-[8px] sm:text-[10px] uppercase tracking-widest mt-1">{t('inventory.try_another')}</p>
             </div>
           )}
 
           {totalPages > 1 && (
-            <div className="mt-8 flex items-center justify-between bg-white p-4 rounded-[24px] border border-[#E6E6E6] shadow-sm">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299] pl-2">
-                Page {currentPage} / {totalPages}
+            <div className="mt-4 sm:mt-8 flex items-center justify-between bg-white p-3 sm:p-4 rounded-xl sm:rounded-[24px] border border-[#E6E6E6] shadow-sm">
+              <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] pl-2">
+                {t('common.page')} {currentPage} / {totalPages}
               </span>
               <div className="flex gap-2">
                 <button
                   disabled={currentPage === 1}
                   onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => prev - 1); }}
-                  className="px-6 py-2.5 rounded-xl border border-[#E6E6E6] text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
+                  className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-[#E6E6E6] text-[8px] sm:text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
                 >
-                  Précédent
+                  {t('common.previous')}
                 </button>
                 <button
                   disabled={currentPage === totalPages}
                   onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => prev + 1); }}
-                  className="px-6 py-2.5 rounded-xl border border-[#E6E6E6] text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
+                  className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-[#E6E6E6] text-[8px] sm:text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
                 >
-                  Suivant
+                  {t('common.next')}
                 </button>
               </div>
             </div>
@@ -607,10 +613,10 @@ export default function POS() {
       <div 
         id="mobile-cart" 
         className={cn(
-          "transition-all duration-500 ease-in-out overflow-hidden flex flex-col bg-white lg:shadow-xl lg:sticky lg:top-0 h-[80vh] lg:h-full scroll-mt-20 shrink-0",
+          "transition-all duration-500 ease-in-out overflow-hidden flex flex-col bg-white lg:shadow-xl lg:sticky lg:top-0 h-[80vh] lg:h-full lg:min-h-0 scroll-mt-20 shrink-0",
           cart.length === 0 
             ? "lg:w-[80px] w-0 opacity-0 lg:opacity-100 border-none lg:border-l lg:bg-[#FDFDFB]" 
-            : "lg:w-[400px] w-full border border-[#E6E6E6] rounded-[40px] shadow-2xl"
+            : "lg:w-[400px] w-full border border-[#E6E6E6] rounded-[32px] sm:rounded-[40px] shadow-2xl"
         )}
       >
         {cart.length === 0 ? (
@@ -623,38 +629,38 @@ export default function POS() {
                 className="text-[10px] font-black uppercase tracking-[0.5em] text-[#8E9299] opacity-30 select-none whitespace-nowrap"
                 style={{ writingMode: 'vertical-rl', textOrientation: 'mixed' }}
               >
-                Panier Vide
+                {t('pos.empty_cart')}
               </p>
             </div>
           </div>
         ) : (
           <>
-            <div className="p-8 bg-[#1A1A19] text-white relative overflow-hidden">
+            <div className="p-6 sm:p-8 bg-[#1A1A19] text-white relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 blur-2xl" />
               <div className="relative z-10">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-3">
-                    <ShoppingCart className="w-5 h-5 text-emerald-400" />
-                    <h3 className="text-xl font-serif font-bold">Votre Panier</h3>
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+                    <h3 className="text-lg sm:text-xl font-serif font-bold">{t('pos.cart')}</h3>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1 sm:gap-2">
                     <button 
                       onClick={clearCart}
-                      className="p-2 hover:bg-white/10 rounded-lg text-white/40 hover:text-red-400 transition-all"
-                      title="Vider le panier"
+                      className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg text-white/40 hover:text-red-400 transition-all"
+                      title={t('pos.clear_cart')}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
                     </button>
-                    <span className="px-3 py-1 bg-white/10 rounded-full text-[10px] font-mono font-bold tracking-tighter">
-                      {cart.length} ARTICLES
+                    <span className="px-2 sm:px-3 py-0.5 sm:py-1 bg-white/10 rounded-full text-[8px] sm:text-[10px] font-mono font-bold tracking-tighter uppercase">
+                      {cart.length} {t('sales.items')}
                     </span>
                   </div>
                 </div>
-                <p className="text-[10px] text-white/40 font-bold uppercase tracking-[0.2em]">Transaction sécurisée</p>
+                <p className="text-[8px] sm:text-[10px] text-white/40 font-bold uppercase tracking-[0.2em]">{t('pos.secure_transaction')}</p>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar bg-[#FDFDFB]">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 sm:space-y-4 custom-scrollbar bg-[#FDFDFB]">
               <AnimatePresence initial={false}>
                 {cart.map((item) => (
                   <motion.div
@@ -663,45 +669,45 @@ export default function POS() {
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, scale: 0.95, x: -20 }}
-                    className="group p-5 rounded-3xl bg-white border border-[#E6E6E6] shadow-sm hover:shadow-md transition-all"
+                    className="group p-4 sm:p-5 rounded-[24px] sm:rounded-3xl bg-white border border-[#E6E6E6] shadow-sm hover:shadow-md transition-all"
                   >
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-[#F5F5F0] overflow-hidden flex items-center justify-center shrink-0 border border-[#E6E6E6]">
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#F5F5F0] overflow-hidden flex items-center justify-center shrink-0 border border-[#E6E6E6]">
                         {item.imageUrl ? (
                           <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                         ) : (
-                          <span className="font-serif font-bold text-[#5A5A40] text-lg">{item.name[0]}</span>
+                          <span className="font-serif font-bold text-[#5A5A40] text-base sm:text-lg">{item.name[0]}</span>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex justify-between items-start mb-2">
-                          <p className="text-sm font-bold text-[#1A1A1A] truncate pr-4">{item.name}</p>
+                        <div className="flex justify-between items-start mb-1 sm:mb-2">
+                          <p className="text-xs sm:text-sm font-bold text-[#1A1A1A] truncate pr-4">{item.name}</p>
                           <button 
                             onClick={() => updateQuantity(item.id, -item.quantity)}
-                            className="p-1.5 text-red-200 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                            className="p-1 text-red-200 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
                           </button>
                         </div>
                         <div className="flex items-center justify-between">
-                          <p className="text-[13px] font-mono font-bold text-[#5A5A40]">
+                          <p className="text-xs sm:text-[13px] font-mono font-bold text-[#5A5A40]">
                             {formatCurrency(item.sellPrice * item.quantity, currentOrg?.currency)}
                           </p>
                           <div className="flex items-center bg-[#F5F5F0] rounded-xl p-1 gap-1">
                             <button 
                               onClick={() => updateQuantity(item.id, -1)} 
-                              className="w-8 h-8 flex items-center justify-center bg-white rounded-lg shadow-sm hover:bg-[#E6E6E6] text-[#1A1A19] transition-all active:scale-90"
+                              className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center bg-white rounded-lg shadow-sm hover:bg-[#E6E6E6] text-[#1A1A19] transition-all active:scale-90"
                             >
-                              <Minus className="w-3 h-3" />
+                              <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                             </button>
-                            <span className="w-8 text-center text-xs font-mono font-bold">
+                            <span className="w-6 sm:w-8 text-center text-[10px] sm:text-xs font-mono font-bold">
                               {item.quantity}
                             </span>
                             <button 
                               onClick={() => updateQuantity(item.id, 1)} 
-                              className="w-8 h-8 flex items-center justify-center bg-white rounded-lg shadow-sm hover:bg-[#E6E6E6] text-[#1A1A19] transition-all active:scale-90"
+                              className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center bg-white rounded-lg shadow-sm hover:bg-[#E6E6E6] text-[#1A1A19] transition-all active:scale-90"
                             >
-                              <Plus className="w-3 h-3" />
+                              <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                             </button>
                           </div>
                         </div>
@@ -712,51 +718,51 @@ export default function POS() {
               </AnimatePresence>
             </div>
 
-            <div className="p-8 border-t border-[#E6E6E6] bg-white space-y-6 shadow-[0_-10px_40px_rgba(0,0,0,0.02)]">
-              <div className="space-y-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">Options de paiement</p>
-                <div className="grid grid-cols-3 gap-3">
+            <div className="p-6 sm:p-8 border-t border-[#E6E6E6] bg-white space-y-4 sm:space-y-6 shadow-[0_-10px_40px_rgba(0,0,0,0.02)]">
+              <div className="space-y-3 sm:space-y-4">
+                <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">{t('pos.payment_method')}</p>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {[
-                    { id: 'cash', label: 'Cash', icon: Wallet },
-                    { id: 'mobile_money', label: 'Mobile', icon: CreditCard },
-                    { id: 'credit', label: 'Crédit', icon: UserIcon },
+                    { id: 'cash', label: t('pos.cash'), icon: Wallet },
+                    { id: 'mobile_money', label: t('pos.mobile_money'), icon: CreditCard },
+                    { id: 'credit', label: t('pos.credit'), icon: UserIcon },
                   ].map((mode) => (
                     <button
                       key={mode.id}
                       onClick={() => setPaymentMode(mode.id as any)}
                       className={cn(
-                        "flex flex-col items-center gap-2 p-4 rounded-3xl border transition-all active:scale-95",
+                        "flex flex-col items-center gap-1.5 sm:gap-2 p-2 sm:p-4 rounded-2xl sm:rounded-3xl border transition-all active:scale-95",
                         paymentMode === mode.id 
                           ? "bg-[#1A1A19] border-[#1A1A19] text-white shadow-xl shadow-black/10" 
                           : "bg-[#FDFDFB] border-[#E6E6E6] text-[#8E9299] hover:border-[#1A1A19] hover:text-[#1A1A19]"
                       )}
                     >
-                      <mode.icon className={cn("w-5 h-5", paymentMode === mode.id ? "text-white" : "text-[#5A5A40]")} />
-                      <span className="text-[10px] uppercase font-bold tracking-widest">{mode.label}</span>
+                      <mode.icon className={cn("w-4 h-4 sm:w-5 sm:h-5", paymentMode === mode.id ? "text-white" : "text-[#5A5A40]")} />
+                      <span className="text-[8px] sm:text-[10px] uppercase font-bold tracking-widest">{mode.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="relative">
-                <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E9299]" />
+                <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#8E9299]" />
                 <input
                   type="text"
-                  placeholder={paymentMode === 'credit' ? "Nom du client (obligatoire)..." : "Nom du client (optionnel)..."}
+                  placeholder={paymentMode === 'credit' ? t('pos.customer_required') : t('pos.customer_optional')}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full pl-12 pr-4 py-4 rounded-2xl border border-[#E6E6E6] text-sm font-medium focus:border-[#5A5A40] focus:bg-white outline-none bg-[#F5F5F0]/30 transition-all shadow-sm"
+                  className="w-full pl-10 sm:pl-12 pr-4 py-3 sm:py-4 rounded-xl sm:rounded-2xl border border-[#E6E6E6] text-[12px] sm:text-sm font-medium focus:border-[#5A5A40] focus:bg-white outline-none bg-[#F5F5F0]/30 transition-all shadow-sm"
                 />
               </div>
 
-              <div className="space-y-3 pt-6 border-t border-[#F5F5F0]">
-                <div className="flex justify-between items-center text-[11px] text-[#8E9299] font-bold uppercase tracking-[0.2em]">
-                  <span>Somme totale</span>
-                  <span className="font-mono text-sm">{formatCurrency(total, currentOrg?.currency)}</span>
+              <div className="space-y-2 sm:space-y-3 pt-4 sm:pt-6 border-t border-[#F5F5F0]">
+                <div className="flex justify-between items-center text-[9px] sm:text-[11px] text-[#8E9299] font-bold uppercase tracking-[0.2em]">
+                  <span>{t('pos.total_sum')}</span>
+                  <span className="font-mono text-xs sm:text-sm">{formatCurrency(total, currentOrg?.currency)}</span>
                 </div>
-                <div className="flex justify-between items-center bg-[#F5F5F0]/50 p-4 rounded-2xl">
-                  <span className="text-[#1A1A1A] font-bold uppercase tracking-[0.2em] text-[10px]">Net à percevoir</span>
-                  <span className="text-3xl font-mono font-bold text-[#1A1A19] tracking-tighter">
+                <div className="flex justify-between items-center bg-[#F5F5F0]/50 p-3 sm:p-4 rounded-xl sm:rounded-2xl">
+                  <span className="text-[#1A1A1A] font-bold uppercase tracking-[0.2em] text-[8px] sm:text-[10px]">{t('pos.net_to_receive')}</span>
+                  <span className="text-2xl sm:text-3xl font-mono font-bold text-[#1A1A19] tracking-tighter">
                     {formatCurrency(total, currentOrg?.currency)}
                   </span>
                 </div>
@@ -766,7 +772,7 @@ export default function POS() {
                 disabled={loading || cart.length === 0 || (paymentMode === 'credit' && !customerName)}
                 onClick={handleSubmit}
                 className={cn(
-                  "w-full py-5 rounded-[24px] font-bold uppercase tracking-[0.2em] text-[11px] flex items-center justify-center gap-4 transition-all shadow-2xl relative overflow-hidden active:scale-[0.98]",
+                  "w-full py-4 sm:py-5 rounded-xl sm:rounded-[24px] font-bold uppercase tracking-[0.2em] text-[10px] sm:text-[11px] flex items-center justify-center gap-3 sm:gap-4 transition-all shadow-2xl relative overflow-hidden active:scale-[0.98]",
                   success 
                     ? "bg-emerald-500 text-white shadow-emerald-500/20" 
                     : isConfirming
@@ -774,12 +780,12 @@ export default function POS() {
                     : "bg-[#1A1A19] hover:bg-black text-white disabled:bg-[#F5F5F0] disabled:text-[#8E9299] disabled:shadow-none"
                 )}
               >
-                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 
-                 success ? <CheckCircle2 className="w-5 h-5 animate-in zoom-in" /> : 
+                {loading ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" /> : 
+                 success ? <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 animate-in zoom-in" /> : 
                  isConfirming ? (
-                   <>Confirmer l'encaissement ? <CheckCircle2 className="w-4 h-4" /></>
+                   <>{t('pos.checkout_confirm')} <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" /></>
                  ) : (
-                   <>Réaliser l'encaissement <ArrowUpRight className="w-4 h-4" /></>
+                   <>{t('pos.checkout')} <ArrowUpRight className="w-3 h-3 sm:w-4 sm:h-4" /></>
                  )}
               </button>
             </div>
@@ -816,7 +822,7 @@ export default function POS() {
                 </span>
               </div>
               <div className="flex flex-col items-start leading-tight">
-                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 truncate w-24">Encaissement</span>
+                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 truncate w-24">{t('pos.checkout')}</span>
                 <span className="text-lg font-mono font-bold tracking-tighter text-emerald-50">
                   {formatCurrency(total, currentOrg?.currency)}
                 </span>
@@ -824,7 +830,7 @@ export default function POS() {
             </div>
             <div className="h-8 w-px bg-white/10 mx-2" />
             <div className="flex items-center gap-2 pr-2 font-black uppercase tracking-[0.2em] text-[10px]">
-              Finaliser <ArrowUpRight className="w-4 h-4 text-emerald-400" />
+              {t('common.confirm')} <ArrowUpRight className="w-4 h-4 text-emerald-400" />
             </div>
           </motion.button>
         )}

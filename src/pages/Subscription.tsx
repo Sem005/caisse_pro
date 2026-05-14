@@ -5,6 +5,7 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatCurrency, cn } from '../lib/utils';
 import { Check, Zap, Crown, Loader2, CreditCard } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 
 // Kkiapay global typing
 declare global {
@@ -15,65 +16,45 @@ declare global {
   }
 }
 
-
-const PLANS = [
-  {
-    id: 'free',
-    name: 'Gratuit',
-    price: 0,
-    icon: Zap,
-    description: 'Pour débuter sereinement',
-    features: [
-      '1 utilisateur unique',
-      'Jusqu\'à 50 produits',
-      'Ventes & Inventaire de base',
-      'Notifications quotidiennes',
-      'Mode hors-ligne'
-    ],
-    color: 'text-[#8E9299]',
-    bg: 'bg-white'
-  },
-  {
-    id: 'standard',
-    name: 'Standard',
-    price: 5000,
-    icon: Crown,
-    description: 'Pour la croissance active',
-    features: [
-      '3 utilisateurs (Admin + Caissiers)',
-      'Jusqu\'à 500 produits',
-      'Gestion des Charges Fixes',
-      'Alertes de stock faible',
-      'Notifications temps réel',
-      'Rapports WhatsApp quotidiens'
-    ],
-    color: 'text-amber-600',
-    bg: 'bg-amber-50',
-    popular: true
-  },
-  {
-    id: 'premium',
-    name: 'Premium',
-    price: 12000,
-    icon: Crown,
-    description: 'Contrôle total & Analytique',
-    features: [
-      'Utilisateurs illimités',
-      'Produits illimités',
-      'Gestion Complète des Salaires',
-      'Analyses de rentabilité',
-      'Export PDF / Excel illimités',
-      'Support prioritaire 24/7'
-    ],
-    color: 'text-[#5A5A40]',
-    bg: 'bg-[#F5F5F0]'
-  }
-];
-
 export default function Subscription() {
   const { currentOrg } = useOrganization();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const publicKey = (import.meta as any).env.VITE_KKIAPAY_PUBLIC_KEY || "YOUR_KKIAPAY_PUBLIC_KEY";
+
+  const PLANS = [
+    {
+      id: 'free',
+      name: t('subscription.plans.free.name'),
+      price: 0,
+      icon: Zap,
+      description: t('subscription.plans.free.description'),
+      features: t('subscription.plans.free.features', { returnObjects: true }) as string[],
+      color: 'text-[#8E9299]',
+      bg: 'bg-white'
+    },
+    {
+      id: 'standard',
+      name: t('subscription.plans.standard.name'),
+      price: 5000,
+      icon: Crown,
+      description: t('subscription.plans.standard.description'),
+      features: t('subscription.plans.standard.features', { returnObjects: true }) as string[],
+      color: 'text-amber-600',
+      bg: 'bg-amber-50',
+      popular: true
+    },
+    {
+      id: 'premium',
+      name: t('subscription.plans.premium.name'),
+      price: 12000,
+      icon: Crown,
+      description: t('subscription.plans.premium.description'),
+      features: t('subscription.plans.premium.features', { returnObjects: true }) as string[],
+      color: 'text-[#5A5A40]',
+      bg: 'bg-[#F5F5F0]'
+    }
+  ];
 
   useEffect(() => {
     const handleSuccess = async (response: any) => {
@@ -155,68 +136,68 @@ export default function Subscription() {
   };
 
   return (
-    <div className="space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="text-center max-w-3xl mx-auto space-y-6 pt-10">
-        <div className="inline-flex items-center gap-2 bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-100 mb-2">
-          <Zap className="w-4 h-4 text-emerald-500" />
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">Offre Évolutive</span>
+    <div className="space-y-8 sm:space-y-16 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="text-center max-w-3xl mx-auto space-y-4 sm:space-y-6 pt-6 sm:pt-10">
+        <div className="inline-flex items-center gap-2 bg-emerald-50 px-3 sm:px-4 py-1.5 rounded-full border border-emerald-100 mb-2">
+          <Zap className="w-3.5 h-3.5 text-emerald-500" />
+          <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">{t('subscription.evolutive_offer')}</span>
         </div>
-        <h2 className="text-5xl font-serif font-bold text-[#1A1A19] tracking-tight leading-[1.1]">Propulsez votre commerce au niveau supérieur</h2>
-        <p className="text-[#8E9299] text-xl font-medium leading-relaxed max-w-2xl mx-auto italic">
-          Investissez dans l'excellence opérationnelle avec des forfaits pensés pour la réalité de votre boutique.
+        <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#1A1A19] tracking-tight leading-[1.1]">{t('subscription.title')}</h2>
+        <p className="text-[#8E9299] text-sm sm:text-xl font-medium leading-relaxed max-w-2xl mx-auto italic transition-all">
+          {t('subscription.subtitle')}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12 pb-12">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-10 lg:gap-12 pb-8 sm:pb-12">
         {PLANS.map((plan) => {
           const isCurrent = plan.id === (currentOrg?.plan?.toLowerCase() || 'free');
           return (
             <motion.div
               key={plan.id}
-              whileHover={{ y: -12 }}
+              whileHover={{ y: -8 }}
               className={cn(
-                "relative bg-white p-10 rounded-[48px] border border-[#E6E6E6] shadow-xl shadow-black/[0.01] flex flex-col h-full transition-all group overflow-hidden",
-                plan.popular && "border-[#5A5A40] ring-8 ring-[#5A5A40]/5",
-                isCurrent && "border-emerald-500 ring-8 ring-emerald-500/5 bg-[#FDFDFB]"
+                "relative bg-white p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-[#E6E6E6] shadow-xl shadow-black/[0.01] flex flex-col h-full transition-all group overflow-hidden",
+                plan.popular && "border-[#5A5A40] ring-4 sm:ring-8 ring-[#5A5A40]/5",
+                isCurrent && "border-emerald-500 ring-4 sm:ring-8 ring-emerald-500/5 bg-[#FDFDFB]"
               )}
             >
             {plan.popular && !isCurrent && (
-              <div className="absolute top-0 right-0 py-1.5 px-8 bg-[#5A5A40] text-white text-[9px] font-black uppercase tracking-[0.3em] rotate-45 translate-x-[40px] translate-y-[20px] shadow-sm z-20">
-                Premium Choice
+              <div className="absolute top-0 right-0 py-1 sm:py-1.5 px-6 sm:px-8 bg-[#5A5A40] text-white text-[8px] sm:text-[9px] font-black uppercase tracking-[0.3em] rotate-45 translate-x-[35px] translate-y-[15px] shadow-sm z-20">
+                {t('subscription.premium_choice')}
               </div>
             )}
 
             {isCurrent && (
-              <div className="absolute top-6 right-8 flex items-center gap-1.5 bg-emerald-500 text-white px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20 animate-pulse">
-                <Check className="w-3 h-3" strokeWidth={4} /> Forfait Actuel
+              <div className="absolute top-4 sm:top-6 right-4 sm:right-8 flex items-center gap-1 bg-emerald-500 text-white px-3 sm:px-4 py-1 rounded-full text-[8px] sm:text-[9px] font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20 animate-pulse">
+                <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" strokeWidth={4} /> {t('subscription.current_plan')}
               </div>
             )}
 
-            <div className="mb-10 relative z-10">
-              <div className={cn("inline-flex p-5 rounded-[24px] mb-8 shadow-inner", plan.bg)}>
-                <plan.icon className={cn("w-8 h-8", plan.color)} />
+            <div className="mb-6 sm:mb-10 relative z-10">
+              <div className={cn("inline-flex p-4 sm:p-5 rounded-xl sm:rounded-[24px] mb-6 sm:mb-8 shadow-inner", plan.bg)}>
+                <plan.icon className={cn("w-6 h-6 sm:w-8 sm:h-8", plan.color)} />
               </div>
-              <h3 className="text-3xl font-serif font-bold text-[#1A1A19] tracking-tight">{plan.name}</h3>
-              <p className="text-[#8E9299] text-sm mt-3 font-medium leading-relaxed">{plan.description}</p>
+              <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#1A1A19] tracking-tight">{plan.name}</h3>
+              <p className="text-[#8E9299] text-xs sm:text-sm mt-2 sm:mt-3 font-medium leading-relaxed">{plan.description}</p>
             </div>
 
-            <div className="mb-10 border-y border-[#F5F5F0] py-8 group-hover:border-[#5A5A40]/20 transition-colors">
+            <div className="mb-6 sm:mb-10 border-y border-[#F5F5F0] py-6 sm:py-8 group-hover:border-[#5A5A40]/20 transition-colors">
               <div className="flex items-baseline gap-1">
-                <span className="text-5xl font-mono font-bold tracking-tighter text-[#1A1A19]">{formatCurrency(plan.price)}</span>
-                <span className="text-[#8E9299] text-[10px] font-black uppercase tracking-widest ml-1">/ mois</span>
+                <span className="text-3xl sm:text-5xl font-mono font-bold tracking-tighter text-[#1A1A19]">{formatCurrency(plan.price)}</span>
+                <span className="text-[#8E9299] text-[8px] sm:text-[10px] font-black uppercase tracking-widest ml-1">{t('subscription.per_month')}</span>
               </div>
             </div>
 
-            <ul className="space-y-5 mb-12 flex-1 relative z-10">
+            <ul className="space-y-3 sm:space-y-5 mb-8 sm:mb-12 flex-1 relative z-10">
               {plan.features.map((feature, i) => (
-                <li key={i} className="flex items-start gap-4">
+                <li key={i} className="flex items-start gap-3 sm:gap-4">
                   <div className={cn(
-                    "mt-1 rounded-full p-1 shadow-sm",
+                    "mt-1 rounded-full p-1 shadow-sm shrink-0",
                     isCurrent ? "bg-emerald-500 text-white" : "bg-emerald-50 text-emerald-600"
                   )}>
-                    <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                    <Check className="w-3 sm:w-3.5 h-3 sm:h-3.5" strokeWidth={3} />
                   </div>
-                  <span className="text-sm text-[#1A1A19] font-bold opacity-80 leading-snug">{feature}</span>
+                  <span className="text-xs sm:text-sm text-[#1A1A19] font-bold opacity-80 leading-snug">{feature}</span>
                 </li>
               ))}
             </ul>
@@ -225,7 +206,7 @@ export default function Subscription() {
               disabled={loading || isCurrent}
               onClick={() => handleSubscribe(plan)}
               className={cn(
-                "w-full py-5 rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] transition-all flex items-center justify-center gap-3 relative z-10",
+                "w-full py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.2em] text-[9px] sm:text-[10px] transition-all flex items-center justify-center gap-2 sm:gap-3 relative z-10",
                 isCurrent 
                   ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20" 
                   : plan.popular 
@@ -234,11 +215,11 @@ export default function Subscription() {
               )}
             >
               {isCurrent ? (
-                <> <Check className="w-4 h-4" /> Actif & Protégé </>
+                <> <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {t('subscription.active_protected')} </>
               ) : loading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
               ) : (
-                <> <CreditCard className="w-4 h-4" /> Passer au Plan {plan.name} </>
+                <> <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {t('subscription.upgrade_to', { name: plan.name })} </>
               )}
             </button>
             
@@ -248,23 +229,23 @@ export default function Subscription() {
         })}
       </div>
 
-      <div className="bg-[#1A1A19] rounded-[60px] p-16 text-center text-white relative overflow-hidden shadow-2xl shadow-black/30">
-        <div className="relative z-10 space-y-8">
-          <div className="w-16 h-16 bg-white/5 rounded-3xl flex items-center justify-center mx-auto mb-2 border border-white/10 backdrop-blur-xl">
-             <Crown className="w-8 h-8 text-[#5A5A40]" />
+      <div className="bg-[#1A1A19] rounded-[32px] sm:rounded-[60px] p-8 sm:p-16 text-center text-white relative overflow-hidden shadow-2xl shadow-black/30">
+        <div className="relative z-10 space-y-6 sm:space-y-8">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-white/5 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-2 border border-white/10 backdrop-blur-xl">
+             <Crown className="w-6 h-6 sm:w-8 sm:h-8 text-[#5A5A40]" />
           </div>
-          <h3 className="text-3xl font-serif font-bold tracking-tight">Besoin d'un déploiement personnalisé ?</h3>
-          <p className="text-[#8E9299] text-lg max-w-2xl mx-auto leading-relaxed">
-            Pour les réseaux multi-boutiques ou les besoins de logistique avancée, notre équipe vous accompagne sur le terrain.
+          <h3 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">{t('subscription.custom_deployment.title')}</h3>
+          <p className="text-[#8E9299] text-sm sm:text-lg max-w-2xl mx-auto leading-relaxed">
+            {t('subscription.custom_deployment.description')}
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-4">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 pt-2">
             <button 
               onClick={() => window.open('mailto:sem.globalorderpoint@gmail.com?subject=Demande de déploiement personnalisé - Caisse Pro')}
-              className="w-full sm:w-auto bg-white text-[#1A1A19] px-10 py-5 rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] hover:bg-emerald-50 hover:scale-105 transition-all shadow-xl shadow-black/20 cursor-pointer"
+              className="w-full sm:w-auto bg-white text-[#1A1A19] px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.2em] text-[9px] sm:text-[10px] hover:bg-emerald-50 hover:scale-105 transition-all shadow-xl shadow-black/20 cursor-pointer"
             >
-              Contacter le support expert
+              {t('subscription.custom_deployment.button')}
             </button>
-            <p className="text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-60">Réponse sous 2h ouvrées</p>
+            <p className="text-[9px] sm:text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-60">{t('subscription.custom_deployment.hint')}</p>
           </div>
         </div>
         

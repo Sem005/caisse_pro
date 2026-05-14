@@ -6,9 +6,12 @@ import { useOrganization } from '../hooks/useOrganization';
 import { Building2, Plus, ArrowRight, Loader2, Store, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
+import { useTranslation } from 'react-i18next';
+
 export default function OrgOnboarding() {
   const { user } = useAuth();
   const { memberships, setOrgId } = useOrganization();
+  const { t } = useTranslation();
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('XOF');
@@ -45,7 +48,7 @@ export default function OrgOnboarding() {
         role: 'owner',
         orgId,
         email: user.email,
-        name: user.displayName || 'Propriétaire',
+        name: user.displayName || t('team.roles.owner.title'),
         createdAt: serverTimestamp(),
       });
 
@@ -53,9 +56,9 @@ export default function OrgOnboarding() {
       await setOrgId(orgId);
     } catch (err: any) {
       console.error("Org creation error:", err);
-      let message = "Erreur lors de la création. Vérifiez votre connexion.";
+      let message = t('onboarding.errors.generic');
       if (err.message?.includes('permission-denied')) {
-        message = "Permission refusée. Votre e-mail doit peut-être être vérifié.";
+        message = t('onboarding.errors.permission_denied');
       }
       setError(message);
       handleFirestoreError(err, OperationType.WRITE, 'organizations');
@@ -86,12 +89,12 @@ export default function OrgOnboarding() {
             <Building2 className="text-white w-8 h-8" />
           </div>
           <h1 className="text-2xl font-serif font-medium text-[#1A1A1A]">
-            {showList ? 'Vos boutiques' : 'Bienvenue sur Caisse Pro'}
+            {showList ? t('onboarding.your_shops') : t('onboarding.welcome')}
           </h1>
           <p className="text-[#8E9299] mt-2">
             {showList 
-              ? 'Choisissez une boutique pour continuer.' 
-              : 'Commençons par configurer votre boutique.'}
+              ? t('onboarding.choose_shop') 
+              : t('onboarding.setup_shop')}
           </p>
         </div>
 
@@ -131,7 +134,7 @@ export default function OrgOnboarding() {
                   onClick={() => setShowCreate(true)}
                   className="w-full py-4 rounded-xl border-2 border-dashed border-[#E6E6E6] text-[#8E9299] font-bold uppercase tracking-widest text-[10px] flex items-center justify-center gap-2 hover:border-[#5A5A40] hover:text-[#5A5A40] hover:bg-[#F5F5F0]/30 transition-all"
                 >
-                  <Plus className="w-4 h-4" /> Créer une nouvelle boutique
+                  <Plus className="w-4 h-4" /> {t('onboarding.create_new_shop')}
                 </button>
               </div>
             </motion.div>
@@ -155,12 +158,12 @@ export default function OrgOnboarding() {
                   onClick={() => setShowCreate(false)}
                   className="text-[10px] font-bold text-[#8E9299] hover:text-[#5A5A40] uppercase tracking-widest mb-4 flex items-center gap-1"
                 >
-                  <ArrowRight className="w-3 h-3 rotate-180" /> Vos boutiques
+                  <ArrowRight className="w-3 h-3 rotate-180" /> {t('onboarding.your_shops')}
                 </button>
               )}
               <div>
                 <label className="block text-xs uppercase tracking-wider font-semibold text-[#8E9299] mb-2">
-                  Nom de la boutique
+                  {t('onboarding.form.shop_name')}
                 </label>
                 <input
                   type="text"
@@ -168,13 +171,13 @@ export default function OrgOnboarding() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-1 focus:ring-[#5A5A40] outline-none transition-all"
-                  placeholder="Ex: Épicerie du Quartier"
+                  placeholder={t('onboarding.form.shop_name_placeholder')}
                 />
               </div>
 
               <div>
                 <label className="block text-xs uppercase tracking-wider font-semibold text-[#8E9299] mb-2">
-                  Devise
+                  {t('settings.form.currency')}
                 </label>
                 <select
                   value={currency}
@@ -192,7 +195,7 @@ export default function OrgOnboarding() {
                 disabled={loading}
                 className="w-full bg-[#5A5A40] hover:bg-[#4A4A30] text-white font-medium py-4 rounded-full flex items-center justify-center gap-2 transition-all disabled:opacity-50"
               >
-                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Créer ma boutique <ArrowRight className="w-5 h-5" /></>}
+                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>{t('onboarding.create_button')} <ArrowRight className="w-5 h-5" /></>}
               </button>
             </motion.form>
           )}

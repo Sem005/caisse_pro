@@ -6,8 +6,11 @@ import { useAuth } from '../hooks/useAuth';
 import { ShoppingBag, ArrowRight, Save, Loader2, Mail, MapPin as MapMarker, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { useTranslation } from 'react-i18next';
+
 export default function OrganizationSettings() {
   const { currentOrg, setOrgId, userRole } = useOrganization();
+  const { t } = useTranslation();
   const isOwner = userRole === 'owner';
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
@@ -34,7 +37,7 @@ export default function OrganizationSettings() {
         ...form,
         updatedAt: serverTimestamp()
       });
-      toast.success('Paramètres de la boutique mis à jour');
+      toast.success(t('settings.toast_success'));
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, 'organizations');
     } finally {
@@ -54,8 +57,8 @@ export default function OrganizationSettings() {
             <ShoppingBag className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl font-serif font-bold text-[#1A1A19]">La Boutique</h3>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Profil public</p>
+            <h3 className="text-xl font-serif font-bold text-[#1A1A19]">{t('common.my_shop')}</h3>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('settings.public_profile')}</p>
           </div>
         </div>
         {hasChanges && (
@@ -65,14 +68,14 @@ export default function OrganizationSettings() {
             className="flex items-center gap-2 bg-[#5A5A40] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#5A5A40]/20 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
-            Sauvegarder
+            {t('common.save')}
           </button>
         )}
       </div>
 
       <div className="space-y-6 relative z-10">
         <div className="space-y-2">
-          <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Identifiant Commercial</label>
+          <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('settings.form.business_id')}</label>
           <div className="flex items-center gap-3">
             <div className="flex-1 px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent text-[#1A1A19] font-bold text-sm">
               {currentOrg.name}
@@ -90,7 +93,7 @@ export default function OrganizationSettings() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Devise Opérationnelle</label>
+            <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('settings.form.currency')}</label>
             <div className="px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent text-[#1A1A19] font-bold text-sm flex items-center justify-between">
               <span>{currentOrg.currency}</span>
               <span className="text-[10px] bg-white px-2 py-0.5 rounded uppercase tracking-tighter opacity-60">ISO Default</span>
@@ -98,7 +101,7 @@ export default function OrganizationSettings() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Email Professionnel</label>
+            <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('settings.form.email')}</label>
             <div className="relative">
               <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E9299]" />
               <input
@@ -113,7 +116,7 @@ export default function OrganizationSettings() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Téléphone fixe / Mobile</label>
+            <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('settings.form.phone')}</label>
             <div className="relative">
               <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E9299]" />
               <input
@@ -128,7 +131,7 @@ export default function OrganizationSettings() {
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Numéro WhatsApp Business</label>
+            <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('settings.form.whatsapp')}</label>
             <div className="relative">
               <div className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500 font-bold flex items-center justify-center">W</div>
               <input
@@ -144,7 +147,7 @@ export default function OrganizationSettings() {
         </div>
 
         <div className="space-y-2">
-          <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Adresse Physique</label>
+          <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('settings.form.address')}</label>
           <div className="relative">
             <MapMarker className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E9299]" />
             <input
@@ -162,7 +165,7 @@ export default function OrganizationSettings() {
           <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#F5F5F0]/50 border border-dashed border-[#E6E6E6]">
             <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
             <p className="text-[11px] text-[#8E9299] leading-relaxed">
-              Les coordonnées saisies ici seront affichées sur vos reçus et factures numériques.
+              {t('settings.footer_hint')}
             </p>
           </div>
         </div>

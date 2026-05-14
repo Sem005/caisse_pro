@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { collection, query, where, getDocs, addDoc, doc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { Users, UserPlus, Shield, Trash2, Loader2, Mail, X, ChevronRight } from 'lucide-react';
@@ -8,24 +8,28 @@ import { cn } from '../lib/utils';
 import { handleFirestoreError, OperationType } from '../lib/firebase';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 
-const ROLES = [
-  { id: 'cashier', label: 'Caissier', desc: 'Ventes et historique personnel' },
-  { id: 'inventory_manager', label: 'Gestionnaire Stock', desc: 'Gestion produits et stocks' },
-  { id: 'analyst', label: 'Analyste', desc: 'Rapports et statistiques' },
-  { id: 'owner', label: 'Propriétaire', desc: 'Accès complet' }
-];
-
-const PERMISSIONS = [
-  { id: 'canEditProducts', label: 'Modifier les produits', desc: 'Permettre de modifier le nom, code-barres...' },
-  { id: 'canEditPrices', label: 'Modifier les prix', desc: 'Permettre de changer les prix d\'achat et vente' },
-  { id: 'canDeleteProducts', label: 'Supprimer les produits', desc: 'Permettre de retirer des produits du catalogue' },
-  { id: 'canManageCategories', label: 'Gérer les catégories', desc: 'Ajouter/Modifier/Supprimer des catégories' },
-  { id: 'canViewReports', label: 'Voir les rapports', desc: 'Accès au tableau de bord et statistiques' }
-];
+import { useTranslation } from 'react-i18next';
 
 export default function TeamManagement() {
   const { currentOrg } = useOrganization();
+  const { t } = useTranslation();
   const [members, setMembers] = useState<any[]>([]);
+
+  const ROLES = [
+    { id: 'cashier', label: t('team.roles.cashier.title'), desc: t('team.roles.cashier.desc') },
+    { id: 'inventory_manager', label: t('team.roles.inventory_manager.title'), desc: t('team.roles.inventory_manager.desc') },
+    { id: 'analyst', label: t('team.roles.analyst.title'), desc: t('team.roles.analyst.desc') },
+    { id: 'owner', label: t('team.roles.owner.title'), desc: t('team.roles.owner.desc') }
+  ];
+
+  const PERMISSIONS = [
+    { id: 'canEditProducts', label: t('team.permissions.edit_products.title'), desc: t('team.permissions.edit_products.desc') },
+    { id: 'canEditPrices', label: t('team.permissions.edit_prices.title'), desc: t('team.permissions.edit_prices.desc') },
+    { id: 'canDeleteProducts', label: t('team.permissions.delete_products.title'), desc: t('team.permissions.delete_products.desc') },
+    { id: 'canManageCategories', label: t('team.permissions.manage_categories.title'), desc: t('team.permissions.manage_categories.desc') },
+    { id: 'canViewReports', label: t('team.permissions.view_reports.title'), desc: t('team.permissions.view_reports.desc') }
+  ];
+
   const [roleConfigs, setRoleConfigs] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [showInvite, setShowInvite] = useState(false);
@@ -90,7 +94,7 @@ export default function TeamManagement() {
       const userSnap = await getDocs(usersQ);
       
       if (userSnap.empty) {
-        alert("Utilisateur non trouvé. L'utilisateur doit s'être connecté au moins une fois à Caisse Pro.");
+        alert(t('team.alerts.user_not_found'));
         setSubmitting(false);
         return;
       }
@@ -99,7 +103,7 @@ export default function TeamManagement() {
       const targetUserId = targetUser.id;
 
       if (members.some(m => m.id === targetUserId)) {
-        alert("Cet utilisateur est déjà membre de l'équipe.");
+        alert(t('team.alerts.already_member'));
         setSubmitting(false);
         return;
       }
@@ -107,7 +111,7 @@ export default function TeamManagement() {
       await setDoc(doc(db, 'organizations', currentOrg.id, 'members', targetUserId), {
         userId: targetUserId,
         email: inviteData.email,
-        name: inviteData.name || targetUser.data().name || 'Membre',
+        name: inviteData.name || targetUser.data().name || t('team.form.default_member_name'),
         role: inviteData.role,
         orgId: currentOrg.id,
         createdAt: new Date().toISOString()
@@ -149,7 +153,7 @@ export default function TeamManagement() {
   if (loading) return (
     <div className="flex flex-col items-center justify-center py-20">
       <Loader2 className="w-8 h-8 animate-spin text-[#5A5A40] mb-4" />
-      <p className="text-xs text-[#8E9299] uppercase tracking-widest font-bold">Chargement de l'équipe...</p>
+      <p className="text-xs text-[#8E9299] uppercase tracking-widest font-bold">{t('team.loading')}</p>
     </div>
   );
 
@@ -166,7 +170,7 @@ export default function TeamManagement() {
                 : "text-[#8E9299] hover:text-[#5A5A40]"
             )}
           >
-            Membres
+            {t('team.title')}
           </button>
           <button 
             onClick={() => setActiveView('permissions')}
@@ -177,7 +181,7 @@ export default function TeamManagement() {
                 : "text-[#8E9299] hover:text-[#5A5A40]"
             )}
           >
-            Autorisations
+            {t('team.permissions_title')}
           </button>
         </div>
         
@@ -187,7 +191,7 @@ export default function TeamManagement() {
             className="flex items-center gap-3 px-6 py-3 bg-[#1A1A19] text-white rounded-2xl text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-black transition-all shadow-xl shadow-black/10 active:scale-95 group"
           >
             <UserPlus className="w-4 h-4 transition-transform group-hover:scale-110" /> 
-            Inviter un membre
+            {t('team.invite_member')}
           </button>
         )}
       </div>
@@ -199,9 +203,9 @@ export default function TeamManagement() {
             <thead>
               <tr className="border-b border-[#F5F5F0] bg-[#FDFDFB]">
                 <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] w-16">#</th>
-                <th className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Membre</th>
-                <th className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Rôle</th>
-                <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] text-right">Actions</th>
+                <th className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('team.table.member')}</th>
+                <th className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('team.table.role')}</th>
+                <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] text-right">{t('common.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F5F5F0]">
@@ -211,8 +215,8 @@ export default function TeamManagement() {
                     <div className="w-20 h-20 bg-[#F5F5F0] rounded-[40px] flex items-center justify-center mx-auto mb-6">
                       <Users className="w-10 h-10 text-[#5A5A40] opacity-20" />
                     </div>
-                    <p className="text-base font-serif font-bold text-[#1A1A19]">Votre équipe est vide</p>
-                    <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] mt-2">Commencez par collaborer en invitant des membres</p>
+                    <p className="text-base font-serif font-bold text-[#1A1A19]">{t('team.no_members')}</p>
+                    <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] mt-2">{t('team.no_members_hint')}</p>
                   </td>
                 </tr>
               ) : (
@@ -283,8 +287,8 @@ export default function TeamManagement() {
             {/* Advanced Permissions Matrix - Desktop */}
             <div className="hidden lg:grid lg:grid-cols-[1.5fr_1fr_1fr_1fr] bg-[#F5F5F0]/30 border-b border-[#E6E6E6]">
               <div className="px-10 py-8">
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8E9299]">Matrice des Privilèges</p>
-                <p className="text-[9px] text-[#8E9299] font-bold uppercase tracking-widest mt-1 opacity-50">Gestion Fine des Accès par Rôle</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8E9299]">{t('team.matrix.title')}</p>
+                <p className="text-[9px] text-[#8E9299] font-bold uppercase tracking-widest mt-1 opacity-50">{t('team.matrix.subtitle')}</p>
               </div>
               {ROLES.filter(r => r.id !== 'owner').map(role => (
                 <div key={role.id} className="px-6 py-8 flex flex-col items-center justify-center text-center border-l border-[#E6E6E6]/50">
@@ -292,7 +296,7 @@ export default function TeamManagement() {
                     <Shield className="w-4 h-4 text-[#5A5A40]" />
                   </div>
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#1A1A19]">{role.label}</p>
-                  <p className="text-[8px] font-bold text-[#8E9299] uppercase tracking-tighter mt-1 opacity-60">Rôle Limité</p>
+                  <p className="text-[8px] font-bold text-[#8E9299] uppercase tracking-tighter mt-1 opacity-60">{t('team.matrix.limited_role')}</p>
                 </div>
               ))}
             </div>
@@ -375,7 +379,7 @@ export default function TeamManagement() {
                                   : "bg-white border border-[#E6E6E6] text-[#8E9299] hover:bg-[#F5F5F0]"
                               )}
                             >
-                              {isAllowed ? 'Activé' : 'Désactivé'}
+                              {isAllowed ? t('common.enabled') : t('common.disabled')}
                             </button>
                           </div>
                         );
@@ -389,7 +393,7 @@ export default function TeamManagement() {
             <div className="p-6 sm:p-8 bg-[#FDFDFB] border-t border-[#E6E6E6]">
               <div className="flex items-center gap-3 text-[10px] text-[#8E9299] font-bold uppercase tracking-widest leading-relaxed">
                 <Shield className="w-4 h-4 text-[#5A5A40]" />
-                <span>Le rôle <strong className="text-[#1A1A19]">Propriétaire</strong> conserve un accès complet.</span>
+                <span>{t('team.owner_notice_start')} <strong className="text-[#1A1A19]">{t('team.roles.owner.title')}</strong> {t('team.owner_notice_end')}</span>
               </div>
             </div>
           </div>
@@ -415,14 +419,14 @@ export default function TeamManagement() {
                 <div className="w-16 h-16 bg-[#5A5A40] rounded-[24px] flex items-center justify-center mb-6 shadow-xl shadow-[#5A5A40]/30 rotate-3">
                   <UserPlus className="w-8 h-8 text-white -rotate-3" />
                 </div>
-                <h3 className="text-3xl font-serif font-bold text-[#1A1A19] mb-2">Nouvelle invitation</h3>
-                <p className="text-[#8E9299] text-[10px] font-black uppercase tracking-[0.2em]">Agrandissez votre force de vente</p>
+                <h3 className="text-3xl font-serif font-bold text-[#1A1A19] mb-2">{t('team.new_invite')}</h3>
+                <p className="text-[#8E9299] text-[10px] font-black uppercase tracking-[0.2em]">{t('team.invite_subtitle')}</p>
               </div>
               
               <form onSubmit={handleInvite} className="space-y-8">
                 <div className="space-y-5">
                   <div className="space-y-2">
-                    <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] ml-1">E-mail du collaborateur</label>
+                    <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] ml-1">{t('team.form.email_label')}</label>
                     <div className="relative group">
                       <Mail className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8E9299] group-focus-within:text-[#5A5A40] transition-colors" />
                       <input 
@@ -436,7 +440,7 @@ export default function TeamManagement() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] ml-1">Nom complet</label>
+                    <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] ml-1">{t('team.form.name_label')}</label>
                     <input 
                       value={inviteData.name}
                       onChange={e => setInviteData({...inviteData, name: e.target.value})}
@@ -447,7 +451,7 @@ export default function TeamManagement() {
                 </div>
 
                 <div>
-                  <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] mb-4 ml-1">Attribution du rôle</label>
+                  <label className="block text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] mb-4 ml-1">{t('team.form.role_assignment')}</label>
                   <div className="space-y-2">
                     {ROLES.filter(r => r.id !== 'owner').map(r => (
                       <button
@@ -488,13 +492,13 @@ export default function TeamManagement() {
                     onClick={() => setShowInvite(false)}
                     className="flex-1 py-4.5 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] hover:bg-[#F5F5F0] transition-all"
                   >
-                    Fermer
+                    {t('common.cancel')}
                   </button>
                   <button 
                     disabled={submitting}
                     className="flex-[2] py-4.5 bg-[#1A1A19] text-white rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-black transition-all flex items-center justify-center gap-3 shadow-xl shadow-black/20"
                   >
-                    {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <>Confirmer <ChevronRight className="w-4 h-4" /></>}
+                    {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <>{t('common.confirm')} <ChevronRight className="w-4 h-4" /></>}
                   </button>
                 </div>
               </form>
@@ -509,8 +513,8 @@ export default function TeamManagement() {
         onClose={() => setMemberToDelete(null)}
         onConfirm={removeMember}
         loading={submitting}
-        title="Supprimer le membre"
-        message="Êtes-vous sûr de vouloir retirer ce membre de votre équipe ? Il n'aura plus accès à votre boutique."
+        title={t('team.delete_title')}
+        message={t('team.delete_message')}
       />
     </div>
   );

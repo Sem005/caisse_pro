@@ -5,9 +5,11 @@ import { useOrganization } from '../hooks/useOrganization';
 import { X, Plus, Trash2, Edit2, Loader2, Tags } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
+import { useTranslation } from 'react-i18next';
 
 export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
   const { currentOrg } = useOrganization();
+  const { t } = useTranslation();
   const [categories, setCategories] = useState<any[]>([]);
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -75,9 +77,9 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 blur-2xl" />
               <div className="relative z-10">
                 <h3 className="text-2xl font-serif font-bold flex items-center gap-3">
-                  <Tags className="w-6 h-6 text-[#5A5A40]" /> Catégories
+                  <Tags className="w-6 h-6 text-[#5A5A40]" /> {t('inventory.manage_categories')}
                 </h3>
-                <p className="text-[10px] text-white/40 uppercase tracking-[0.2em] mt-1 font-bold">Organisation du catalogue</p>
+                <p className="text-[10px] text-white/40 uppercase tracking-[0.2em] mt-1 font-bold">{t('settings.public_profile')}</p>
               </div>
               <button 
                 onClick={onClose}
@@ -95,7 +97,7 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   className="flex-1 px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40] focus:bg-white outline-none transition-all text-sm font-medium"
-                  placeholder="Nom de la catégorie..."
+                  placeholder={t('inventory.form.category_name_placeholder', { defaultValue: 'Nom de la catégorie...' })}
                 />
                 <button
                   type="submit"
@@ -110,8 +112,8 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
                 {categories.length === 0 ? (
                   <div className="py-12 text-center bg-[#FDFDFB] rounded-3xl border-2 border-dashed border-[#E6E6E6]">
                     <Tags className="w-12 h-12 text-[#E6E6E6] mx-auto mb-4 opacity-20" />
-                    <p className="text-sm font-bold text-[#1A1A19]">Aucune catégorie</p>
-                    <p className="text-[10px] text-[#8E9299] uppercase tracking-widest mt-1">Créez votre première catégorie ci-dessus</p>
+                    <p className="text-sm font-bold text-[#1A1A19]">{t('dashboard.no_recent_activity')}</p>
+                    <p className="text-[10px] text-[#8E9299] uppercase tracking-widest mt-1">{t('inventory.create_first_category', { defaultValue: 'Créez votre première catégorie ci-dessus' })}</p>
                   </div>
                 ) : (
                   categories.map((cat) => (
@@ -157,8 +159,8 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
         onClose={() => setCatToDelete(null)}
         onConfirm={handleDelete}
         loading={loading}
-        title="Supprimer la catégorie"
-        message="Êtes-vous sûr de vouloir supprimer cette catégorie ? Cette action est irréversible."
+        title={t('modals.delete.title_category')}
+        message={t('modals.delete.message_generic')}
       />
     </AnimatePresence>
   );

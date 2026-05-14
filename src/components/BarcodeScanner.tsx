@@ -20,7 +20,7 @@ export default function BarcodeScanner({ onScan, onClose, isOpen }: BarcodeScann
           "barcode-scanner-container",
           { 
             fps: 10, 
-            qrbox: { width: 250, height: 250 },
+            qrbox: { width: 220, height: 220 },
             formatsToSupport: [
               Html5QrcodeSupportedFormats.EAN_13,
               Html5QrcodeSupportedFormats.EAN_8,

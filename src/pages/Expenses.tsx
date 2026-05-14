@@ -9,9 +9,12 @@ import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 
 import { useNotifications } from '../hooks/useNotifications';
 
+import { useTranslation } from 'react-i18next';
+
 export default function Expenses() {
   const { currentOrg, userRole } = useOrganization();
   const { sendNotification } = useNotifications();
+  const { t } = useTranslation();
   const isOwner = userRole === 'owner';
 
   const [activeTab, setActiveTab] = useState<'salaries' | 'fixed'>('salaries');
@@ -107,8 +110,8 @@ export default function Expenses() {
         });
         if (salaryForm.status === 'paid' && editingItem.status !== 'paid') {
           await sendNotification({
-            title: 'Salaire Payé',
-            message: `Le salaire de ${salaryForm.memberName} pour le mois de ${salaryForm.month} a été marqué comme payé.`,
+            title: t('expenses.payment_notif_title'),
+            message: t('expenses.payment_notif_message', { name: salaryForm.memberName, month: salaryForm.month }),
             type: 'success',
             actionUrl: 'expenses'
           });
@@ -121,8 +124,8 @@ export default function Expenses() {
         });
         if (salaryForm.status === 'paid') {
           await sendNotification({
-            title: 'Nouveau Salaire Payé',
-            message: `Un paiement de salaire a été enregistré pour ${salaryForm.memberName}.`,
+            title: t('expenses.new_payment_notif_title'),
+            message: t('expenses.new_payment_notif_message', { name: salaryForm.memberName }),
             type: 'success',
             actionUrl: 'expenses'
           });
@@ -165,64 +168,64 @@ export default function Expenses() {
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Header */}
       <div>
-        <h1 className="text-[32px] font-bold text-[#1A1A19] tracking-tight">Salaires & Charges</h1>
-        <p className="text-[#8E9299] text-sm">Gestion des salaires des employés et des charges fixes</p>
+        <h1 className="text-[32px] font-bold text-[#1A1A19] tracking-tight">{t('expenses.title')}</h1>
+        <p className="text-[#8E9299] text-sm">{t('expenses.subtitle')}</p>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-8 rounded-[2rem] border border-[#F5F5F0] shadow-sm relative overflow-hidden h-full">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="bg-white p-6 sm:p-8 rounded-[2rem] border border-[#F5F5F0] shadow-sm relative overflow-hidden h-full">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 mb-4 sm:mb-6">
             <Wallet className="w-5 h-5" />
           </div>
-          <div className="text-2xl font-bold text-[#1A1A19] mb-1">
+          <div className="text-xl sm:text-2xl font-bold text-[#1A1A19] mb-1">
             {formatCurrency(stats.salaryMass, currentOrg?.currency || 'XOF')}
           </div>
-          <div className="text-[11px] font-medium text-[#8E9299] uppercase tracking-wider">Masse salariale mensuelle</div>
+          <div className="text-[10px] sm:text-[11px] font-medium text-[#8E9299] uppercase tracking-wider">{t('expenses.monthly_salary_mass')}</div>
         </div>
 
-        <div className="bg-white p-8 rounded-[2rem] border border-[#F5F5F0] shadow-sm relative overflow-hidden h-full">
-          <div className="w-10 h-10 rounded-xl bg-pink-50 flex items-center justify-center text-pink-600 mb-6">
+        <div className="bg-white p-6 sm:p-8 rounded-[2rem] border border-[#F5F5F0] shadow-sm relative overflow-hidden h-full">
+          <div className="w-10 h-10 rounded-xl bg-pink-50 flex items-center justify-center text-pink-600 mb-4 sm:mb-6">
             <Building2 className="w-5 h-5" />
           </div>
-          <div className="text-2xl font-bold text-[#1A1A19] mb-1">
+          <div className="text-xl sm:text-2xl font-bold text-[#1A1A19] mb-1">
             {formatCurrency(stats.fixedCharges, currentOrg?.currency || 'XOF')}
           </div>
-          <div className="text-[11px] font-medium text-[#8E9299] uppercase tracking-wider">Charges fixes mensuelles</div>
+          <div className="text-[10px] sm:text-[11px] font-medium text-[#8E9299] uppercase tracking-wider">{t('expenses.monthly_fixed_charges')}</div>
         </div>
 
-        <div className="bg-white p-8 rounded-[2rem] border border-[#F5F5F0] shadow-sm relative overflow-hidden h-full">
-          <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center text-green-600 mb-6">
+        <div className="bg-white p-6 sm:p-8 rounded-[2rem] border border-[#F5F5F0] shadow-sm relative overflow-hidden h-full">
+          <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center text-green-600 mb-4 sm:mb-6">
             <CheckCircle2 className="w-5 h-5" />
           </div>
-          <div className="text-2xl font-bold text-[#1A1A19] mb-1">
+          <div className="text-xl sm:text-2xl font-bold text-[#1A1A19] mb-1">
             {stats.paidCount}/{stats.totalCount}
           </div>
-          <div className="text-[11px] font-medium text-[#8E9299] uppercase tracking-wider">Salaires payés ce mois</div>
+          <div className="text-[10px] sm:text-[11px] font-medium text-[#8E9299] uppercase tracking-wider">{t('expenses.salaries_paid_this_month')}</div>
         </div>
       </div>
 
       {/* Main Content Area */}
       <div className="bg-white rounded-[2.5rem] border border-[#F5F5F0] shadow-sm overflow-hidden">
-        <div className="p-8 border-bottom border-[#F5F5F0] flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex bg-[#F5F5F0] p-1.5 rounded-2xl w-fit">
+        <div className="p-4 sm:p-8 border-bottom border-[#F5F5F0] flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex bg-[#F5F5F0] p-1 rounded-xl sm:p-1.5 sm:rounded-2xl w-full sm:w-fit">
             <button
               onClick={() => setActiveTab('salaries')}
               className={cn(
-                "px-6 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all",
+                "flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all",
                 activeTab === 'salaries' ? "bg-white text-[#1A1A19] shadow-sm" : "text-[#8E9299] hover:text-[#5A5A40]"
               )}
             >
-              Salaires des employés
+              {t('expenses.tabs.salaries')}
             </button>
             <button
               onClick={() => setActiveTab('fixed')}
               className={cn(
-                "px-6 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all",
+                "flex-1 sm:flex-none px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl text-[9px] sm:text-[10px] font-bold uppercase tracking-widest transition-all",
                 activeTab === 'fixed' ? "bg-white text-[#1A1A19] shadow-sm" : "text-[#8E9299] hover:text-[#5A5A40]"
               )}
             >
-              Charges Fixes
+              {t('expenses.tabs.fixed')}
             </button>
           </div>
 
@@ -231,10 +234,10 @@ export default function Expenses() {
               setEditingItem(null);
               setIsModalOpen(true);
             }}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-[#1A1A19] text-white rounded-xl font-bold uppercase tracking-widest text-[9px] hover:bg-[#5A5A40] transition-all shadow-sm active:scale-95"
+            className="flex items-center justify-center gap-2 px-6 py-3.5 sm:py-3 bg-[#1A1A19] text-white rounded-xl font-bold uppercase tracking-widest text-[9px] hover:bg-[#5A5A40] transition-all shadow-sm active:scale-95"
           >
-            <Plus className="w-3.5 h-3.5" />
-            Nouveau {activeTab === 'salaries' ? 'Employé' : 'Charge'}
+            <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+            {activeTab === 'salaries' ? t('expenses.new_employee') : t('expenses.new_charge')}
           </button>
         </div>
 
@@ -243,39 +246,39 @@ export default function Expenses() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-[#F5F5F0]">
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Employé</th>
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Poste</th>
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-right">Salaire</th>
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-center">Statut {new Date().toLocaleDateString('fr-FR', { month: 'long' }).toUpperCase()}</th>
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-center">Progression</th>
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-right">Actions</th>
+                  <th className="px-4 sm:px-8 py-5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] shrink-0">{t('expenses.table.employee')}</th>
+                  <th className="hidden lg:table-cell px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('expenses.table.position')}</th>
+                  <th className="px-4 sm:px-8 py-5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-right">{t('expenses.table.salary')}</th>
+                  <th className="hidden xs:table-cell px-4 sm:px-8 py-5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-center">{t('common.status')}</th>
+                  <th className="hidden md:table-cell px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-center">{t('expenses.table.progression')}</th>
+                  <th className="px-4 sm:px-8 py-5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-right">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {salaries.map(salary => (
                   <tr key={salary.id} className="border-b border-[#F5F5F0]/50 hover:bg-[#F5F5F0]/20 transition-colors group">
-                    <td className="px-8 py-5">
-                      <div className="flex items-center gap-4">
-                        <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-white text-xs font-bold", getAvatarColor(salary.memberName))}>
+                    <td className="px-4 sm:px-8 py-5">
+                      <div className="flex items-center gap-3 sm:gap-4">
+                        <div className={cn("w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center text-white text-[10px] sm:text-xs font-bold shrink-0", getAvatarColor(salary.memberName))}>
                           {getInitials(salary.memberName)}
                         </div>
-                        <span className="font-semibold text-[#1A1A19]">{salary.memberName}</span>
+                        <span className="font-semibold text-[#1A1A19] text-sm truncate max-w-[80px] sm:max-w-none">{salary.memberName}</span>
                       </div>
                     </td>
-                    <td className="px-8 py-5 text-sm text-[#8E9299]">{salary.position || 'Employé'}</td>
-                    <td className="px-8 py-5 text-right font-bold text-[#1A1A19]">
+                    <td className="hidden lg:table-cell px-8 py-5 text-sm text-[#8E9299]">{salary.position || t('expenses.table.employee')}</td>
+                    <td className="px-4 sm:px-8 py-5 text-right font-bold text-[#1A1A19] text-sm">
                       {formatCurrency(salary.amount, currentOrg?.currency || 'XOF')}
                     </td>
-                    <td className="px-8 py-5 text-center">
+                    <td className="hidden xs:table-cell px-4 sm:px-8 py-5 text-center">
                       <span className={cn(
-                        "px-4 py-1.5 rounded-full text-[9px] font-bold uppercase tracking-widest",
+                        "px-2 sm:px-4 py-1 sm:py-1.5 rounded-full text-[8px] sm:text-[9px] font-bold uppercase tracking-widest whitespace-nowrap",
                         salary.status === 'paid' ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
                       )}>
-                        {salary.status === 'paid' ? 'Payé' : 'En attente'}
+                        {salary.status === 'paid' ? t('credits.paid') : t('credits.unpaid')}
                       </span>
                     </td>
-                    <td className="px-8 py-5">
-                      <div className="w-32 mx-auto h-2 bg-[#F5F5F0] rounded-full overflow-hidden">
+                    <td className="hidden md:table-cell px-8 py-5">
+                      <div className="w-24 sm:w-32 mx-auto h-1.5 sm:h-2 bg-[#F5F5F0] rounded-full overflow-hidden">
                         <div 
                           className={cn(
                             "h-full transition-all duration-1000",
@@ -284,8 +287,8 @@ export default function Expenses() {
                         />
                       </div>
                     </td>
-                    <td className="px-8 py-5 text-right">
-                      <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <td className="px-4 sm:px-8 py-5 text-right">
+                      <div className="flex justify-end gap-1 sm:gap-2 sm:opacity-0 group-hover:opacity-100 transition-opacity">
                         <button 
                           onClick={() => {
                             setEditingItem(salary);
@@ -298,15 +301,15 @@ export default function Expenses() {
                             });
                             setIsModalOpen(true);
                           }}
-                          className="p-2 text-[#8E9299] hover:text-[#1A1A19] hover:bg-[#F5F5F0] rounded-xl transition-all"
+                          className="p-1.5 sm:p-2 text-[#8E9299] hover:text-[#1A1A19] hover:bg-[#F5F5F0] rounded-lg sm:rounded-xl transition-all"
                         >
-                          <Save className="w-4 h-4" />
+                          <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </button>
                         <button 
                           onClick={() => setItemToDelete({ id: salary.id, category: 'salaries' })}
-                          className="p-2 text-[#8E9299] hover:text-[#D14D45] hover:bg-[#F5F5F0] rounded-xl transition-all"
+                          className="p-1.5 sm:p-2 text-[#8E9299] hover:text-[#D14D45] hover:bg-[#F5F5F0] rounded-lg sm:rounded-xl transition-all"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </button>
                       </div>
                     </td>
@@ -318,37 +321,37 @@ export default function Expenses() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-[#F5F5F0]">
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Désignation</th>
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Catégorie</th>
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-right">Montant</th>
-                  <th className="px-8 py-5 text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-right">Actions</th>
+                  <th className="px-4 sm:px-8 py-5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('expenses.table.designation')}</th>
+                  <th className="hidden xs:table-cell px-4 sm:px-8 py-5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('expenses.table.category')}</th>
+                  <th className="px-4 sm:px-8 py-5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-right">{t('common.amount')}</th>
+                  <th className="px-4 sm:px-8 py-5 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] text-right">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {expenses.map(expense => (
                   <tr key={expense.id} className="border-b border-[#F5F5F0]/50 hover:bg-[#F5F5F0]/20 transition-colors group">
-                    <td className="px-8 py-5 font-semibold text-[#1A1A19]">{expense.name}</td>
-                    <td className="px-8 py-5 text-sm text-[#8E9299]">{expense.category}</td>
-                    <td className="px-8 py-5 text-right font-bold text-[#1A1A19]">
+                    <td className="px-4 sm:px-8 py-5 font-semibold text-[#1A1A19] text-sm">{expense.name}</td>
+                    <td className="hidden xs:table-cell px-4 sm:px-8 py-5 text-sm text-[#8E9299]">{expense.category}</td>
+                    <td className="px-4 sm:px-8 py-5 text-right font-bold text-[#1A1A19] text-sm">
                       {formatCurrency(expense.amount, currentOrg?.currency || 'XOF')}
                     </td>
-                    <td className="px-8 py-5 text-right">
-                      <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <td className="px-4 sm:px-8 py-5 text-right">
+                      <div className="flex justify-end gap-1 sm:gap-2 sm:opacity-0 group-hover:opacity-100 transition-opacity">
                         <button 
                           onClick={() => {
                             setEditingItem(expense);
                             setExpenseForm({ name: expense.name, amount: expense.amount, category: expense.category || 'Loyer' });
                             setIsModalOpen(true);
                           }}
-                          className="p-2 text-[#8E9299] hover:text-[#1A1A19] hover:bg-[#F5F5F0] rounded-xl transition-all"
+                          className="p-1.5 sm:p-2 text-[#8E9299] hover:text-[#1A1A19] hover:bg-[#F5F5F0] rounded-lg sm:rounded-xl transition-all"
                         >
-                          <Save className="w-4 h-4" />
+                          <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </button>
                         <button 
                           onClick={() => setItemToDelete({ id: expense.id, category: 'expenses' })}
-                          className="p-2 text-[#8E9299] hover:text-[#D14D45] hover:bg-[#F5F5F0] rounded-xl transition-all"
+                          className="p-1.5 sm:p-2 text-[#8E9299] hover:text-[#D14D45] hover:bg-[#F5F5F0] rounded-lg sm:rounded-xl transition-all"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </button>
                       </div>
                     </td>
@@ -363,8 +366,8 @@ export default function Expenses() {
               <div className="w-20 h-20 rounded-full bg-[#F5F5F0] flex items-center justify-center mb-6">
                 <Briefcase className="w-8 h-8 text-[#8E9299]/30" />
               </div>
-              <h3 className="text-xl font-bold text-[#1A1A19] mb-2">Aucune donnée enregistrée</h3>
-              <p className="text-[#8E9299] text-sm max-w-xs">Commencez par ajouter un élément via le bouton "Nouveau" ci-dessus.</p>
+              <h3 className="text-xl font-bold text-[#1A1A19] mb-2">{t('expenses.no_data')}</h3>
+              <p className="text-[#8E9299] text-sm max-w-xs">{t('expenses.add_item_hint')}</p>
             </div>
           )}
         </div>
@@ -385,55 +388,55 @@ export default function Expenses() {
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative bg-white w-full max-w-lg rounded-[2.5rem] p-10 overflow-hidden shadow-2xl"
+              className="relative bg-white w-full max-w-lg rounded-[2.5rem] p-6 sm:p-10 overflow-hidden shadow-2xl"
             >
-              <div className="flex justify-between items-center mb-8">
+              <div className="flex justify-between items-center mb-6 sm:mb-8">
                 <div>
-                  <h2 className="text-2xl font-bold text-[#1A1A19]">
-                    {editingItem ? 'Modifier' : 'Ajouter'} {activeTab === 'salaries' ? 'un employé' : 'une charge'}
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#1A1A19]">
+                    {editingItem ? t('common.edit') : t('common.add')} {activeTab === 'salaries' ? t('expenses.table.employee') : t('expenses.new_charge')}
                   </h2>
-                  <p className="text-[#8E9299] text-xs mt-1 tracking-tight uppercase font-bold tracking-widest">Détails de l'enregistrement</p>
+                  <p className="text-[#8E9299] text-[9px] sm:text-xs mt-1 tracking-tight uppercase font-bold tracking-widest">{t('expenses.record_details')}</p>
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="p-3 hover:bg-[#F5F5F0] rounded-2xl text-[#8E9299] transition-all"
+                  className="p-2 sm:p-3 hover:bg-[#F5F5F0] rounded-2xl text-[#8E9299] transition-all"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <form onSubmit={activeTab === 'fixed' ? handleSubmitExpense : handleSubmitSalary} className="space-y-6">
+              <form onSubmit={activeTab === 'fixed' ? handleSubmitExpense : handleSubmitSalary} className="space-y-4 sm:space-y-6">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">{activeTab === 'salaries' ? 'Nom et Prénom' : 'Intitulé de la charge'}</label>
-                  <input
-                    required
-                    type="text"
-                    value={activeTab === 'fixed' ? expenseForm.name : salaryForm.memberName}
-                    onChange={(e) => activeTab === 'fixed' 
-                      ? setExpenseForm({ ...expenseForm, name: e.target.value })
-                      : setSalaryForm({ ...salaryForm, memberName: e.target.value })
-                    }
-                    className="w-full px-5 py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium"
-                    placeholder={activeTab === 'salaries' ? "Ex: Sophie Martin" : "Ex: Loyer Boutique"}
-                  />
+                  <label className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{activeTab === 'salaries' ? t('expenses.form.full_name') : t('expenses.form.charge_name')}</label>
+                    <input
+                      required
+                      type="text"
+                      value={activeTab === 'fixed' ? expenseForm.name : salaryForm.memberName}
+                      onChange={(e) => activeTab === 'fixed' 
+                        ? setExpenseForm({ ...expenseForm, name: e.target.value })
+                        : setSalaryForm({ ...salaryForm, memberName: e.target.value })
+                      }
+                      className="w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium"
+                      placeholder={activeTab === 'salaries' ? "Sophie Martin" : "Boutique"}
+                    />
                 </div>
 
                 {activeTab === 'salaries' && (
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">Poste occupé</label>
+                    <label className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('expenses.table.position')}</label>
                     <input
                       required
                       type="text"
                       value={salaryForm.position}
                       onChange={(e) => setSalaryForm({ ...salaryForm, position: e.target.value })}
-                      className="w-full px-5 py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium"
-                      placeholder="Ex: Responsable Ventes"
+                      className="w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium"
+                      placeholder={t('team.roles.cashier.title')}
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">Montant mensuel ({currentOrg?.currency || 'XOF'})</label>
+                  <label className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('expenses.form.monthly_amount')} ({currentOrg?.currency || 'XOF'})</label>
                   <input
                     required
                     type="number"
@@ -442,48 +445,48 @@ export default function Expenses() {
                       ? setExpenseForm({ ...expenseForm, amount: Number(e.target.value) })
                       : setSalaryForm({ ...salaryForm, amount: Number(e.target.value) })
                     }
-                    className="w-full px-5 py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium"
+                    className="w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium"
                     placeholder="0"
                   />
                 </div>
 
                 {activeTab === 'salaries' ? (
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">Période</label>
+                      <label className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('expenses.form.period')}</label>
                       <input
                         type="month"
                         value={salaryForm.month}
                         onChange={(e) => setSalaryForm({ ...salaryForm, month: e.target.value })}
-                        className="w-full px-5 py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium"
+                        className="w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">Statut</label>
+                      <label className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('common.status')}</label>
                       <select
                         value={salaryForm.status}
                         onChange={(e) => setSalaryForm({ ...salaryForm, status: e.target.value as 'pending' | 'paid' })}
-                        className="w-full px-5 py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium appearance-none"
+                        className="w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium appearance-none"
                       >
-                        <option value="pending">En attente</option>
-                        <option value="paid">Payé</option>
+                        <option value="pending">{t('credits.unpaid')}</option>
+                        <option value="paid">{t('credits.paid')}</option>
                       </select>
                     </div>
                   </div>
                 ) : (
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-2">Catégorie</label>
+                    <label className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('expenses.table.category')}</label>
                     <select
                       value={expenseForm.category}
                       onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
-                      className="w-full px-5 py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium appearance-none"
+                      className="w-full px-4 sm:px-5 py-3 sm:py-4 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#1A1A19]/10 text-sm font-medium appearance-none"
                     >
-                      <option value="Loyer">Loyer</option>
-                      <option value="Electricité">Electricité</option>
-                      <option value="Eau">Eau</option>
-                      <option value="Internet">Internet</option>
-                      <option value="Transport">Transport</option>
-                      <option value="Autre">Autre</option>
+                      <option value="rent">{t('expenses.categories.rent')}</option>
+                      <option value="electricity">{t('expenses.categories.electricity')}</option>
+                      <option value="water">{t('expenses.categories.water')}</option>
+                      <option value="internet">{t('expenses.categories.internet')}</option>
+                      <option value="transport">{t('expenses.categories.transport')}</option>
+                      <option value="other">{t('expenses.categories.other')}</option>
                     </select>
                   </div>
                 )}
@@ -494,7 +497,7 @@ export default function Expenses() {
                   className="w-full mt-4 flex items-center justify-center gap-2 px-8 py-4 bg-[#1A1A19] text-white rounded-xl font-bold uppercase tracking-widest text-[10px] hover:bg-[#5A5A40] transition-all disabled:opacity-50 active:scale-95 shadow-lg"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  {editingItem ? 'Mettre à jour' : 'Enregistrer'}
+                  {editingItem ? t('common.update') : t('common.save')}
                 </button>
               </form>
             </motion.div>
@@ -507,8 +510,8 @@ export default function Expenses() {
         onClose={() => setItemToDelete(null)}
         onConfirm={handleDelete}
         loading={loading}
-        title={`Supprimer ${itemToDelete?.category === 'salaries' ? 'l\'employé' : 'la charge'}`}
-        message="Êtes-vous sûr de vouloir supprimer cet élément ? Cette action supprimera définitivement l'enregistrement de votre base de données."
+        title={t('expenses.delete_title', { category: itemToDelete?.category === 'salaries' ? t('expenses.table.employee') : t('expenses.new_charge') })}
+        message={t('expenses.delete_message')}
       />
     </div>
   );

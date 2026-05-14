@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { ShieldAlert, Send, RefreshCw, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 
 export default function VerificationBanner() {
   const { user, sendVerification, refreshUser } = useAuth();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -50,9 +52,9 @@ export default function VerificationBanner() {
               <ShieldAlert className="w-4 h-4 text-amber-500" />
             </div>
             <div className="text-left">
-              <p className="text-[10px] font-black uppercase tracking-widest text-white">Action Requise : Vérification d'E-mail</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-white">{t('login.verification.title')}</p>
               <p className="text-[9px] text-[#8E9299] font-bold uppercase tracking-tight mt-0.5">
-                Vérifiez votre boîte mail ({user.email}) pour débloquer toutes les fonctionnalités.
+                {t('login.verification.subtitle', { email: user.email })}
               </p>
             </div>
           </div>
@@ -65,11 +67,11 @@ export default function VerificationBanner() {
                 className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-2 transition-all disabled:opacity-50"
               >
                 {loading ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                Renvoyer l'e-mail
+                {t('login.verification.resend')}
               </button>
             ) : (
               <span className="px-4 py-2 bg-emerald-500/10 text-emerald-500 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                E-mail envoyé !
+                {t('login.verification.sent')}
               </span>
             )}
             
@@ -79,7 +81,7 @@ export default function VerificationBanner() {
               className="px-4 py-2 bg-[#5A5A40] hover:bg-[#4A4A30] rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-2 transition-all shadow-lg active:scale-95"
             >
               <RefreshCw className={loading ? "w-3 h-3 animate-spin" : "w-3 h-3"} />
-              J'ai vérifié
+              {t('login.verification.refresh')}
             </button>
 
             <button 

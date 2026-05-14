@@ -5,6 +5,8 @@ import { cn } from '../lib/utils';
 import { Notification } from '../hooks/useNotifications';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 
+import { useTranslation } from 'react-i18next';
+
 interface NotificationPanelProps {
   isOpen: boolean;
   onClose: () => void;
@@ -24,6 +26,7 @@ export default function NotificationPanel({
   deleteNotification,
   className
 }: NotificationPanelProps) {
+  const { t } = useTranslation();
   const [notifToDelete, setNotifToDelete] = React.useState<string | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
@@ -60,8 +63,8 @@ export default function NotificationPanel({
           >
             <div className="p-8 border-b border-[#F5F5F0] bg-[#FDFDFB] flex items-center justify-between shrink-0">
               <div>
-                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-[#1A1A19]">Notifications</h3>
-                <p className="text-[10px] font-bold text-[#8E9299] mt-1 uppercase tracking-widest">{unreadCount} nouveaux messages</p>
+                <h3 className="text-xs font-black uppercase tracking-[0.2em] text-[#1A1A19]">{t('notifications.title')}</h3>
+                <p className="text-[10px] font-bold text-[#8E9299] mt-1 uppercase tracking-widest">{t('notifications.unread_count', { count: unreadCount })}</p>
               </div>
               <button 
                 onClick={onClose}
@@ -124,7 +127,7 @@ export default function NotificationPanel({
                   <div className="w-16 h-16 bg-[#F5F5F0] rounded-full flex items-center justify-center mb-4">
                     <Bell className="w-8 h-8 text-[#8E9299]" />
                   </div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">Aucune notification</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('dashboard.no_recent_activity')}</p>
                 </div>
               )}
             </div>
@@ -135,8 +138,8 @@ export default function NotificationPanel({
             onClose={() => setNotifToDelete(null)}
             onConfirm={handleDelete}
             loading={isDeleting}
-            title="Supprimer la notification"
-            message="Voulez-vous supprimer cette notification ? Cette action est irréversible."
+            title={t('modals.delete.title_notif')}
+            message={t('modals.delete.message_generic')}
           />
         </>
       )}

@@ -5,8 +5,11 @@ import { motion } from 'motion/react';
 
 import Logo from '../components/Logo';
 
+import { useTranslation } from 'react-i18next';
+
 export default function Login() {
   const { signIn, signInEmail, signUpEmail, sendVerification, resetPassword } = useAuth();
+  const { t } = useTranslation();
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,7 +22,7 @@ export default function Login() {
 
   const handleResetPassword = async () => {
     if (!email) {
-      setError('Veuillez saisir votre e-mail pour réinitialiser le mot de passe.');
+      setError(t('login.alerts.email_required_reset'));
       return;
     }
     setResetLoading(true);
@@ -27,9 +30,9 @@ export default function Login() {
     setSuccess('');
     try {
       await resetPassword(email);
-      setSuccess('✅ Un lien de réinitialisation a été envoyé à ' + email);
+      setSuccess(t('login.alerts.reset_link_sent', { email }));
     } catch (err: any) {
-      setError("Erreur : " + (err.message || "impossible d'envoyer l'e-mail"));
+      setError(t('login.alerts.reset_error', { message: err.message || t('login.alerts.email_send_fail') }));
     } finally {
       setResetLoading(false);
     }
@@ -39,9 +42,9 @@ export default function Login() {
     setResendLoading(true);
     try {
       await sendVerification();
-      setSuccess('✅ Un nouveau lien de vérification a été envoyé !');
+      setSuccess(t('login.alerts.resend_success'));
     } catch (err: any) {
-      setError("Erreur lors de l'envoi : " + (err.message || "vérifiez votre connexion"));
+      setError(t('login.alerts.resend_error', { message: err.message || t('login.alerts.connectivity_issue') }));
     } finally {
       setResendLoading(false);
     }
@@ -54,14 +57,14 @@ export default function Login() {
     setSuccess('');
     try {
       if (isRegister) {
-        if (password.length < 6) throw new Error('Le mot de passe doit faire au moins 6 caractères');
+        if (password.length < 6) throw new Error(t('login.alerts.password_too_short'));
         await signUpEmail(email, password, name);
         try {
           await sendVerification();
-          setSuccess('✅ Inscription réussie ! Un lien de vérification a été envoyé à ' + email + '. Veuillez cliquer sur ce lien pour activer votre compte.');
+          setSuccess(t('login.alerts.signup_success_with_verify', { email }));
         } catch (vErr) {
           console.error("Verification email error:", vErr);
-          setSuccess('✅ Compte créé ! Connectez-vous et vérifiez votre boîte mail.');
+          setSuccess(t('login.alerts.signup_success_no_verify'));
         }
       } else {
         await signInEmail(email, password);
@@ -69,13 +72,13 @@ export default function Login() {
     } catch (err: any) {
       console.error("Login form error:", err);
       if (err.code === 'auth/operation-not-allowed') {
-        setError('La connexion par e-mail n\'est pas activée dans votre console Firebase (Authentication > Sign-in method).');
+        setError(t('login.alerts.email_not_enabled'));
       } else if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError('E-mail ou mot de passe incorrect.');
+        setError(t('login.alerts.invalid_credentials'));
       } else if (err.code === 'auth/email-already-in-use') {
-        setError('Cet e-mail est déjà utilisé par un autre compte.');
+        setError(t('login.alerts.email_in_use'));
       } else {
-        setError(err.message || 'Une erreur est survenue lors de la connexion.');
+        setError(err.message || t('login.alerts.generic_error'));
       }
     } finally {
       setLoading(false);
@@ -90,13 +93,13 @@ export default function Login() {
     } catch (err: any) {
       console.error("Google login error:", err);
       if (err.code === 'auth/unauthorized-domain') {
-        setError('Le domaine "localhost" n\'est pas autorisé dans votre console Firebase (Authentication > Settings > Authorized domains).');
+        setError(t('login.alerts.unauthorized_domain'));
       } else if (err.code === 'auth/popup-blocked') {
-        setError('Le popup de connexion a été bloqué par votre navigateur.');
+        setError(t('login.alerts.popup_blocked'));
       } else if (err.code === 'auth/cancelled-popup-request') {
         // Silently ignore or show a small message
       } else {
-        setError(err.message || 'Erreur lors de la connexion Google.');
+        setError(err.message || t('login.alerts.google_error'));
       }
     } finally {
       setLoading(false);
@@ -116,7 +119,7 @@ export default function Login() {
         <div className="flex flex-col items-center text-center mb-12">
           <Logo className="scale-125 mb-4" />
           <p className="text-[#8E9299] mt-2 font-medium text-sm">
-            {isRegister ? 'Créez votre compte commerçant' : 'La gestion simplifiée pour votre commerce'}
+            {isRegister ? t('login.subtitle_register') : t('login.subtitle_login')}
           </p>
         </div>
 
@@ -136,7 +139,7 @@ export default function Login() {
               disabled={resendLoading}
               className="w-full py-2.5 bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {resendLoading ? 'Envoi...' : 'Renvoyer l\'e-mail'}
+              {resendLoading ? t('common.loading') : t('login.resend_btn')}
             </button>
           </div>
         )}
@@ -144,19 +147,19 @@ export default function Login() {
         <form onSubmit={handleSubmit} className="space-y-4 mb-6">
           {isRegister && (
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1">Nom complet</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1">{t('login.form.full_name')}</label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="w-full px-4 py-3 rounded-2xl bg-[#F5F5F0] border-none focus:ring-2 focus:ring-[#5A5A40]/20 outline-none"
-                placeholder="Votre nom"
+                placeholder={t('login.form.full_name_placeholder')}
               />
             </div>
           )}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1">E-mail</label>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1">{t('login.form.email')}</label>
             <input
               type="email"
               required
@@ -168,7 +171,7 @@ export default function Login() {
           </div>
           <div>
             <div className="flex items-center justify-between mb-1.5 ml-1">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Mot de passe</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('login.form.password')}</label>
             </div>
             <input
               type="password"
@@ -186,7 +189,7 @@ export default function Login() {
                   disabled={resetLoading}
                   className="text-[9px] font-bold text-[#5A5A40] hover:text-[#1A1A19] transition-colors disabled:opacity-50 uppercase tracking-widest"
                 >
-                  {resetLoading ? 'Envoi...' : 'Mot de passe oublié ?'}
+                  {resetLoading ? t('common.loading') : t('login.forgot_password')}
                 </button>
               </div>
             )}
@@ -196,7 +199,7 @@ export default function Login() {
             disabled={loading}
             className="w-full bg-[#5A5A40] hover:bg-[#4A4A30] text-white py-4 rounded-2xl font-bold uppercase tracking-widest text-xs shadow-lg transition-all disabled:opacity-50"
           >
-            {loading ? 'Chargement...' : isRegister ? 'S\'inscrire' : 'Se connecter'}
+            {loading ? t('common.loading') : isRegister ? t('login.register_submit') : t('login.login_submit')}
           </button>
         </form>
 
@@ -205,7 +208,7 @@ export default function Login() {
             <div className="w-full border-t border-[#E6E6E6]"></div>
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="px-2 bg-white text-[#8E9299] uppercase tracking-widest font-bold">ou</span>
+            <span className="px-2 bg-white text-[#8E9299] uppercase tracking-widest font-bold">{t('login.separator')}</span>
           </div>
         </div>
 
@@ -220,20 +223,20 @@ export default function Login() {
             <path fill="#FBBC05" d="M5.58 14.75c-.26-.78-.41-1.6-.41-2.48s.15-1.7.41-2.48L1.21 6.64C.44 8.21 0 9.97 0 12s.44 3.79 1.21 5.36l4.37-3.39z"/>
             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.7-2.87c-1.03.68-2.35 1.08-3.93 1.08-3.04 0-5.63-2.05-6.55-4.81l-4.37 3.39C3.25 21.3 7.31 24 12 24z"/>
           </svg>
-          <span className="font-bold uppercase tracking-widest text-[10px]">Continuer avec Google</span>
+          <span className="font-bold uppercase tracking-widest text-[10px]">{t('login.google_login')}</span>
         </button>
 
         <button 
           onClick={() => setIsRegister(!isRegister)}
           className="w-full mt-6 text-[#8E9299] text-xs font-semibold hover:text-[#5A5A40] transition-colors"
         >
-          {isRegister ? 'Déjà un compte ? Connectez-vous' : 'Pas encore de compte ? Inscrivez-vous'}
+          {isRegister ? t('login.have_account') : t('login.no_account')}
         </button>
       </motion.div>
 
       <footer className="mt-8 text-center">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">
-          Caisse Pro © 2026 • Afrique de l'Ouest
+          {t('login.footer')}
         </p>
       </footer>
     </div>

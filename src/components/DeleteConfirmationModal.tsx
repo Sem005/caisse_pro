@@ -1,6 +1,7 @@
 import React from 'react';
-import { AlertCircle, X, Trash2, Loader2 } from 'lucide-react';
+import { AlertCircle, Trash2, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 
 interface DeleteConfirmationModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export default function DeleteConfirmationModal({
   message,
   loading
 }: DeleteConfirmationModalProps) {
+  const { t } = useTranslation();
   return (
     <AnimatePresence>
       {isOpen && (
@@ -34,7 +36,7 @@ export default function DeleteConfirmationModal({
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            className="relative bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl overflow-hidden"
+            className="relative bg-white w-full max-w-sm rounded-[2.5rem] p-6 sm:p-8 shadow-2xl overflow-hidden"
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-red-50 rounded-full -mr-16 -mt-16 blur-3xl opacity-50" />
             
@@ -53,7 +55,7 @@ export default function DeleteConfirmationModal({
                   onClick={onClose}
                   className="px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:bg-[#F5F5F0] transition-colors"
                 >
-                  Annuler
+                  {t('common.cancel')}
                 </button>
                 <button
                   onClick={onConfirm}
@@ -65,7 +67,7 @@ export default function DeleteConfirmationModal({
                   ) : (
                     <Trash2 className="w-3.5 h-3.5" />
                   )}
-                  Supprimer
+                  {t('common.delete')}
                 </button>
               </div>
             </div>

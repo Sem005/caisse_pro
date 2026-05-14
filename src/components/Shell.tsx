@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap, ArrowLeft, Wallet, Bell, Trash2, Check } from 'lucide-react';
+import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap, ArrowLeft, Wallet, Bell } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
 import { useNotifications } from '../hooks/useNotifications';
@@ -8,25 +8,28 @@ import ConnectivityStatus from './ConnectivityStatus';
 import { motion, AnimatePresence } from 'motion/react';
 import { Toaster } from 'sonner';
 import NotificationPanel from './NotificationPanel';
+import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from './LanguageSwitcher';
 
 import Logo from './Logo';
 
 export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
-  const { logout, user, isAdmin } = useAuth();
+  const { logout, isAdmin } = useAuth();
   const { currentOrg, userRole } = useOrganization();
   const { notifications, unreadCount, markAsRead, deleteNotification } = useNotifications();
+  const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
 
   const tabs = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: BarChart2, roles: ['owner', 'analyst'] },
-    { id: 'pos', label: 'Caisse', icon: ShoppingCart, roles: ['owner', 'cashier', 'inventory_manager'] },
-    { id: 'inventory', label: 'Stock', icon: Package, roles: ['owner', 'inventory_manager', 'cashier', 'analyst'] },
-    { id: 'expenses', label: 'Charges', icon: Wallet, roles: ['owner', 'inventory_manager', 'analyst'] },
-    { id: 'sales', label: 'Historique', icon: CreditCard, roles: ['owner', 'cashier', 'analyst'] },
-    { id: 'credits', label: 'Crédits', icon: User, roles: ['owner', 'cashier'] },
-    { id: 'subscription', label: 'Abonnement', icon: Zap, roles: ['owner'] },
-    { id: 'settings', label: 'Paramètres', icon: Settings, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
+    { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'analyst'] },
+    { id: 'pos', label: t('nav.pos'), icon: ShoppingCart, roles: ['owner', 'cashier', 'inventory_manager'] },
+    { id: 'inventory', label: t('nav.inventory'), icon: Package, roles: ['owner', 'inventory_manager', 'cashier', 'analyst'] },
+    { id: 'expenses', label: t('nav.expenses'), icon: Wallet, roles: ['owner', 'inventory_manager', 'analyst'] },
+    { id: 'sales', label: t('nav.sales'), icon: CreditCard, roles: ['owner', 'cashier', 'analyst'] },
+    { id: 'credits', label: t('nav.credits'), icon: User, roles: ['owner', 'cashier'] },
+    { id: 'subscription', label: t('nav.subscription'), icon: Zap, roles: ['owner'] },
+    { id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
   ].filter(tab => tab.roles.includes(userRole || 'owner'));
 
   return (
@@ -47,16 +50,16 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
             <Logo />
             {isAdmin && (
               <span className="bg-emerald-100 text-emerald-700 text-[8px] font-bold px-2 py-0.5 rounded-full uppercase tracking-widest ml-2">
-                Admin
+                {t('common.admin')}
               </span>
             )}
           </div>
           <div className="p-3 bg-[#F5F5F0] rounded-2xl border border-[#E6E6E6]">
             <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1">
-              Organisation
+              {t('common.organization')}
             </p>
             <p className="text-xs font-serif font-bold text-[#5A5A40] truncate">
-              {currentOrg?.name || 'Ma Boutique'}
+              {currentOrg?.name || t('common.my_shop')}
             </p>
           </div>
         </div>
@@ -89,7 +92,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           >
             <div className="flex items-center gap-3">
               <Bell className="w-5 h-5" />
-              <span>Notifications</span>
+              <span>{t('notifications.title')}</span>
             </div>
             {unreadCount > 0 && (
               <span className="w-5 h-5 bg-[#D14D45] text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
@@ -99,12 +102,13 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           </button>
           
           <ConnectivityStatus />
+          <LanguageSwitcher />
           <button
             onClick={() => logout()}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition-all"
           >
             <LogOut className="w-5 h-5" />
-            Déconnexion
+            {t('nav.logout')}
           </button>
         </div>
       </aside>
@@ -124,8 +128,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
             )}
             <Logo className="scale-75 origin-left" />
           </div>
-          <div className="flex items-center gap-2">
-            <button 
+          <div className="flex items-center gap-2">            <button 
               onClick={() => setNotifOpen(!notifOpen)}
               className="p-2 bg-[#F5F5F0] rounded-xl text-[#5A5A40] relative"
             >
@@ -137,9 +140,6 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
               )}
             </button>
             
-            <div className="scale-75 origin-right">
-              <ConnectivityStatus />
-            </div>
             <button 
               onClick={() => setMobileMenuOpen(true)}
               className="p-2 bg-[#F5F5F0] rounded-xl text-[#5A5A40]"
@@ -172,8 +172,8 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
               >
                 <div className="p-6 border-b border-[#E6E6E6] flex justify-between items-center bg-[#FDFDFB]">
                   <div>
-                    <h2 className="text-xl font-serif font-bold text-[#1A1A19]">Menu</h2>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Navigation rapide</p>
+                    <h2 className="text-xl font-serif font-bold text-[#1A1A19]">{t('common.menu')}</h2>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('common.quick_nav')}</p>
                   </div>
                   <button 
                     onClick={() => setMobileMenuOpen(false)}
@@ -184,13 +184,16 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                 </div>
 
                 <nav className="flex-1 overflow-y-auto p-4 space-y-2">
-                  <div className="px-4 py-6 mb-4 bg-[#F5F5F0] rounded-3xl border border-[#E6E6E6]">
+                  <div className="px-4 py-4 mb-4 bg-[#F5F5F0] rounded-3xl border border-[#E6E6E6]">
                     <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1">
-                      Organisation
+                      {t('common.organization')}
                     </p>
-                    <p className="text-base font-serif font-bold text-[#5A5A40]">
-                      {currentOrg?.name || 'Ma Boutique'}
+                    <p className="text-sm font-serif font-bold text-[#5A5A40]">
+                      {currentOrg?.name || t('common.my_shop')}
                     </p>
+                    <div className="mt-4">
+                      <ConnectivityStatus />
+                    </div>
                   </div>
 
                   {tabs.map((tab) => (
@@ -198,25 +201,29 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                       key={tab.id}
                       onClick={() => { setActiveTab(tab.id); setMobileMenuOpen(false); }}
                       className={cn(
-                        "w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-base font-bold transition-all active:scale-[0.98]",
+                        "w-full flex items-center gap-4 px-5 py-3 rounded-2xl text-sm font-bold transition-all active:scale-[0.98]",
                         activeTab === tab.id 
                           ? "bg-[#5A5A40] text-white shadow-lg shadow-[#5A5A40]/20" 
                           : "text-[#8E9299] hover:bg-[#F5F5F0]"
                       )}
                     >
-                      <tab.icon className={cn("w-6 h-6", activeTab === tab.id ? "text-white" : "text-[#5A5A40]")} />
+                      <tab.icon className={cn("w-5 h-5", activeTab === tab.id ? "text-white" : "text-[#5A5A40]")} />
                       {tab.label}
                     </button>
                   ))}
                 </nav>
 
                 <div className="p-6 bg-[#FDFDFB] border-t border-[#E6E6E6] space-y-4">
+                  <div className="flex items-center justify-between px-2">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[#8E9299]">{t('common.language')}</p>
+                    <LanguageSwitcher />
+                  </div>
                   <button
                     onClick={() => logout()}
-                    className="w-full flex items-center justify-center gap-3 px-6 py-4 rounded-2xl text-base font-bold text-red-500 bg-red-50 hover:bg-red-100 transition-all active:scale-[0.98]"
+                    className="w-full flex items-center justify-center gap-3 px-5 py-3 rounded-2xl text-sm font-bold text-red-500 bg-red-50 hover:bg-red-100 transition-all active:scale-[0.98]"
                   >
                     <LogOut className="w-5 h-5" />
-                    Déconnexion
+                    {t('nav.logout')}
                   </button>
                 </div>
               </motion.div>
@@ -225,7 +232,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         </AnimatePresence>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 lg:p-12 no-scrollbar">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 no-scrollbar pb-24 md:pb-6">
           {activeTab !== 'dashboard' && (
             <div className="hidden md:block mb-8">
               <button 
@@ -233,14 +240,53 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                 className="group flex items-center gap-2 text-[#8E9299] hover:text-[#5A5A40] transition-all"
               >
                 <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
-                <span className="text-[10px] font-bold uppercase tracking-widest">Retour au tableau de bord</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest">{t('common.back_to_dashboard')}</span>
               </button>
             </div>
           )}
-          <div className={cn(activeTab !== 'dashboard' && "mt-12 md:mt-0")}>
+          <div className={cn(activeTab !== 'dashboard' && "mt-4 md:mt-0")}>
             {children}
           </div>
         </main>
+
+        {/* Mobile Bottom Navigation */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-[#E6E6E6] px-6 py-3 flex items-center justify-between z-40">
+          {tabs.slice(0, 4).map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "flex flex-col items-center gap-1 transition-all duration-300",
+                activeTab === tab.id ? "text-[#5A5A40]" : "text-[#8E9299]"
+              )}
+            >
+              <div className={cn(
+                "p-2 rounded-xl transition-all",
+                activeTab === tab.id ? "bg-[#5A5A40]/10" : "bg-transparent"
+              )}>
+                <tab.icon className="w-5 h-5" />
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-widest leading-none">
+                {tab.id === 'dashboard' ? 'Home' : tab.label.split(' ')[0]}
+              </span>
+              {activeTab === tab.id && (
+                <motion.div 
+                  layoutId="activeTabIndicator"
+                  className="w-1 h-1 bg-[#5A5A40] rounded-full mt-1"
+                />
+              )}
+            </button>
+          ))}
+          <button
+            onClick={() => setMobileMenuOpen(true)}
+            className="flex flex-col items-center gap-1 text-[#8E9299]"
+          >
+            <div className="p-2 rounded-xl">
+              <Menu className="w-5 h-5" />
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-widest leading-none">Menu</span>
+          </button>
+        </nav>
       </div>
     </div>
   );
