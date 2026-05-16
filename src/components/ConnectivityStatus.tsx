@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Wifi, WifiOff, CloudUpload, CloudCheck, RefreshCw } from 'lucide-react';
+import { Wifi, WifiOff, CloudUpload, Cloud, RefreshCw } from 'lucide-react';
 import { db, auth } from '../lib/firebase';
 import { onSnapshot, doc } from 'firebase/firestore';
 import { cn } from '../lib/utils';
@@ -89,7 +89,7 @@ export default function ConnectivityStatus() {
           </div>
         ) : isOnline ? (
           <div className="flex items-center gap-1.5 text-emerald-600">
-            <CloudCheck className="w-3 h-3" />
+            <Cloud className="w-3 h-3" />
             <span className="text-[9px] font-bold uppercase tracking-[0.1em] whitespace-nowrap opacity-80">{t('common.connectivity.synced')}</span>
           </div>
         ) : (
