@@ -62,10 +62,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (docSnap.exists()) {
               setProfile(docSnap.data());
             } else {
+              // New user - check for pending invitations
+              const email = user.email?.toLowerCase();
+              let initialOrgId = '';
+              
+              if (email) {
+                try {
+                  const inviteRef = doc(db, 'invitations', email);
+                  const inviteSnap = await getDoc(inviteRef);
+                  
+                  if (inviteSnap.exists()) {
+                    const invite = inviteSnap.data();
+                    initialOrgId = invite.orgId;
+                    
+                    // Add to organization members
+                    await setDoc(doc(db, 'organizations', initialOrgId, 'members', user.uid), {
+                      userId: user.uid,
+                      email: user.email,
+                      name: invite.name || user.displayName || 'Utilisateur',
+                      role: invite.role,
+                      orgId: initialOrgId,
+                      createdAt: serverTimestamp()
+                    });
+                    
+                    // Clean up invitation
+                    const { deleteDoc } = await import('firebase/firestore');
+                    await deleteDoc(inviteRef);
+                  }
+                } catch (e) {
+                  console.error("Error processing invitation:", e);
+                }
+              }
+
               const newProfile = {
                 email: user.email,
                 name: user.displayName || 'Utilisateur',
-                currentOrgId: '',
+                currentOrgId: initialOrgId,
                 createdAt: serverTimestamp(),
               };
               setDoc(docRef, newProfile).catch(e => console.error(e));

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { collection, query, where, onSnapshot, doc, getDoc } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, getDoc, collectionGroup } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from './useAuth';
 
@@ -67,13 +67,36 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
     const unsubscribeOwned = onSnapshot(qOwned, (snapshot) => {
       const ownedOrgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), role: 'owner' }));
       setMemberships(prev => {
-        const others = prev.filter(p => p.role !== 'owner');
-        return [...ownedOrgs, ...others];
+        // Keep unique by ID, prioritize owned
+        const memberOrgs = prev.filter(p => !ownedOrgs.some(o => o.id === p.id));
+        return [...ownedOrgs, ...memberOrgs];
+      });
+    });
+
+    // Organizations where the user is a member (using collectionGroup)
+    const qMember = query(collectionGroup(db, 'members'), where('userId', '==', user.uid));
+    const unsubscribeMember = onSnapshot(qMember, async (snapshot) => {
+      const memberOrgsPromises = snapshot.docs.map(async (memberDoc) => {
+        const orgId = memberDoc.data().orgId || memberDoc.ref.parent.parent?.id;
+        if (!orgId) return null;
+        const orgSnap = await getDoc(doc(db, 'organizations', orgId));
+        return orgSnap.exists() ? { id: orgSnap.id, ...orgSnap.data(), role: memberDoc.data().role } : null;
+      });
+      
+      const results = await Promise.all(memberOrgsPromises);
+      const memberOrgs = results.filter((o): o is any => o !== null);
+
+      setMemberships(prev => {
+        const ownedOrgs = prev.filter(p => p.role === 'owner');
+        // Filter out any duplicates that might be in ownedOrgs already
+        const uniqueMemberOrgs = memberOrgs.filter(m => !ownedOrgs.some(o => o.id === m.id));
+        return [...ownedOrgs, ...uniqueMemberOrgs];
       });
     });
 
     return () => {
       unsubscribeOwned();
+      unsubscribeMember();
     };
   }, [user]);
 

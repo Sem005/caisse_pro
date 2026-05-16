@@ -362,7 +362,14 @@ const resources = {
         subtitle: 'Gérez vos collaborateurs et leurs accès',
         alert_restricted: '🔒 Accès Restreint : Seul le propriétaire peut gérer l\'équipe.',
         alert_not_verified: '🔒 Email non vérifié : Vérifiez votre compte pour inviter des membres.',
-        invite_btn: 'Inviter un membre',
+        invite_member: 'Inviter un membre',
+        loading: 'Chargement de l\'équipe...',
+        alerts: {
+          user_not_found: 'Utilisateur non trouvé. Vérifiez l\'adresse e-mail.',
+          already_member: 'Cet utilisateur est déjà membre de l\'équipe.'
+        },
+        delete_title: 'Retirer du membre',
+        delete_message: 'Voulez-vous vraiment retirer ce membre de l\'équipe ?',
         table: {
           member: 'Membre',
           role: 'Rôle',
@@ -373,6 +380,30 @@ const resources = {
         no_members: 'Aucun collaborateur',
         start_inviting: 'Commencez par inviter des membres à rejoindre votre boutique.',
         member_since: 'Membre depuis',
+        no_members_hint: 'INVITEZ VOTRE ÉQUIPE POUR COMMENCER',
+        permissions_title: 'Permissions & Accès',
+        permissions: {
+          edit_products: {
+            title: 'Modifier les produits',
+            desc: 'Peut créer et modifier des articles'
+          },
+          edit_prices: {
+            title: 'Gérer les prix',
+            desc: 'Autorisation de modifier les prix de vente'
+          },
+          delete_products: {
+            title: 'Suppression',
+            desc: 'Peut supprimer des articles du stock'
+          },
+          manage_categories: {
+            title: 'Catégories',
+            desc: 'Gérer l\'organisation des rayons'
+          },
+          view_reports: {
+            title: 'Rapports & Stats',
+            desc: 'Accès aux chiffres d\'affaires et performances'
+          }
+        },
         roles: {
           owner: {
             title: 'Propriétaire',
@@ -385,11 +416,46 @@ const resources = {
           cashier: {
             title: 'Caissier',
             desc: 'Encaissement uniquement'
+          },
+          inventory_manager: {
+            title: 'Gestionnaire de Stock',
+            desc: 'Focus sur l\'inventaire et les prix'
+          },
+          analyst: {
+            title: 'Analyste',
+            desc: 'Vision sur les rapports financiers'
           }
         },
         status: {
           active: 'Actif',
           pending: 'En attente'
+        },
+        matrix: {
+          title: 'Matrice des Permissions',
+          subtitle: 'CONTRÔLE DES ACCÈS PAR RÔLE',
+          limited_role: 'ACCÈS LIMITÉ'
+        },
+        owner_notice_start: 'Note : Le',
+        owner_notice_end: 'possède toujours tous les droits et ne peut pas être modifié.',
+        new_invite: 'Nouvelle Invitation',
+        invite_subtitle: 'AJOUTER UN MEMBRE À L\'ÉQUIPE',
+        form: {
+          email_label: 'ADRESSE E-MAIL',
+          name_label: 'NOM COMPLET',
+          role_assignment: 'ATTRIBUTION DU RÔLE',
+          default_member_name: 'Nouveau Membre'
+        },
+        share: {
+          title: 'Invitation créée !',
+          subtitle: 'Le membre a été ajouté à la base de données.',
+          explanation: 'L\'invitation n\'est pas envoyée automatiquement par e-mail. Veuillez envoyer manuellement le lien ci-dessous à votre collaborateur.',
+          subject: 'Invitation à rejoindre',
+          body_start: 'Bonjour, je vous invite à rejoindre mon commerce sur Caisse Pro :',
+          body_link: 'Accédez à l\'application ici',
+          body_end: 'Une fois connecté, vous aurez automatiquement accès à la boutique.',
+          button_email: 'Envoyer par E-mail',
+          button_whatsapp: 'Envoyer par WhatsApp',
+          button_copy: 'Copier le lien'
         }
       },
       login: {
@@ -482,6 +548,8 @@ const resources = {
         language: 'Langue',
         details: 'Détails',
         admin: 'Admin',
+        enabled: 'Activé',
+        disabled: 'Désactivé',
         connectivity: {
           online: 'En ligne',
           offline: 'Hors-ligne',
@@ -854,7 +922,14 @@ const resources = {
         subtitle: 'Manage your collaborators and their access',
         alert_restricted: '🔒 Restricted Access: Only the owner can manage the team.',
         alert_not_verified: '🔒 Email not verified: Verify your account to invite members.',
-        invite_btn: 'Invite member',
+        invite_member: 'Invite Member',
+        loading: 'Loading team...',
+        alerts: {
+          user_not_found: 'User not found. Check the email address.',
+          already_member: 'This user is already a team member.'
+        },
+        delete_title: 'Remove Member',
+        delete_message: 'Are you sure you want to remove this member from the team?',
         table: {
           member: 'Member',
           role: 'Role',
@@ -865,6 +940,30 @@ const resources = {
         no_members: 'No collaborators',
         start_inviting: 'Start by inviting members to join your shop.',
         member_since: 'Member since',
+        no_members_hint: 'INVITE YOUR TEAM TO GET STARTED',
+        permissions_title: 'Permissions & Access',
+        permissions: {
+          edit_products: {
+            title: 'Edit Products',
+            desc: 'Can create and modify items'
+          },
+          edit_prices: {
+            title: 'Manage Prices',
+            desc: 'Permission to change selling prices'
+          },
+          delete_products: {
+            title: 'Delete Products',
+            desc: 'Can remove items from stock'
+          },
+          manage_categories: {
+            title: 'Categories',
+            desc: 'Manage store categories'
+          },
+          view_reports: {
+            title: 'Reports & Stats',
+            desc: 'Access to revenue and performance'
+          }
+        },
         roles: {
           owner: {
             title: 'Owner',
@@ -877,11 +976,46 @@ const resources = {
           cashier: {
             title: 'Cashier',
             desc: 'Checkout only'
+          },
+          inventory_manager: {
+            title: 'Inventory Manager',
+            desc: 'Focus on inventory and pricing'
+          },
+          analyst: {
+            title: 'Analyst',
+            desc: 'Insights on financial reports'
           }
         },
         status: {
           active: 'Active',
           pending: 'Pending'
+        },
+        matrix: {
+          title: 'Permissions Matrix',
+          subtitle: 'ACCESS CONTROL BY ROLE',
+          limited_role: 'LIMITED ACCESS'
+        },
+        owner_notice_start: 'Note: The',
+        owner_notice_end: 'always has full rights and cannot be modified.',
+        new_invite: 'New Invitation',
+        invite_subtitle: 'ADD A TEAM MEMBER',
+        form: {
+          email_label: 'EMAIL ADDRESS',
+          name_label: 'FULL NAME',
+          role_assignment: 'ROLE ASSIGNMENT',
+          default_member_name: 'New Member'
+        },
+        share: {
+          title: 'Invitation created!',
+          subtitle: 'Member has been added to the database.',
+          explanation: 'The invitation is not sent automatically by email. Please manually send the link below to your collaborator.',
+          subject: 'Invitation to join',
+          body_start: 'Hello, I invite you to join my business on Caisse Pro:',
+          body_link: 'Access the app here',
+          body_end: 'Once connected, you will automatically have access to the shop.',
+          button_email: 'Send via Email',
+          button_whatsapp: 'Send via WhatsApp',
+          button_copy: 'Copy Link'
         }
       },
       login: {
@@ -974,6 +1108,8 @@ const resources = {
         language: 'Language',
         details: 'Details',
         admin: 'Admin',
+        enabled: 'Enabled',
+        disabled: 'Disabled',
         connectivity: {
           online: 'Online',
           offline: 'Offline',

@@ -51,7 +51,7 @@ service cloud.firestore {
     function isRole(orgId, role) {
       return isSignedIn() && (
         (role == 'owner' && get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid) ||
-        get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == role
+        (exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)) && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == role)
       );
     }
 
@@ -72,16 +72,12 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
     
     function isValidOrganization(data) {
-      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100
-          && data.ownerId == request.auth.uid
-          && data.currency is string
-          && data.plan in ['free', 'standard', 'premium']
-          && (data.email == null || (data.email is string && data.email.size() <= 200))
-          && (data.address == null || (data.address is string && data.address.size() <= 500))
-          && (data.phone == null || (data.phone is string && data.phone.size() <= 30))
-          && (data.createdAt is timestamp || !data.keys().hasAny(['createdAt']))
-          && (data.updatedAt is timestamp || !data.keys().hasAny(['updatedAt']))
-          && (data.subscriptionExpiresAt is timestamp || !data.keys().hasAny(['subscriptionExpiresAt']));
+      let d = data;
+      return d.get('name', '') is string && d.get('name', '').size() >= 1
+          && d.get('ownerId', '') == request.auth.uid
+          && d.get('currency', '') is string
+          && d.get('plan', 'free') in ['free', 'standard', 'premium']
+          && (d.get('createdAt', null) == null || d.get('createdAt', null) is timestamp);
     }
 
     function isValidProduct(data, orgId) {
@@ -148,8 +144,22 @@ service cloud.firestore {
     }
 
     function isNewUser(data) {
-      return data.email == request.auth.token.email
-          && data.name is string && data.name.size() >= 1;
+      return data.get('email', '') == request.auth.token.email
+          && data.get('name', '') is string && data.get('name', '').size() >= 1;
+    }
+
+    function isValidMember(data, orgId) {
+      let d = data;
+      return d.get('userId', '') is string 
+          && d.get('role', '') in ['owner', 'cashier', 'inventory_manager', 'analyst']
+          && d.get('orgId', '') == orgId;
+    }
+
+    function isValidInvitation(data, orgId) {
+      let d = data;
+      return d.get('email', '') is string 
+          && d.get('role', '') in ['owner', 'cashier', 'inventory_manager', 'analyst']
+          && d.get('orgId', '') == orgId;
     }
 
     // -------------------------------------------------------------------------
@@ -159,9 +169,16 @@ service cloud.firestore {
     // Global User Profiles
     match /users/{userId} {
       allow get: if isSignedIn() && (request.auth.uid == userId || isMember(existing().currentOrgId));
+      allow list: if isSignedIn(); // Needed for email lookup
       allow create: if isSignedIn() && request.auth.uid == userId && isNewUser(incoming());
       allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming())
                     && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'currentOrgId']);
+    }
+
+    // Support collectionGroup queries for memberships
+    match /{path=**}/members/{memberId} {
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isOwner(resource.data.orgId));
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isMember(resource.data.orgId));
     }
 
     match /admins/{adminId} {
@@ -177,20 +194,21 @@ service cloud.firestore {
         isAdmin()
       );
       allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && isValidId(orgId) && isValidOrganization(incoming());
-      allow update: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin()) && isValidOrganization(incoming())
+      allow create: if isSignedIn() && incoming().ownerId == request.auth.uid;
+      allow update: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin())
                     && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'whatsapp', 'currency', 'plan', 'subscriptionExpiresAt', 'updatedAt', 'email', 'address', 'phone']);
       
       // Members subcollection
       match /members/{memberId} {
         allow read: if isMember(orgId);
+        allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isOwner(orgId));
         allow create: if isSignedIn() && (
-          // Allow bootstrapping the first member (owner) if org is being created
-          (request.auth.uid == memberId && incoming().role == 'owner' && getAfter(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid)
-          || isOwner(orgId)
+          (request.auth.uid == memberId && incoming().role == 'owner')
+          || (isOwner(orgId) && isValidMember(incoming(), orgId))
+          || (request.auth.uid == memberId && exists(/databases/$(database)/documents/invitations/$(request.auth.token.email.lower())))
         );
         allow update: if isOwner(orgId) && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'name']);
-        allow delete: if isOwner(orgId) && memberId != request.auth.uid; // Cannot delete self if owner
+        allow delete: if isOwner(orgId) && memberId != request.auth.uid;
       }
 
       // Role Configs (Permissions)
@@ -277,6 +295,14 @@ service cloud.firestore {
         allow update: if isVerified() && isMember(orgId) && incoming().orgId == orgId
                       && incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'updatedAt']);
       }
+    }
+
+    // Invitations
+    match /invitations/{inviteEmail} {
+      allow get: if isSignedIn() && (request.auth.token.email.lower() == string(inviteEmail).lower());
+      allow list: if isSignedIn(); 
+      allow create: if isSignedIn() && isOwner(incoming().orgId) && isValidInvitation(incoming(), incoming().orgId) && string(inviteEmail).lower() == string(incoming().get('email', '')).lower();
+      allow delete: if isSignedIn() && (request.auth.token.email.lower() == string(inviteEmail).lower() || (resource != null && isOwner(resource.data.orgId)));
     }
   }
 }

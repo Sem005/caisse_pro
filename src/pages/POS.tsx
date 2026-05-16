@@ -810,27 +810,27 @@ export default function POS() {
               const cartElement = document.getElementById('mobile-cart');
               cartElement?.scrollIntoView({ behavior: 'smooth' });
             }}
-            className="fixed bottom-8 left-1/2 z-[60] flex items-center gap-4 bg-[#1A1A19] text-white px-8 py-5 rounded-[2rem] shadow-[0_20px_50px_rgba(0,0,0,0.4)] border border-white/10 hover:scale-105 active:scale-95 transition-transform backdrop-blur-md"
+            className="fixed bottom-16 left-1/2 z-[60] lg:hidden flex items-center gap-3 bg-[#1A1A19] text-white px-5 py-3 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.4)] border border-white/10 hover:scale-105 active:scale-95 transition-transform backdrop-blur-md"
           >
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               <div className="relative">
-                <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center border border-white/10">
-                  <ShoppingCart className="w-6 h-6 text-emerald-400" />
+                <div className="w-10 h-10 bg-white/5 rounded-xl flex items-center justify-center border border-white/10">
+                  <ShoppingCart className="w-5 h-5 text-emerald-400" />
                 </div>
-                <span className="absolute -top-2 -right-2 w-6 h-6 bg-emerald-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-[#1A1A19] shadow-lg">
+                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-emerald-500 text-white text-[9px] font-black rounded-full flex items-center justify-center border-2 border-[#1A1A19] shadow-lg">
                   {cart.reduce((s, i) => s + i.quantity, 0)}
                 </span>
               </div>
               <div className="flex flex-col items-start leading-tight">
-                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 truncate w-24">{t('pos.checkout')}</span>
-                <span className="text-lg font-mono font-bold tracking-tighter text-emerald-50">
+                <span className="text-[8px] font-black uppercase tracking-[0.2em] text-white/40 truncate w-20">{t('pos.checkout')}</span>
+                <span className="text-base font-mono font-bold tracking-tighter text-emerald-50">
                   {formatCurrency(total, currentOrg?.currency)}
                 </span>
               </div>
             </div>
-            <div className="h-8 w-px bg-white/10 mx-2" />
-            <div className="flex items-center gap-2 pr-2 font-black uppercase tracking-[0.2em] text-[10px]">
-              {t('common.confirm')} <ArrowUpRight className="w-4 h-4 text-emerald-400" />
+            <div className="h-6 w-px bg-white/10 mx-1" />
+            <div className="flex items-center gap-1.5 pr-1 font-black uppercase tracking-[0.2em] text-[10px]">
+              {t('common.confirm')} <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
             </div>
           </motion.button>
         )}

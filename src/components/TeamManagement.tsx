@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { collection, query, where, getDocs, doc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, auth } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { Users, UserPlus, Shield, Trash2, Loader2, Mail, X, ChevronRight } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -84,46 +84,92 @@ export default function TeamManagement() {
     }
   };
 
+  const [showInviteSuccess, setShowInviteSuccess] = useState(false);
+  const [lastInvitedEmail, setLastInvitedEmail] = useState('');
+
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentOrg || !inviteData.email) return;
 
     setSubmitting(true);
     try {
-      const usersQ = query(collection(db, 'users'), where('email', '==', inviteData.email));
+      const usersQ = query(collection(db, 'users'), where('email', '==', inviteData.email.toLowerCase()));
       const userSnap = await getDocs(usersQ);
       
+      const email = inviteData.email.toLowerCase();
+      const { serverTimestamp } = await import('firebase/firestore');
+
       if (userSnap.empty) {
-        alert(t('team.alerts.user_not_found'));
-        setSubmitting(false);
-        return;
+        // Create a pending invitation
+        try {
+          await setDoc(doc(db, 'invitations', email), {
+            email,
+            name: inviteData.name || t('team.form.default_member_name'),
+            role: inviteData.role,
+            orgId: currentOrg.id,
+            orgName: currentOrg.name,
+            invitedBy: auth.currentUser?.uid,
+            createdAt: serverTimestamp()
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, 'invitations');
+        }
+      } else {
+        const targetUser = userSnap.docs[0];
+        const targetUserId = targetUser.id;
+
+        if (members.some(m => m.id === targetUserId)) {
+          alert(t('team.alerts.already_member'));
+          setSubmitting(false);
+          return;
+        }
+
+        try {
+          await setDoc(doc(db, 'organizations', currentOrg.id, 'members', targetUserId), {
+            userId: targetUserId,
+            email,
+            name: inviteData.name || targetUser.data().name || t('team.form.default_member_name'),
+            role: inviteData.role,
+            orgId: currentOrg.id,
+            createdAt: serverTimestamp()
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.WRITE, 'members_direct');
+        }
       }
 
-      const targetUser = userSnap.docs[0];
-      const targetUserId = targetUser.id;
-
-      if (members.some(m => m.id === targetUserId)) {
-        alert(t('team.alerts.already_member'));
-        setSubmitting(false);
-        return;
-      }
-
-      await setDoc(doc(db, 'organizations', currentOrg.id, 'members', targetUserId), {
-        userId: targetUserId,
-        email: inviteData.email,
-        name: inviteData.name || targetUser.data().name || t('team.form.default_member_name'),
-        role: inviteData.role,
-        orgId: currentOrg.id,
-        createdAt: new Date().toISOString()
-      });
-
+      setLastInvitedEmail(email);
       setShowInvite(false);
+      setShowInviteSuccess(true);
       setInviteData({ email: '', role: 'cashier', name: '' });
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'members');
+      // General error (like query failing)
+      handleFirestoreError(error, OperationType.GET, 'users_lookup');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const getInviteLink = () => {
+    // Dynamically get current URL or use a fallback
+    const baseUrl = window.location.origin;
+    return `${baseUrl}`;
+  };
+
+  const shareByEmail = () => {
+    const subject = encodeURIComponent(`${t('team.share.subject')} ${currentOrg?.name}`);
+    const body = encodeURIComponent(`${t('team.share.body_start')} ${currentOrg?.name}.\n\n${t('team.share.body_link')}: ${getInviteLink()}\n\n${t('team.share.body_end')}`);
+    window.location.href = `mailto:${lastInvitedEmail}?subject=${subject}&body=${body}`;
+  };
+
+  const shareByWhatsApp = () => {
+    const text = encodeURIComponent(`${t('team.share.body_start')} ${currentOrg?.name}.\n\n${t('team.share.body_link')}: ${getInviteLink()}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank');
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(getInviteLink());
+    alert(t('common.copied'));
   };
 
   const updateRole = async (memberId: string, newRole: string) => {
@@ -158,129 +204,202 @@ export default function TeamManagement() {
   );
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-2 bg-[#F5F5F0] p-1.5 rounded-2xl border border-[#E6E6E6]">
+    <div className="space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4 sm:gap-6">
+        <div className="flex items-center gap-1 bg-[#F5F5F0] p-1 sm:p-1.5 rounded-2xl border border-[#E6E6E6] w-full lg:w-auto overflow-hidden">
           <button 
             onClick={() => setActiveView('members')}
             className={cn(
-              "px-6 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] transition-all",
+              "flex-1 lg:flex-none px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-[0.1em] sm:tracking-[0.2em] transition-all whitespace-nowrap",
               activeView === 'members' 
                 ? "bg-white text-[#1A1A19] shadow-md shadow-black/5" 
                 : "text-[#8E9299] hover:text-[#5A5A40]"
             )}
           >
-            {t('team.title')}
+            {activeView === 'members' ? t('team.table.member') : t('team.table.member')}
           </button>
           <button 
             onClick={() => setActiveView('permissions')}
             className={cn(
-              "px-6 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] transition-all",
+              "flex-1 lg:flex-none px-3 sm:px-6 py-2.5 sm:py-3 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-[0.1em] sm:tracking-[0.2em] transition-all whitespace-nowrap",
               activeView === 'permissions' 
                 ? "bg-white text-[#1A1A19] shadow-md shadow-black/5" 
                 : "text-[#8E9299] hover:text-[#5A5A40]"
             )}
           >
-            {t('team.permissions_title')}
+            {t('team.permissions_title').split(' ')[0]}
           </button>
         </div>
         
         {activeView === 'members' && (
           <button 
             onClick={() => setShowInvite(true)}
-            className="flex items-center gap-3 px-6 py-3 bg-[#1A1A19] text-white rounded-2xl text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-black transition-all shadow-xl shadow-black/10 active:scale-95 group"
+            className="flex items-center justify-center gap-2 sm:gap-3 px-6 sm:px-8 py-3.5 sm:py-4 bg-[#1A1A19] text-white rounded-2xl text-[9px] sm:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] hover:bg-black transition-all shadow-xl shadow-black/10 active:scale-95 group"
           >
-            <UserPlus className="w-4 h-4 transition-transform group-hover:scale-110" /> 
+            <UserPlus className="w-3.5 h-3.5 sm:w-4 h-4 transition-transform group-hover:scale-110" /> 
             {t('team.invite_member')}
           </button>
         )}
       </div>
 
-      <div className="bg-white rounded-[40px] border border-[#E6E6E6] overflow-hidden shadow-2xl shadow-black/5">
+      <div className="bg-white rounded-[32px] sm:rounded-[40px] border border-[#E6E6E6] overflow-hidden shadow-2xl shadow-black/5">
         {activeView === 'members' ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#F5F5F0] bg-[#FDFDFB]">
-                <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] w-16">#</th>
-                <th className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('team.table.member')}</th>
-                <th className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('team.table.role')}</th>
-                <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] text-right">{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F5F5F0]">
-              {members.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="py-24 text-center">
-                    <div className="w-20 h-20 bg-[#F5F5F0] rounded-[40px] flex items-center justify-center mx-auto mb-6">
-                      <Users className="w-10 h-10 text-[#5A5A40] opacity-20" />
-                    </div>
-                    <p className="text-base font-serif font-bold text-[#1A1A19]">{t('team.no_members')}</p>
-                    <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] mt-2">{t('team.no_members_hint')}</p>
-                  </td>
+        <div className="overflow-hidden">
+          {/* Desktop Table View */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#F5F5F0] bg-[#FDFDFB]">
+                  <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] w-16">#</th>
+                  <th className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('team.table.member')}</th>
+                  <th className="px-6 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('team.table.role')}</th>
+                  <th className="px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] text-right">{t('common.actions')}</th>
                 </tr>
-              ) : (
-                members.map((member, index) => (
-                  <tr key={member.id} className="group hover:bg-[#FDFDFB] transition-all">
-                    <td className="px-8 py-5">
-                      <span className="text-[10px] font-mono font-bold text-[#8E9299]">
-                        {index + 1}
-                      </span>
-                    </td>
-                    <td className="px-6 py-5">
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-xl bg-[#F5F5F0] flex items-center justify-center font-serif text-lg font-bold text-[#5A5A40] shadow-sm transform transition-transform group-hover:scale-105 border border-[#E6E6E6]/50">
-                          {member.name?.[0] || member.email?.[0]?.toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <p className="font-serif font-bold text-base text-[#1A1A19] truncate leading-none">{member.name}</p>
-                            <span className={cn(
-                              "px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-[0.15em]",
-                              member.role === 'owner' ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-white border border-[#E6E6E6] text-[#8E9299]"
-                            )}>
-                              {ROLES.find(r => r.id === member.role)?.label}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 text-[#8E9299]">
-                            <Mail className="w-3.5 h-3.5 opacity-50" />
-                            <span className="text-[10px] font-medium truncate">{member.email}</span>
-                          </div>
-                        </div>
+              </thead>
+              <tbody className="divide-y divide-[#F5F5F0]">
+                {members.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-24 text-center">
+                      <div className="w-20 h-20 bg-[#F5F5F0] rounded-[40px] flex items-center justify-center mx-auto mb-6">
+                        <Users className="w-10 h-10 text-[#5A5A40] opacity-20" />
                       </div>
-                    </td>
-                    <td className="px-6 py-5">
-                      <div className="flex flex-col gap-1">
-                        <select 
-                          value={member.role}
-                          onChange={(e) => updateRole(member.id, e.target.value)}
-                          disabled={member.role === 'owner'}
-                          className="text-[9px] font-black uppercase tracking-[0.15em] border border-[#E6E6E6] bg-white text-[#1A1A19] px-3 py-2 rounded-lg focus:ring-4 focus:ring-[#5A5A40]/5 focus:border-[#5A5A40] outline-none cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all w-fit"
-                        >
-                          {ROLES.map(r => (
-                            <option key={r.id} value={r.id}>{r.label}</option>
-                          ))}
-                        </select>
-                        <span className="text-[8px] text-[#8E9299] font-bold uppercase tracking-widest opacity-60">
-                          {ROLES.find(r => r.id === member.role)?.desc}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-8 py-5 text-right">
-                      {member.role !== 'owner' && (
-                        <button 
-                          onClick={() => setMemberToDelete(member.id)}
-                          className="p-2.5 text-[#E6E6E6] hover:text-red-500 hover:bg-red-50 rounded-xl transition-all active:scale-90"
-                        >
-                         <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+                      <p className="text-base font-serif font-bold text-[#1A1A19]">{t('team.no_members')}</p>
+                      <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] mt-2">{t('team.no_members_hint')}</p>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  members.map((member, index) => (
+                    <tr key={member.id} className="group hover:bg-[#FDFDFB] transition-all">
+                      <td className="px-8 py-5">
+                        <span className="text-[10px] font-mono font-bold text-[#8E9299]">
+                          {index + 1}
+                        </span>
+                      </td>
+                      <td className="px-6 py-5">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-xl bg-[#F5F5F0] flex items-center justify-center font-serif text-lg font-bold text-[#5A5A40] shadow-sm transform transition-transform group-hover:scale-105 border border-[#E6E6E6]/50">
+                            {member.name?.[0] || member.email?.[0]?.toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                              <p className="font-serif font-bold text-base text-[#1A1A19] truncate leading-none">{member.name}</p>
+                              <span className={cn(
+                                "px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-[0.15em]",
+                                member.role === 'owner' ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-white border border-[#E6E6E6] text-[#8E9299]"
+                              )}>
+                                {ROLES.find(r => r.id === member.role)?.label}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[#8E9299]">
+                              <Mail className="w-3.5 h-3.5 opacity-50" />
+                              <span className="text-[10px] font-medium truncate">{member.email}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-5">
+                        <div className="flex flex-col gap-1">
+                          <select 
+                            value={member.role}
+                            onChange={(e) => updateRole(member.id, e.target.value)}
+                            disabled={member.role === 'owner'}
+                            className="text-[9px] font-black uppercase tracking-[0.15em] border border-[#E6E6E6] bg-white text-[#1A1A19] px-3 py-2 rounded-lg focus:ring-4 focus:ring-[#5A5A40]/5 focus:border-[#5A5A40] outline-none cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all w-fit"
+                          >
+                            {ROLES.map(r => (
+                              <option key={r.id} value={r.id}>{r.label}</option>
+                            ))}
+                          </select>
+                          <span className="text-[8px] text-[#8E9299] font-bold uppercase tracking-widest opacity-60">
+                            {ROLES.find(r => r.id === member.role)?.desc}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-8 py-5 text-right">
+                        {member.role !== 'owner' && (
+                          <button 
+                            onClick={() => setMemberToDelete(member.id)}
+                            className="p-2.5 text-[#E6E6E6] hover:text-red-500 hover:bg-red-50 rounded-xl transition-all active:scale-90"
+                          >
+                           <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="lg:hidden divide-y divide-[#F5F5F0]">
+            {members.length === 0 ? (
+              <div className="py-20 text-center px-6">
+                <div className="w-16 h-16 bg-[#F5F5F0] rounded-[32px] flex items-center justify-center mx-auto mb-4">
+                  <Users className="w-8 h-8 text-[#5A5A40] opacity-20" />
+                </div>
+                <p className="text-sm font-serif font-bold text-[#1A1A19]">{t('team.no_members')}</p>
+                <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] mt-1">{t('team.no_members_hint')}</p>
+              </div>
+            ) : (
+              members.map((member) => (
+                <div key={member.id} className="p-5 sm:p-6 space-y-4 sm:space-y-5 bg-white active:bg-[#FDFDFB] transition-colors">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 sm:gap-4">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#F5F5F0] flex items-center justify-center font-serif text-base sm:text-lg font-bold text-[#5A5A40] border border-[#E6E6E6]/50 shadow-sm">
+                        {member.name?.[0] || member.email?.[0]?.toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-serif font-bold text-base sm:text-lg text-[#1A1A19] truncate leading-tight mb-0.5">{member.name}</p>
+                        <div className="flex items-center gap-1.5 text-[#8E9299]">
+                          <Mail className="w-2.5 h-2.5" />
+                          <span className="text-[9px] sm:text-[10px] font-medium truncate max-w-[140px] xs:max-w-none">{member.email}</span>
+                        </div>
+                      </div>
+                    </div>
+                    {member.role !== 'owner' && (
+                      <button 
+                        onClick={() => setMemberToDelete(member.id)}
+                        className="p-2 sm:p-3 text-red-500 bg-red-50 rounded-xl active:scale-95 transition-transform"
+                      >
+                       <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="p-3.5 sm:p-4 bg-[#FDFDFB] rounded-[24px] border border-[#F5F5F0]">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] ml-1">
+                        {t('team.table.role')}
+                      </span>
+                      <div className={cn(
+                        "px-2 py-0.5 rounded-md text-[7px] sm:text-[8px] font-black uppercase tracking-[0.1em] sm:tracking-[0.15em]",
+                        member.role === 'owner' ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-white border border-[#E6E6E6] text-[#8E9299]"
+                      )}>
+                        {ROLES.find(r => r.id === member.role)?.label}
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <select 
+                        value={member.role}
+                        onChange={(e) => updateRole(member.id, e.target.value)}
+                        disabled={member.role === 'owner'}
+                        className="w-full text-[10px] font-black uppercase tracking-[0.15em] border border-[#E6E6E6] bg-white text-[#1A1A19] px-4 py-3 rounded-xl focus:ring-4 focus:ring-[#5A5A40]/5 focus:border-[#5A5A40] outline-none cursor-pointer disabled:opacity-30 disabled:cursor-default transition-all shadow-sm"
+                      >
+                        {ROLES.map(r => (
+                          <option key={r.id} value={r.id}>{r.label}</option>
+                        ))}
+                      </select>
+                      <p className="text-[8px] sm:text-[9px] text-[#8E9299] font-medium italic opacity-70 px-1 leading-tight">
+                        {ROLES.find(r => r.id === member.role)?.desc}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
         ) : (
           <div className="flex flex-col">
@@ -342,12 +461,17 @@ export default function TeamManagement() {
                   </div>
 
                   {/* Tablet & Mobile Layout - Card based */}
-                  <div className="lg:hidden p-8 space-y-8 bg-white hover:bg-[#FDFDFB] transition-colors border-b border-[#F5F5F0] last:border-none">
+                  <div className="lg:hidden p-6 sm:p-8 space-y-6 sm:space-y-8 bg-white hover:bg-[#FDFDFB] transition-colors border-b border-[#F5F5F0] last:border-none">
                     <div className="max-w-xl">
-                      <h4 className="text-xl font-serif font-bold text-[#1A1A19]">{perm.label}</h4>
-                      <p className="text-[11px] text-[#8E9299] mt-2 font-medium leading-relaxed italic opacity-80">{perm.desc}</p>
+                      <div className="flex items-center gap-3 mb-2">
+                        <div className="w-8 h-8 rounded-lg bg-[#5A5A40]/5 flex items-center justify-center">
+                          <Shield className="w-4 h-4 text-[#5A5A40]" />
+                        </div>
+                        <h4 className="text-lg sm:text-xl font-serif font-bold text-[#1A1A19]">{perm.label}</h4>
+                      </div>
+                      <p className="text-[10px] sm:text-[11px] text-[#8E9299] font-medium leading-relaxed italic opacity-80 pl-11">{perm.desc}</p>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5">
                       {ROLES.filter(r => r.id !== 'owner').map(role => {
                         const isAllowed = roleConfigs[role.id]?.[perm.id] ?? (
                           role.id === 'inventory_manager' ? (perm.id !== 'canViewReports') :
@@ -356,24 +480,24 @@ export default function TeamManagement() {
                         );
                         return (
                           <div key={role.id} className={cn(
-                            "flex flex-col gap-5 p-6 rounded-[32px] border transition-all duration-500",
+                            "flex flex-col gap-4 p-5 rounded-[28px] border transition-all duration-500",
                             isAllowed 
-                              ? "bg-white border-[#5A5A40]/20 shadow-xl shadow-[#5A5A40]/5" 
-                              : "bg-[#F5F5F0]/30 border-transparent opacity-80"
+                              ? "bg-white border-[#5A5A40]/20 shadow-lg shadow-[#5A5A40]/5" 
+                              : "bg-[#F5F5F0]/20 border-transparent opacity-80"
                           )}>
                             <div className="flex items-center justify-between">
-                              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]">
+                              <span className="text-[8px] font-black uppercase tracking-[0.2em] text-[#8E9299]">
                                 {role.label}
                               </span>
                               <div className={cn(
-                                "w-2.5 h-2.5 rounded-full",
+                                "w-2 h-2 rounded-full",
                                 isAllowed ? "bg-emerald-500 shadow-lg shadow-emerald-500/40 animate-pulse" : "bg-[#E6E6E6]"
                               )} />
                             </div>
                             <button
                               onClick={() => togglePermission(role.id, perm.id)}
                               className={cn(
-                                "w-full py-4 rounded-2xl text-[9px] font-black uppercase tracking-[0.25em] transition-all flex items-center justify-center gap-2",
+                                "w-full py-3.5 rounded-xl text-[8px] font-black uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2",
                                 isAllowed 
                                   ? "bg-[#5A5A40] text-white shadow-xl shadow-[#5A5A40]/20 active:scale-95" 
                                   : "bg-white border border-[#E6E6E6] text-[#8E9299] hover:bg-[#F5F5F0]"
@@ -502,6 +626,65 @@ export default function TeamManagement() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {showInviteSuccess && createPortal(
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+          <div 
+            className="absolute inset-0 bg-[#5A5A40]/40 backdrop-blur-md animate-in fade-in duration-300"
+            onClick={() => setShowInviteSuccess(false)}
+          />
+          <div className="bg-white rounded-[40px] w-full max-w-md animate-in zoom-in-95 duration-200 shadow-2xl relative overflow-hidden">
+            <div className="p-8 md:p-10 text-center">
+              <div className="w-20 h-20 bg-emerald-500 rounded-[32px] flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald-500/30 scale-110">
+                <Shield className="w-10 h-10 text-white" />
+              </div>
+              
+              <h3 className="text-2xl font-serif font-bold text-[#1A1A19] mb-2">{t('team.share.title')}</h3>
+              <p className="text-[#8E9299] text-[10px] font-black uppercase tracking-[0.2em] mb-4">{t('team.share.subtitle')}</p>
+              
+              <div className="p-4 bg-[#F5F5F0] rounded-2xl mb-8">
+                <p className="text-[11px] text-[#5A5A40] font-medium leading-relaxed italic">
+                  {t('team.share.explanation')}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex gap-3">
+                  <button 
+                    onClick={shareByEmail}
+                    className="flex-1 py-4 bg-white border-2 border-[#E6E6E6] rounded-2xl text-[9px] font-black uppercase tracking-[0.1em] hover:border-[#5A5A40] hover:text-[#5A5A40] transition-all flex items-center justify-center gap-2"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    {t('team.share.button_email')}
+                  </button>
+                  <button 
+                    onClick={shareByWhatsApp}
+                    className="flex-1 py-4 bg-[#25D366] text-white rounded-2xl text-[9px] font-black uppercase tracking-[0.1em] hover:bg-[#128C7E] transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#25D366]/20"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    {t('team.share.button_whatsapp')}
+                  </button>
+                </div>
+                
+                <button 
+                  onClick={copyToClipboard}
+                  className="w-full py-4 bg-[#1A1A19] text-white rounded-2xl text-[9px] font-black uppercase tracking-[0.2em] hover:bg-black transition-all shadow-xl shadow-black/10"
+                >
+                  {t('team.share.button_copy')}
+                </button>
+                
+                <button 
+                  onClick={() => setShowInviteSuccess(false)}
+                  className="w-full py-3 text-[10px] font-bold text-[#8E9299] hover:text-[#1A1A19] transition-colors"
+                >
+                  {t('common.cancel')}
+                </button>
+              </div>
             </div>
           </div>
         </div>,
