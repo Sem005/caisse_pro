@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { collection, query, where, getDocs, doc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
-import { Users, UserPlus, Shield, Trash2, Loader2, Mail, X, ChevronRight } from 'lucide-react';
+import { Users, UserPlus, Shield, Trash2, Loader2, Mail, X, ChevronRight, Check } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { handleFirestoreError, OperationType } from '../lib/firebase';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
@@ -87,6 +87,7 @@ export default function TeamManagement() {
   const [showInviteSuccess, setShowInviteSuccess] = useState(false);
   const [lastInvitedEmail, setLastInvitedEmail] = useState('');
   const [lastInviteCode, setLastInviteCode] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const generateInviteCode = () => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Exclude ambiguous characters
@@ -182,7 +183,8 @@ export default function TeamManagement() {
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(getInviteLink());
-    alert(t('common.copied'));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const updateRole = async (memberId: string, newRole: string) => {
@@ -690,9 +692,21 @@ export default function TeamManagement() {
                 
                 <button 
                   onClick={copyToClipboard}
-                  className="w-full py-4 bg-[#1A1A19] text-white rounded-2xl text-[9px] font-black uppercase tracking-[0.2em] hover:bg-black transition-all shadow-xl shadow-black/10"
+                  className={cn(
+                    "w-full py-4 rounded-2xl text-[9px] font-black uppercase tracking-[0.2em] transition-all shadow-xl",
+                    copied 
+                      ? "bg-emerald-500 text-white shadow-emerald-500/20" 
+                      : "bg-[#1A1A19] text-white shadow-black/10 hover:bg-black"
+                  )}
                 >
-                  {t('team.share.button_copy')}
+                  {copied ? (
+                    <span className="flex items-center justify-center gap-2 animate-in zoom-in duration-300">
+                      <Check className="w-3.5 h-3.5" />
+                      {t('common.copied')}
+                    </span>
+                  ) : (
+                    t('team.share.button_copy')
+                  )}
                 </button>
                 
                 <button 

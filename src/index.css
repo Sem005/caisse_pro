@@ -29,3 +29,8 @@
 body {
   @apply bg-[#F5F5F0] text-[#141414] font-sans antialiased;
 }
+
+button, 
+[role="button"] {
+  @apply cursor-pointer disabled:cursor-not-allowed;
+}

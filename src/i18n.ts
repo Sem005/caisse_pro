@@ -524,6 +524,7 @@ const resources = {
         }
       },
       common: {
+        copied: 'Copié !',
         save: 'Sauvegarder',
         cancel: 'Annuler',
         delete: 'Supprimer',
@@ -1088,6 +1089,7 @@ const resources = {
         }
       },
       common: {
+        copied: 'Copied!',
         save: 'Save',
         cancel: 'Cancel',
         delete: 'Delete',
