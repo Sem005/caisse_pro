@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { LogIn, ShoppingCart, ShieldCheck, Globe } from 'lucide-react';
+import { LogIn, ShoppingCart, ShieldCheck, Globe, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'motion/react';
 
 import Logo from '../components/Logo';
@@ -11,6 +11,7 @@ export default function Login() {
   const { signIn, signInEmail, signUpEmail, sendVerification, resetPassword } = useAuth();
   const { t } = useTranslation();
   const [isRegister, setIsRegister] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -73,7 +74,7 @@ export default function Login() {
       console.error("Login form error:", err);
       if (err.code === 'auth/operation-not-allowed') {
         setError(t('login.alerts.email_not_enabled'));
-      } else if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+      } else if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
         setError(t('login.alerts.invalid_credentials'));
       } else if (err.code === 'auth/email-already-in-use') {
         setError(t('login.alerts.email_in_use'));
@@ -173,14 +174,23 @@ export default function Login() {
             <div className="flex items-center justify-between mb-1.5 ml-1">
               <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('login.form.password')}</label>
             </div>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 rounded-2xl bg-[#F5F5F0] border-none focus:ring-2 focus:ring-[#5A5A40]/20 outline-none"
-              placeholder="••••••••"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-4 py-3 rounded-2xl bg-[#F5F5F0] border-none focus:ring-2 focus:ring-[#5A5A40]/20 outline-none pr-12"
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8E9299] hover:text-[#5A5A40] transition-colors"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
             {!isRegister && (
               <div className="flex justify-end mt-2">
                 <button
