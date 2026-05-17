@@ -39,26 +39,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let unsubscribeProfile: (() => void) | null = null;
+    let isMounted = true;
     
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+      if (!isMounted) return;
+      
       console.log("Auth state changed:", user?.email);
       
+      // Cleanup previous profile listener
       if (unsubscribeProfile) {
         unsubscribeProfile();
         unsubscribeProfile = null;
       }
       
       try {
-        setLoading(true);
-        setUser(user);
-        
         if (user) {
+          setUser(user);
+          setLoading(true);
+          
           const adminRef = doc(db, 'admins', user.uid);
           const adminSnap = await getDoc(adminRef);
-          setIsAdmin(adminSnap.exists());
+          if (isMounted) setIsAdmin(adminSnap.exists());
           
           const docRef = doc(db, 'users', user.uid);
           unsubscribeProfile = onSnapshot(docRef, async (docSnap) => {
+            if (!isMounted) return;
+            
             if (docSnap.exists()) {
               setProfile(docSnap.data());
             } else {
@@ -100,22 +106,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 currentOrgId: initialOrgId,
                 createdAt: serverTimestamp(),
               };
-              setDoc(docRef, newProfile).catch(e => console.error(e));
+              await setDoc(docRef, newProfile);
+              if (isMounted) setProfile(newProfile);
             }
-            setLoading(false);
+            if (isMounted) setLoading(false);
+          }, (err) => {
+            console.error("Profile listener error:", err);
+            if (isMounted) setLoading(false);
           });
         } else {
+          setUser(null);
           setProfile(null);
           setIsAdmin(false);
           setLoading(false);
         }
       } catch (error) {
         console.error("Auth init error:", error);
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     });
 
     return () => {
+      isMounted = false;
       unsubscribeAuth();
       if (unsubscribeProfile) unsubscribeProfile();
     };

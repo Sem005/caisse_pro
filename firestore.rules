@@ -131,11 +131,10 @@ service cloud.firestore {
 
     function isValidSale(data, orgId) {
       let d = data;
-      return d.get('total', -1) is number && d.get('total', -1) >= 0
+      return d.get('total', -1) is number 
           && d.get('paymentMode', '') in ['cash', 'mobile_money', 'credit']
           && d.get('cashierId', '') == request.auth.uid
-          && d.get('orgId', '') == orgId
-          && (d.get('createdAt', null) == request.time || d.get('createdAt', null) is timestamp);
+          && d.get('orgId', '') == orgId;
     }
 
     function isValidUser(data) {

@@ -97,6 +97,8 @@ export default function Login() {
         setError(t('login.alerts.unauthorized_domain'));
       } else if (err.code === 'auth/popup-blocked') {
         setError(t('login.alerts.popup_blocked'));
+      } else if (err.code === 'auth/popup-closed-by-user') {
+        setError(t('login.alerts.popup_closed'));
       } else if (err.code === 'auth/cancelled-popup-request') {
         // Silently ignore or show a small message
       } else {
