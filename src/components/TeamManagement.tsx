@@ -86,6 +86,16 @@ export default function TeamManagement() {
 
   const [showInviteSuccess, setShowInviteSuccess] = useState(false);
   const [lastInvitedEmail, setLastInvitedEmail] = useState('');
+  const [lastInviteCode, setLastInviteCode] = useState('');
+
+  const generateInviteCode = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Exclude ambiguous characters
+    let code = '';
+    for (let i = 0; i < 6; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  };
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +107,7 @@ export default function TeamManagement() {
       const userSnap = await getDocs(usersQ);
       
       const email = inviteData.email.toLowerCase();
+      const code = generateInviteCode();
       const { serverTimestamp } = await import('firebase/firestore');
 
       if (userSnap.empty) {
@@ -104,6 +115,7 @@ export default function TeamManagement() {
         try {
           await setDoc(doc(db, 'invitations', email), {
             email,
+            code,
             name: inviteData.name || t('team.form.default_member_name'),
             role: inviteData.role,
             orgId: currentOrg.id,
@@ -139,6 +151,7 @@ export default function TeamManagement() {
       }
 
       setLastInvitedEmail(email);
+      setLastInviteCode(code);
       setShowInvite(false);
       setShowInviteSuccess(true);
       setInviteData({ email: '', role: 'cashier', name: '' });
@@ -647,10 +660,14 @@ export default function TeamManagement() {
               <h3 className="text-2xl font-serif font-bold text-[#1A1A19] mb-2">{t('team.share.title')}</h3>
               <p className="text-[#8E9299] text-[10px] font-black uppercase tracking-[0.2em] mb-4">{t('team.share.subtitle')}</p>
               
-              <div className="p-4 bg-[#F5F5F0] rounded-2xl mb-8">
-                <p className="text-[11px] text-[#5A5A40] font-medium leading-relaxed italic">
+              <div className="p-4 bg-[#F5F5F0] rounded-2xl mb-4">
+                <p className="text-[11px] text-[#5A5A40] font-medium leading-relaxed italic mb-4">
                   {t('team.share.explanation')}
                 </p>
+                <div className="bg-white p-4 rounded-xl border border-[#E6E6E6] flex flex-col items-center gap-2">
+                  <span className="text-[8px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('team.share.invite_code')}</span>
+                  <span className="text-2xl font-black tracking-[0.3em] text-[#1A1A19] font-mono">{lastInviteCode || '------'}</span>
+                </div>
               </div>
 
               <div className="space-y-3">

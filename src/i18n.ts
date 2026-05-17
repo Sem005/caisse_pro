@@ -453,6 +453,7 @@ const resources = {
           body_start: 'Bonjour, je vous invite à rejoindre mon commerce sur Caisse Pro :',
           body_link: 'Accédez à l\'application ici',
           body_end: 'Une fois connecté, vous aurez automatiquement accès à la boutique.',
+          invite_code: 'Code d\'invitation',
           button_email: 'Envoyer par E-mail',
           button_whatsapp: 'Envoyer par WhatsApp',
           button_copy: 'Copier le lien'
@@ -474,7 +475,8 @@ const resources = {
           full_name: 'Nom complet',
           full_name_placeholder: 'Votre nom',
           email: 'E-mail',
-          password: 'Mot de passe'
+          password: 'Mot de passe',
+          invite_code: 'Code d\'invitation (facultatif)'
         },
         alerts: {
           email_required_reset: 'Veuillez saisir votre e-mail pour réinitialiser le mot de passe.',
@@ -494,7 +496,8 @@ const resources = {
           generic_error: 'Une erreur est survenue lors de la connexion.',
           unauthorized_domain: 'Le domaine "localhost" n\'est pas autorisé dans votre console Firebase (Authentication > Settings > Authorized domains).',
           popup_blocked: 'Le popup de connexion a été bloqué par votre navigateur.',
-          google_error: 'Erreur lors de la connexion Google.'
+          google_error: 'Erreur lors de la connexion Google.',
+          invalid_invite_code: 'Code d\'invitation invalide ou expiré.'
         },
         verification: {
           title: 'Action Requise : Vérification d\'E-mail',
@@ -1014,6 +1017,7 @@ const resources = {
           body_start: 'Hello, I invite you to join my business on Caisse Pro:',
           body_link: 'Access the app here',
           body_end: 'Once connected, you will automatically have access to the shop.',
+          invite_code: 'Invitation Code',
           button_email: 'Send via Email',
           button_whatsapp: 'Send via WhatsApp',
           button_copy: 'Copy Link'
@@ -1035,7 +1039,8 @@ const resources = {
           full_name: 'Full Name',
           full_name_placeholder: 'Your name',
           email: 'Email',
-          password: 'Password'
+          password: 'Password',
+          invite_code: 'Invitation Code (optional)'
         },
         alerts: {
           email_required_reset: 'Please enter your email to reset the password.',
@@ -1055,7 +1060,8 @@ const resources = {
           generic_error: 'An error occurred during login.',
           unauthorized_domain: 'The "localhost" domain is not allowed in your Firebase console (Authentication > Settings > Authorized domains).',
           popup_blocked: 'The login popup was blocked by your browser.',
-          google_error: 'Error during Google login.'
+          google_error: 'Error during Google login.',
+          invalid_invite_code: 'Invalid or expired invitation code.'
         },
         verification: {
           title: 'Action Required: Email Verification',

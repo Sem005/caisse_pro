@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOrganization } from '../hooks/useOrganization';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -14,13 +14,27 @@ export default function OrganizationSettings() {
   const isOwner = userRole === 'owner';
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
+    name: currentOrg?.name || '',
     email: currentOrg?.email || '',
     address: currentOrg?.address || '',
     phone: currentOrg?.phone || '',
     whatsapp: currentOrg?.whatsapp || ''
   });
 
+  useEffect(() => {
+    if (currentOrg) {
+      setForm({
+        name: currentOrg.name || '',
+        email: currentOrg.email || '',
+        address: currentOrg.address || '',
+        phone: currentOrg.phone || '',
+        whatsapp: currentOrg.whatsapp || ''
+      });
+    }
+  }, [currentOrg?.id, currentOrg?.updatedAt]);
+
   const hasChanges = 
+    form.name !== (currentOrg?.name || '') ||
     form.email !== (currentOrg?.email || '') ||
     form.address !== (currentOrg?.address || '') ||
     form.phone !== (currentOrg?.phone || '') ||
@@ -61,25 +75,28 @@ export default function OrganizationSettings() {
             <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('settings.public_profile')}</p>
           </div>
         </div>
-        {hasChanges && (
-          <button
-            onClick={handleSave}
-            disabled={loading}
-            className="flex items-center gap-2 bg-[#5A5A40] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#5A5A40]/20 disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
-            {t('common.save')}
-          </button>
-        )}
+        <button
+          onClick={handleSave}
+          disabled={loading || !hasChanges || !isOwner}
+          className="flex items-center gap-2 bg-[#5A5A40] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#5A5A40]/20 disabled:opacity-30 disabled:hover:scale-100"
+        >
+          {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+          {t('common.save')}
+        </button>
       </div>
 
       <div className="space-y-6 relative z-10">
         <div className="space-y-2">
           <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299]">{t('settings.form.business_id')}</label>
           <div className="flex items-center gap-3">
-            <div className="flex-1 px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent text-[#1A1A19] font-bold text-sm">
-              {currentOrg.name}
-            </div>
+            <input
+              type="text"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              readOnly={!isOwner}
+              className="flex-1 px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40]/10 focus:bg-white text-[#1A1A19] font-bold text-sm transition-all outline-none"
+              placeholder={t('settings.org_name')}
+            />
             {isOwner && (
               <button 
                 onClick={() => setOrgId('')}
@@ -159,6 +176,17 @@ export default function OrganizationSettings() {
               className="w-full pl-12 pr-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40]/10 focus:bg-white text-[#1A1A19] font-bold text-sm transition-all outline-none"
             />
           </div>
+        </div>
+
+        <div className="pt-8 flex justify-end">
+          <button
+            onClick={handleSave}
+            disabled={loading || !hasChanges || !isOwner}
+            className="flex items-center gap-3 bg-[#5A5A40] text-white px-8 py-4 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:translate-y-[-2px] active:translate-y-[0px] transition-all shadow-xl shadow-[#5A5A40]/30 disabled:opacity-30 disabled:hover:translate-y-0"
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {t('common.save')}
+          </button>
         </div>
 
         <div className="pt-6 border-t border-[#F5F5F0]">

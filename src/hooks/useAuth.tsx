@@ -11,8 +11,10 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, onSnapshot, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
+
+let pendingInviteCode: string | null = null;
 
 interface AuthContextType {
   user: User | null;
@@ -21,7 +23,7 @@ interface AuthContextType {
   loading: boolean;
   signIn: () => Promise<void>;
   signInEmail: (email: string, pass: string) => Promise<void>;
-  signUpEmail: (email: string, pass: string, name: string) => Promise<void>;
+  signUpEmail: (email: string, pass: string, name: string, inviteCode?: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: any) => Promise<void>;
   sendVerification: () => Promise<void>;
@@ -71,33 +73,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               // New user - check for pending invitations
               const email = user.email?.toLowerCase();
               let initialOrgId = '';
+              let invitationFound = false;
               
-              if (email) {
-                try {
-                  const inviteRef = doc(db, 'invitations', email);
-                  const inviteSnap = await getDoc(inviteRef);
-                  
-                  if (inviteSnap.exists()) {
-                    const invite = inviteSnap.data();
-                    initialOrgId = invite.orgId;
-                    
-                    // Add to organization members
-                    await setDoc(doc(db, 'organizations', initialOrgId, 'members', user.uid), {
-                      userId: user.uid,
-                      email: user.email,
-                      name: invite.name || user.displayName || 'Utilisateur',
-                      role: invite.role,
-                      orgId: initialOrgId,
-                      createdAt: serverTimestamp()
-                    });
-                    
-                    // Clean up invitation
-                    const { deleteDoc } = await import('firebase/firestore');
-                    await deleteDoc(inviteRef);
-                  }
-                } catch (e) {
-                  console.error("Error processing invitation:", e);
+              const checkInviteByCode = async (code: string) => {
+                const q = query(collection(db, 'invitations'), where('code', '==', code.toUpperCase()));
+                const snap = await getDocs(q);
+                if (!snap.empty) {
+                  return { id: snap.docs[0].id, ...snap.docs[0].data() };
                 }
+                return null;
+              };
+
+              try {
+                let invite: any = null;
+                let inviteRef = null;
+
+                // Priority 1: Invite Code (explicit)
+                if (pendingInviteCode) {
+                  invite = await checkInviteByCode(pendingInviteCode);
+                  if (invite) {
+                    inviteRef = doc(db, 'invitations', invite.id);
+                  }
+                  pendingInviteCode = null; // Clear it
+                }
+
+                // Priority 2: Email (implicit)
+                if (!invite && email) {
+                  inviteRef = doc(db, 'invitations', email);
+                  const inviteSnap = await getDoc(inviteRef);
+                  if (inviteSnap.exists()) {
+                    invite = inviteSnap.data();
+                  }
+                }
+
+                if (invite && inviteRef) {
+                  initialOrgId = invite.orgId;
+                  
+                  // Add to organization members
+                  await setDoc(doc(db, 'organizations', initialOrgId, 'members', user.uid), {
+                    userId: user.uid,
+                    email: user.email,
+                    name: user.displayName || invite.name || 'Utilisateur',
+                    role: invite.role,
+                    orgId: initialOrgId,
+                    createdAt: serverTimestamp()
+                  });
+                  
+                  // Clean up invitation
+                  await deleteDoc(inviteRef);
+                  invitationFound = true;
+                }
+              } catch (e) {
+                console.error("Error processing invitation:", e);
               }
 
               const newProfile = {
@@ -142,7 +169,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithEmailAndPassword(auth, email, pass);
   };
 
-  const signUpEmail = async (email: string, pass: string, name: string) => {
+  const signUpEmail = async (email: string, pass: string, name: string, inviteCode?: string) => {
+    pendingInviteCode = inviteCode || null;
     const res = await createUserWithEmailAndPassword(auth, email, pass);
     await firebaseUpdateProfile(res.user, { displayName: name });
     // Profile will be created by the useEffect hook

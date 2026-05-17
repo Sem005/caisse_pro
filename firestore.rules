@@ -4,13 +4,6 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // -------------------------------------------------------------------------
-    // 0. Global Safety Net
-    // -------------------------------------------------------------------------
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // -------------------------------------------------------------------------
     // 1. Primitive Helpers
     // -------------------------------------------------------------------------
     function isSignedIn() {
@@ -41,17 +34,20 @@ service cloud.firestore {
     }
 
     function isMember(orgId) {
+      let orgPath = /databases/$(database)/documents/organizations/$(orgId);
       return isSignedIn() && (
         exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)) ||
-        get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid ||
+        (exists(orgPath) && get(orgPath).data.get('ownerId', '') == request.auth.uid) ||
         isAdmin()
       );
     }
 
     function isRole(orgId, role) {
+      let orgPath = /databases/$(database)/documents/organizations/$(orgId);
+      let memberPath = /databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid);
       return isSignedIn() && (
-        (role == 'owner' && get(/databases/$(database)/documents/organizations/$(orgId)).data.ownerId == request.auth.uid) ||
-        (exists(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)) && get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.role == role)
+        (role == 'owner' && exists(orgPath) && get(orgPath).data.get('ownerId', '') == request.auth.uid) ||
+        (exists(memberPath) && get(memberPath).data.get('role', '') == role)
       );
     }
 
@@ -138,13 +134,15 @@ service cloud.firestore {
     }
 
     function isValidUser(data) {
-      return (data.get('email', '') == request.auth.token.email || !data.diff(existing()).affectedKeys().hasAny(['email']))
-          && (data.get('name', '') is string && data.get('name', '').size() >= 1 || !data.diff(existing()).affectedKeys().hasAny(['name']));
+      let d = data;
+      return (d.get('email', '') == request.auth.token.email || !d.diff(existing()).affectedKeys().hasAny(['email']))
+          && (d.get('name', '') is string && d.get('name', '').size() >= 1 || !d.diff(existing()).affectedKeys().hasAny(['name']));
     }
 
     function isNewUser(data) {
-      return data.get('email', '') == request.auth.token.email
-          && data.get('name', '') is string && data.get('name', '').size() >= 1;
+      let d = data;
+      return d.get('email', '') == request.auth.token.email
+          && d.get('name', '') is string && d.get('name', '').size() >= 1;
     }
 
     function isValidMember(data, orgId) {
@@ -158,7 +156,7 @@ service cloud.firestore {
       let d = data;
       return d.get('email', '') is string 
           && d.get('role', '') in ['owner', 'cashier', 'inventory_manager', 'analyst']
-          && d.get('orgId', '') == orgId;
+          && (d.get('orgId', '') == orgId || orgId == null);
     }
 
     // -------------------------------------------------------------------------
@@ -168,7 +166,7 @@ service cloud.firestore {
     // Global User Profiles
     match /users/{userId} {
       allow get: if isSignedIn() && (request.auth.uid == userId || isMember(existing().get('currentOrgId', '')));
-      allow list: if isSignedIn(); // Needed for email lookup
+      allow list: if isSignedIn();
       allow create: if isSignedIn() && request.auth.uid == userId && isNewUser(incoming());
       allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming())
                     && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'currentOrgId']);
@@ -295,10 +293,9 @@ service cloud.firestore {
 
     // Invitations
     match /invitations/{inviteEmail} {
-      allow get: if isSignedIn() && (request.auth.token.email.lower() == string(inviteEmail).lower());
-      allow list: if isSignedIn(); 
-      allow create: if isSignedIn() && isOwner(incoming().orgId) && isValidInvitation(incoming(), incoming().orgId) && string(inviteEmail).lower() == string(incoming().get('email', '')).lower();
-      allow delete: if isSignedIn() && (request.auth.token.email.lower() == string(inviteEmail).lower() || (resource != null && isOwner(resource.data.orgId)));
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isOwner(incoming().get('orgId', '')) && isValidInvitation(incoming(), incoming().get('orgId', ''));
+      allow delete: if isSignedIn() && (request.auth.token.email.lower() == string(inviteEmail).lower() || (resource != null && isOwner(resource.data.get('orgId', ''))));
     }
   }
 }
