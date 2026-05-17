@@ -105,6 +105,8 @@ const resources = {
         title: 'Inventaire',
         add_product: 'Ajouter un produit',
         manage_categories: 'Gérer les catégories',
+        subtitle: 'Gérez vos produits, stocks et catégories',
+        categories: 'Catégories',
         stats: {
           total_products: 'Total Produits',
           items: 'articles',
@@ -331,6 +333,7 @@ const resources = {
       },
       settings: {
         title: 'Paramètres',
+        subtitle: 'Gérez les informations et configurations de votre boutique',
         organization: 'Organisation',
         org_name: 'Nom de la boutique',
         currency: 'Devise (CFA, $, €...)',
@@ -670,6 +673,8 @@ const resources = {
         title: 'Inventory',
         add_product: 'Add product',
         manage_categories: 'Manage categories',
+        subtitle: 'Manage your products, stocks, and categories',
+        categories: 'Categories',
         stats: {
           total_products: 'Total Products',
           items: 'items',
@@ -896,6 +901,7 @@ const resources = {
       },
       settings: {
         title: 'Settings',
+        subtitle: 'Manage your shop information and configurations',
         organization: 'Organization',
         org_name: 'Shop name',
         currency: 'Currency (CFA, $, €...)',
