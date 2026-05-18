@@ -3,7 +3,7 @@ import { collection, query, where, onSnapshot, orderBy, limit, getDocs } from 'f
 import { db } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
-import { Search, CreditCard, ChevronDown, ListFilter, Download, ShoppingBag, User, AlertCircle } from 'lucide-react';
+import { Search, CreditCard, ChevronDown, ListFilter, Download, ShoppingBag, User, AlertCircle, TrendingUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { useTranslation } from 'react-i18next';
@@ -359,7 +359,7 @@ export default function SalesHistory() {
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#5A5A40] px-4 py-2.5 sm:py-3 rounded-xl text-[9px] sm:text-xs font-bold uppercase tracking-widest text-white hover:bg-[#4A4A30] transition-all shadow-sm"
             >
               <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> 
-              <span className="truncate">{selectedIds.size > 0 ? `${t('common.export')} (${selectedIds.size})` : t('common.export_csv')}</span>
+              <span className="truncate">{selectedIds.size > 0 ? `${t('sales.export')} (${selectedIds.size})` : t('sales.export_csv')}</span>
             </button>
           </div>
         </div>
@@ -538,31 +538,46 @@ export default function SalesHistory() {
         </div>
 
         {filteredSales.length > 0 && (
-          <div className="bg-[#1A1A19] text-white p-6 sm:p-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-10 relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none">
-              <div className="absolute top-[-10%] right-[-5%] w-64 h-64 rounded-full bg-white blur-3xl opacity-50" />
-              <div className="absolute bottom-[-10%] left-[-5%] w-48 h-48 rounded-full bg-white blur-3xl opacity-30" />
-            </div>
-
-            <div className="relative z-10 space-y-1 text-center sm:text-left">
-              <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.25em] text-[#8E9299]">{t('sales.total_sales')}</p>
-              <p className="text-xl sm:text-3xl font-mono font-bold text-white tracking-tighter">
-                {formatCurrency(totalSales, currentOrg?.currency)}
-              </p>
-            </div>
+          <div className="bg-[#1A1A19] text-white p-5 sm:p-12 relative overflow-hidden rounded-[24px] sm:rounded-none mx-4 mb-4 sm:mx-0 sm:mb-0">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-[#5A5A40] rounded-full blur-[100px] opacity-20 -mr-32 -mt-32" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#5A5A40] rounded-full blur-[80px] opacity-10 -ml-24 -mb-24" />
             
-            <div className="relative z-10 space-y-1 text-center sm:text-left sm:border-l sm:border-white/10 sm:pl-6 md:pl-10">
-              <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.25em] text-[#8E9299]">{t('dashboard.stats.sales_count')}</p>
-              <p className="text-xl sm:text-3xl font-mono font-bold text-white tracking-tighter">
-                {transactionCount}
-              </p>
-            </div>
+            <div className="grid grid-cols-3 gap-3 sm:gap-12 relative z-10 items-start">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                    <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400" />
+                  </div>
+                  <p className="text-[6px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-[0.2em] text-[#8E9299] truncate">{t('sales.total_sales')}</p>
+                </div>
+                <p className="text-sm sm:text-4xl font-mono font-bold text-white tracking-tighter leading-none truncate">
+                  {formatCurrency(totalSales, currentOrg?.currency)}
+                </p>
+              </div>
+              
+              <div className="space-y-1 border-l border-white/5 pl-3 sm:pl-12 min-w-0">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                    <ShoppingBag className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-400" />
+                  </div>
+                  <p className="text-[6px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-[0.2em] text-[#8E9299] truncate">{t('dashboard.stats.sales_count')}</p>
+                </div>
+                <p className="text-sm sm:text-4xl font-mono font-bold text-white tracking-tighter leading-none">
+                  {transactionCount}
+                </p>
+              </div>
 
-            <div className="relative z-10 space-y-1 text-center sm:text-left sm:col-span-2 md:col-span-1 md:border-l md:border-white/10 sm:border-t sm:border-white/10 sm:pt-6 md:border-t-0 md:pt-0 md:pl-10">
-              <p className="text-[8px] sm:text-[9px] font-bold uppercase tracking-[0.25em] text-[#8E9299]">{t('sales.average_sale')}</p>
-              <p className="text-xl sm:text-3xl font-mono font-bold text-white tracking-tighter">
-                {formatCurrency(averageSale, currentOrg?.currency)}
-              </p>
+              <div className="space-y-1 border-l border-white/5 pl-3 sm:pl-12 min-w-0">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                    <CreditCard className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-purple-400" />
+                  </div>
+                  <p className="text-[6px] sm:text-[10px] font-black uppercase tracking-tight sm:tracking-[0.2em] text-[#8E9299] truncate">{t('sales.average_sale')}</p>
+                </div>
+                <p className="text-sm sm:text-4xl font-mono font-bold text-white tracking-tighter leading-none truncate">
+                  {formatCurrency(averageSale, currentOrg?.currency)}
+                </p>
+              </div>
             </div>
           </div>
         )}

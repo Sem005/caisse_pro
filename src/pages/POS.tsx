@@ -31,7 +31,24 @@ export default function POS() {
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
+  const [showFab, setShowFab] = useState(true);
+  const checkoutRef = React.useRef<HTMLDivElement>(null);
   const itemsPerPage = 20;
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setShowFab(!entry.isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+
+    if (checkoutRef.current) {
+      observer.observe(checkoutRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [cart.length]);
 
   useEffect(() => {
     if (!currentOrg) return;
@@ -757,7 +774,7 @@ export default function POS() {
                 />
               </div>
 
-              <div className="space-y-2 sm:space-y-3 pt-4 sm:pt-6 border-t border-[#F5F5F0]">
+              <div className="space-y-2 sm:space-y-3 pt-4 sm:pt-6 border-t border-[#F5F5F0]" ref={checkoutRef}>
                 <div className="flex justify-between items-center text-[9px] sm:text-[11px] text-[#8E9299] font-bold uppercase tracking-[0.2em]">
                   <span>{t('pos.total_sum')}</span>
                   <span className="font-mono text-xs sm:text-sm">{formatCurrency(total, currentOrg?.currency)}</span>
@@ -803,7 +820,7 @@ export default function POS() {
 
       {/* Persistent View Cart FAB (Mobile/Tablet) */}
       <AnimatePresence>
-        {cart.length > 0 && (
+        {cart.length > 0 && showFab && (
           <motion.button
             initial={{ y: 100, opacity: 0, x: '-50%' }}
             animate={{ y: 0, opacity: 1, x: '-50%' }}
@@ -812,7 +829,7 @@ export default function POS() {
               const cartElement = document.getElementById('mobile-cart');
               cartElement?.scrollIntoView({ behavior: 'smooth' });
             }}
-            className="fixed bottom-16 left-1/2 z-[60] lg:hidden flex items-center gap-3 bg-[#1A1A19] text-white px-5 py-3 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.4)] border border-white/10 hover:scale-105 active:scale-95 transition-transform backdrop-blur-md"
+            className="fixed bottom-20 left-1/2 z-[60] lg:hidden flex items-center gap-3 bg-[#1A1A19] text-white px-5 py-3 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.4)] border border-white/10 hover:scale-105 active:scale-95 transition-transform backdrop-blur-md"
           >
             <div className="flex items-center gap-3">
               <div className="relative">

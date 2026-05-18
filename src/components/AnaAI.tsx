@@ -61,7 +61,7 @@ export default function AnaAI() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-[60]">
+    <div className="fixed bottom-24 sm:bottom-6 right-6 z-[60]">
       <AnimatePresence>
         {isOpen && (
           <motion.div
