@@ -3,7 +3,7 @@ import { useOrganization } from '../hooks/useOrganization';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatCurrency, cn } from '../lib/utils';
-import { Check, Zap, Crown, Loader2, CreditCard } from 'lucide-react';
+import { Check, Zap, Crown, Loader2, CreditCard, Mail, BadgeCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
@@ -55,6 +55,21 @@ export default function Subscription() {
       bg: 'bg-[#F5F5F0]'
     }
   ];
+
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  const handleContactSupport = () => {
+    const email = 'sem.globalorderpoint@gmail.com';
+    const subject = 'Demande de déploiement personnalisé - Caisse Pro';
+    
+    // Try to open mailto
+    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+    
+    // Also copy to clipboard as fallback
+    navigator.clipboard.writeText(email);
+    setEmailCopied(true);
+    setTimeout(() => setEmailCopied(false), 3000);
+  };
 
   useEffect(() => {
     const handleSuccess = async (response: any) => {
@@ -240,12 +255,24 @@ export default function Subscription() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 pt-2">
             <button 
-              onClick={() => window.open('mailto:sem.globalorderpoint@gmail.com?subject=Demande de déploiement personnalisé - Caisse Pro')}
-              className="w-full sm:w-auto bg-white text-[#1A1A19] px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.2em] text-[9px] sm:text-[10px] hover:bg-emerald-50 hover:scale-105 transition-all shadow-xl shadow-black/20 cursor-pointer"
+              onClick={handleContactSupport}
+              className="w-full sm:w-auto bg-white text-[#1A1A19] px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] sm:text-[11px] hover:bg-emerald-50 hover:scale-105 transition-all shadow-xl shadow-black/20 flex items-center justify-center gap-3"
             >
-              {t('subscription.custom_deployment.button')}
+              {emailCopied ? (
+                <span className="flex items-center gap-2 text-emerald-600 animate-in zoom-in duration-300">
+                  <BadgeCheck className="w-4 h-4" />
+                  Email copié !
+                </span>
+              ) : (
+                <>
+                  <Mail className="w-4 h-4 opacity-40" />
+                  {t('subscription.custom_deployment.button')}
+                </>
+              )}
             </button>
-            <p className="text-[9px] sm:text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-60">{t('subscription.custom_deployment.hint')}</p>
+            <p className="text-[9px] sm:text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-60">
+              {emailCopied ? "Collez-le dans votre mail" : t('subscription.custom_deployment.hint')}
+            </p>
           </div>
         </div>
         

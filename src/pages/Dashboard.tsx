@@ -7,6 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, ShoppingBag, Users, Package, ArrowUpRight, ArrowDownRight, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '../components/LanguageSwitcher';
 
 interface DashboardProps {
   onViewHistory?: () => void;
@@ -194,7 +195,10 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
     <div className="space-y-6 sm:space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 border-b border-[#E6E6E6] pb-6 sm:pb-10">
         <div className="space-y-1">
-          <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#1A1A19] tracking-tight">{t('dashboard.title')}</h2>
+          <div className="hidden md:block mb-4">
+            <LanguageSwitcher align="left" />
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-sans font-bold text-[#1A1A19] tracking-tight">{t('dashboard.title')}</h2>
           <p className="text-[#8E9299] text-xs sm:text-base font-medium leading-relaxed">
             {t('dashboard.welcome')}, <span className="text-[#5A5A40] font-bold">{currentOrg?.name}</span>. {t('dashboard.estate')}.
           </p>
@@ -244,7 +248,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
           
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-10 relative z-10">
             <div>
-              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#1A1A19]">{t('dashboard.sales_analytics')}</h3>
+              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]">{t('dashboard.sales_analytics')}</h3>
               <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1">{t('dashboard.time_evolution')}</p>
             </div>
             <div className="flex bg-[#F5F5F0] p-1 rounded-xl sm:p-1.5 sm:rounded-2xl border border-[#E6E6E6] w-full sm:w-auto">
@@ -328,7 +332,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
           
           <div className="mb-6 sm:mb-8 relative z-10 flex justify-between items-center">
             <div>
-              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#1A1A19]">{t('dashboard.recent_sales')}</h3>
+              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]">{t('dashboard.recent_sales')}</h3>
               <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1">{t('dashboard.last_24h')}</p>
             </div>
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F5F5F0] flex items-center justify-center">
@@ -382,7 +386,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
               <Package className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600" />
             </div>
             <div>
-              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#1A1A19]">{t('dashboard.low_stock_alerts')}</h3>
+              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]">{t('dashboard.low_stock_alerts')}</h3>
               <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1">{t('dashboard.items_to_restock')}</p>
             </div>
           </div>

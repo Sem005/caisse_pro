@@ -246,7 +246,7 @@ export default function Inventory() {
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sm:gap-6">
         <div>
-          <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#1A1A19]">{t('inventory.title')}</h2>
+          <h2 className="text-2xl sm:text-4xl font-sans font-bold text-[#1A1A19]">{t('inventory.title')}</h2>
           <p className="text-xs sm:text-base text-[#8E9299] mt-1">{t('inventory.subtitle')}</p>
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto">
@@ -385,7 +385,7 @@ export default function Inventory() {
                       <td className="px-4 sm:px-6 py-3 sm:py-5">
                         <div className="flex items-center gap-3 sm:gap-4">
                           <div className={cn(
-                            "w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center font-serif text-xs sm:text-sm font-bold transition-all shrink-0",
+                            "w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center font-sans text-xs sm:text-sm font-bold transition-all shrink-0",
                             "bg-[#F5F5F0] text-[#5A5A40] group-hover:bg-[#5A5A40] group-hover:text-white"
                           )}>
                             {p.name[0]}
@@ -506,7 +506,7 @@ export default function Inventory() {
               className="bg-white rounded-[24px] sm:rounded-[40px] w-full max-w-lg overflow-hidden shadow-2xl border border-[#E6E6E6] max-h-[95vh] flex flex-col"
             >
               <div className="bg-[#1A1A19] p-4 sm:p-6 flex justify-between items-center text-white shrink-0">
-                <h3 className="text-lg sm:text-xl font-serif font-medium">
+                <h3 className="text-lg sm:text-xl font-sans font-medium">
                   {editingProduct ? t('inventory.edit_product') : t('inventory.new_product')}
                 </h3>
                 <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X className="w-5 h-5" /></button>

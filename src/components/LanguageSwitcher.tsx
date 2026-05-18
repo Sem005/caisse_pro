@@ -4,7 +4,7 @@ import { Languages, ChevronDown } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 
-export default function LanguageSwitcher({ className }: { className?: string }) {
+export default function LanguageSwitcher({ className, align = 'right' }: { className?: string, align?: 'left' | 'right' }) {
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
 
@@ -24,7 +24,7 @@ export default function LanguageSwitcher({ className }: { className?: string }) 
     <div className={cn("relative", className)}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F5F5F0] border border-[#E6E6E6] hover:bg-white transition-all text-[#5A5A40] group"
+        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F5F5F0] border border-[#E6E6E6] hover:bg-white transition-all text-[#5A5A40] group shadow-sm"
       >
         <Languages className="w-4 h-4 text-[#8E9299] group-hover:text-[#5A5A40]" />
         <span className="text-[10px] font-black uppercase tracking-widest">{currentLanguage.code}</span>
@@ -42,10 +42,13 @@ export default function LanguageSwitcher({ className }: { className?: string }) 
               className="fixed inset-0 z-40"
             />
             <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.95 }}
+              initial={{ opacity: 0, y: -10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="absolute bottom-full mb-2 left-0 w-32 bg-white rounded-2xl border border-[#E6E6E6] shadow-xl p-1.5 z-50 overflow-hidden"
+              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+              className={cn(
+                "absolute top-full mt-2 w-32 bg-white rounded-2xl border border-[#E6E6E6] shadow-xl p-1.5 z-50 overflow-hidden",
+                align === 'right' ? "right-0" : "left-0"
+              )}
             >
               {languages.map((lang) => (
                 <button

@@ -278,7 +278,7 @@ export default function TeamManagement() {
                       <div className="w-20 h-20 bg-[#F5F5F0] rounded-[40px] flex items-center justify-center mx-auto mb-6">
                         <Users className="w-10 h-10 text-[#5A5A40] opacity-20" />
                       </div>
-                      <p className="text-base font-serif font-bold text-[#1A1A19]">{t('team.no_members')}</p>
+                      <p className="text-base font-sans font-bold text-[#1A1A19]">{t('team.no_members')}</p>
                       <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] mt-2">{t('team.no_members_hint')}</p>
                     </td>
                   </tr>
@@ -292,12 +292,12 @@ export default function TeamManagement() {
                       </td>
                       <td className="px-6 py-5">
                         <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-[#F5F5F0] flex items-center justify-center font-serif text-lg font-bold text-[#5A5A40] shadow-sm transform transition-transform group-hover:scale-105 border border-[#E6E6E6]/50">
+                          <div className="w-12 h-12 rounded-xl bg-[#F5F5F0] flex items-center justify-center font-sans text-lg font-bold text-[#5A5A40] shadow-sm transform transition-transform group-hover:scale-105 border border-[#E6E6E6]/50">
                             {member.name?.[0] || member.email?.[0]?.toUpperCase()}
                           </div>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <p className="font-serif font-bold text-base text-[#1A1A19] truncate leading-none">{member.name}</p>
+                              <p className="font-sans font-bold text-base text-[#1A1A19] truncate leading-none">{member.name}</p>
                               <span className={cn(
                                 "px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-[0.15em]",
                                 member.role === 'owner' ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-white border border-[#E6E6E6] text-[#8E9299]"
@@ -353,7 +353,7 @@ export default function TeamManagement() {
                 <div className="w-16 h-16 bg-[#F5F5F0] rounded-[32px] flex items-center justify-center mx-auto mb-4">
                   <Users className="w-8 h-8 text-[#5A5A40] opacity-20" />
                 </div>
-                <p className="text-sm font-serif font-bold text-[#1A1A19]">{t('team.no_members')}</p>
+                <p className="text-sm font-sans font-bold text-[#1A1A19]">{t('team.no_members')}</p>
                 <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] mt-1">{t('team.no_members_hint')}</p>
               </div>
             ) : (
@@ -361,11 +361,11 @@ export default function TeamManagement() {
                 <div key={member.id} className="p-5 sm:p-6 space-y-4 sm:space-y-5 bg-white active:bg-[#FDFDFB] transition-colors">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 sm:gap-4">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#F5F5F0] flex items-center justify-center font-serif text-base sm:text-lg font-bold text-[#5A5A40] border border-[#E6E6E6]/50 shadow-sm">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-[#F5F5F0] flex items-center justify-center font-sans text-base sm:text-lg font-bold text-[#5A5A40] border border-[#E6E6E6]/50 shadow-sm">
                         {member.name?.[0] || member.email?.[0]?.toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <p className="font-serif font-bold text-base sm:text-lg text-[#1A1A19] truncate leading-tight mb-0.5">{member.name}</p>
+                        <p className="font-sans font-bold text-base sm:text-lg text-[#1A1A19] truncate leading-tight mb-0.5">{member.name}</p>
                         <div className="flex items-center gap-1.5 text-[#8E9299]">
                           <Mail className="w-2.5 h-2.5" />
                           <span className="text-[9px] sm:text-[10px] font-medium truncate max-w-[140px] xs:max-w-none">{member.email}</span>
@@ -441,7 +441,7 @@ export default function TeamManagement() {
                   {/* Desktop Matrix Row */}
                   <div className="hidden lg:grid lg:grid-cols-[1.5fr_1fr_1fr_1fr] hover:bg-[#FDFDFB]">
                     <div className="px-10 py-8">
-                      <h4 className="text-base font-serif font-bold text-[#1A1A19] mb-1.5 transition-transform group-hover:translate-x-1 duration-300">{perm.label}</h4>
+                      <h4 className="text-base font-sans font-bold text-[#1A1A19] mb-1.5 transition-transform group-hover:translate-x-1 duration-300">{perm.label}</h4>
                       <p className="text-[11px] text-[#8E9299] font-medium leading-relaxed max-w-sm italic">{perm.desc}</p>
                     </div>
                     {ROLES.filter(r => r.id !== 'owner').map(role => {
@@ -482,7 +482,7 @@ export default function TeamManagement() {
                         <div className="w-8 h-8 rounded-lg bg-[#5A5A40]/5 flex items-center justify-center">
                           <Shield className="w-4 h-4 text-[#5A5A40]" />
                         </div>
-                        <h4 className="text-lg sm:text-xl font-serif font-bold text-[#1A1A19]">{perm.label}</h4>
+                        <h4 className="text-lg sm:text-xl font-sans font-bold text-[#1A1A19]">{perm.label}</h4>
                       </div>
                       <p className="text-[10px] sm:text-[11px] text-[#8E9299] font-medium leading-relaxed italic opacity-80 pl-11">{perm.desc}</p>
                     </div>
@@ -558,7 +558,7 @@ export default function TeamManagement() {
                 <div className="w-16 h-16 bg-[#5A5A40] rounded-[24px] flex items-center justify-center mb-6 shadow-xl shadow-[#5A5A40]/30 rotate-3">
                   <UserPlus className="w-8 h-8 text-white -rotate-3" />
                 </div>
-                <h3 className="text-3xl font-serif font-bold text-[#1A1A19] mb-2">{t('team.new_invite')}</h3>
+                <h3 className="text-3xl font-sans font-bold text-[#1A1A19] mb-2">{t('team.new_invite')}</h3>
                 <p className="text-[#8E9299] text-[10px] font-black uppercase tracking-[0.2em]">{t('team.invite_subtitle')}</p>
               </div>
               
@@ -659,7 +659,7 @@ export default function TeamManagement() {
                 <Shield className="w-10 h-10 text-white" />
               </div>
               
-              <h3 className="text-2xl font-serif font-bold text-[#1A1A19] mb-2">{t('team.share.title')}</h3>
+              <h3 className="text-2xl font-sans font-bold text-[#1A1A19] mb-2">{t('team.share.title')}</h3>
               <p className="text-[#8E9299] text-[10px] font-black uppercase tracking-[0.2em] mb-4">{t('team.share.subtitle')}</p>
               
               <div className="p-4 bg-[#F5F5F0] rounded-2xl mb-4">

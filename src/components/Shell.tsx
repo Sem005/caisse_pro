@@ -20,6 +20,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
   const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
 
   const tabs = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'analyst'] },
@@ -64,13 +65,13 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1">
+        <nav className="flex-1 space-y-1 overflow-y-auto no-scrollbar">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all group",
+                "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all group",
                 activeTab === tab.id 
                   ? "bg-[#5A5A40] text-white" 
                   : "text-[#8E9299] hover:bg-[#F5F5F0] hover:text-[#1A1A1A]"
@@ -82,11 +83,11 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           ))}
         </nav>
 
-        <div className="mt-auto space-y-4 pt-8 border-t border-[#E6E6E6]">
+        <div className="mt-auto space-y-3 pt-4 border-t border-[#E6E6E6]">
           <button
             onClick={() => setNotifOpen(!notifOpen)}
             className={cn(
-              "w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all relative group",
+              "w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium transition-all relative group",
               notifOpen ? "bg-[#F5F5F0] text-[#1A1A1A]" : "text-[#8E9299] hover:bg-[#F5F5F0] hover:text-[#1A1A1A]"
             )}
           >
@@ -103,15 +104,15 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           
           <ConnectivityStatus />
           
-          <div className="bg-[#F8F8F6] rounded-2xl p-4 border border-[#E6E6E6]">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs">
+          <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-9 h-9 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs shrink-0">
                 {(profile?.name || 'U').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1">
                   <p className="text-xs font-black text-[#1A1A19] truncate">{profile?.name || 'Utilisateur'}</p>
-                  <BadgeCheck className="w-3 h-3 text-blue-500" />
+                  <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" />
                 </div>
                 <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-wider">
                   {t(`team.roles.${userRole || 'owner'}.title`)}
@@ -119,7 +120,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
               </div>
             </div>
             
-            <div className="h-px bg-[#E6E6E6] mb-3" />
+            <div className="h-px bg-[#E6E6E6] mb-2" />
 
             <div className="space-y-1">
               <button
@@ -130,7 +131,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                 {t('common.profile')}
               </button>
               <button
-                onClick={() => logout()}
+                onClick={() => setShowLogoutConfirm(true)}
                 className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[11px] font-bold text-red-500 hover:bg-red-50 transition-all group"
               >
                 <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-500" />
@@ -140,6 +141,56 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           </div>
         </div>
       </aside>
+
+      {/* Logout Confirmation Modal */}
+      <AnimatePresence>
+        {showLogoutConfirm && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowLogoutConfirm(false)}
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="relative bg-white w-full max-w-sm rounded-[2.5rem] p-6 sm:p-8 shadow-2xl overflow-hidden"
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-50 rounded-full -mr-16 -mt-16 blur-3xl opacity-50" />
+              
+              <div className="relative z-10">
+                <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-6">
+                  <LogOut className="w-7 h-7" />
+                </div>
+
+                <h3 className="text-xl font-bold text-[#1A1A19] mb-2">{t('common.logout')}</h3>
+                <p className="text-sm text-[#8E9299] leading-relaxed mb-8">
+                  {t('common.logout_confirm')}
+                </p>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <button
+                    onClick={() => setShowLogoutConfirm(false)}
+                    className="px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:bg-[#F5F5F0] transition-colors"
+                  >
+                    {t('common.cancel')}
+                  </button>
+                  <button
+                    onClick={() => logout()}
+                    className="px-6 py-4 bg-red-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg shadow-red-500/20 flex items-center justify-center gap-2 active:scale-95"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    {t('common.logout')}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Mobile Shell */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
@@ -202,7 +253,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
               >
                 <div className="p-6 border-b border-[#E6E6E6] flex justify-between items-center bg-[#FDFDFB]">
                   <div>
-                    <h2 className="text-xl font-serif font-bold text-[#1A1A19]">{t('common.menu')}</h2>
+                    <h2 className="text-xl font-sans font-bold text-[#1A1A19]">{t('common.menu')}</h2>
                     <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('common.quick_nav')}</p>
                   </div>
                   <button 
@@ -243,16 +294,16 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                   ))}
                 </nav>
 
-                <div className="p-6 bg-[#FDFDFB] border-t border-[#E6E6E6] space-y-4">
-                  <div className="bg-[#F8F8F6] rounded-2xl p-4 border border-[#E6E6E6]">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-10 h-10 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs">
+                <div className="p-4 bg-[#FDFDFB] border-t border-[#E6E6E6] space-y-3">
+                  <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs shrink-0">
                         {(profile?.name || 'U').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1">
                           <p className="text-xs font-black text-[#1A1A19] truncate">{profile?.name || 'Utilisateur'}</p>
-                          <BadgeCheck className="w-3 h-3 text-blue-500" />
+                          <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" />
                         </div>
                         <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-wider">
                           {t(`team.roles.${userRole || 'owner'}.title`)}
@@ -260,7 +311,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                       </div>
                     </div>
                     
-                    <div className="h-px bg-[#E6E6E6] mb-3" />
+                    <div className="h-px bg-[#E6E6E6] mb-2" />
 
                     <div className="space-y-1">
                       <button
@@ -271,7 +322,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                         {t('common.profile')}
                       </button>
                       <button
-                        onClick={() => logout()}
+                        onClick={() => setShowLogoutConfirm(true)}
                         className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[11px] font-bold text-red-500 hover:bg-red-50 transition-all group"
                       >
                         <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-500" />
@@ -287,11 +338,6 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 no-scrollbar pb-24 md:pb-6 relative">
-          {/* Desktop Top Right Header */}
-          <div className="hidden md:flex absolute top-6 right-10 z-30">
-            <LanguageSwitcher />
-          </div>
-
           {activeTab !== 'dashboard' && (
             <div className="hidden md:block mb-8">
               <button 
