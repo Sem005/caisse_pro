@@ -45,7 +45,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         deleteNotification={deleteNotification}
       />
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-right border-[#E6E6E6] py-8 px-4">
+      <aside className="hidden lg:flex flex-col w-64 bg-white border-right border-[#E6E6E6] py-8 px-4">
         <div className="px-4 mb-8">
           <div className="flex items-center justify-between mb-4">
             <Logo />
@@ -195,7 +195,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
       {/* Mobile Shell */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between p-4 bg-white border-b border-[#E6E6E6] sticky top-0 z-40">
+        <header className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-[#E6E6E6] sticky top-0 z-40">
           <div className="flex items-center gap-3">
             {activeTab !== 'dashboard' && (
               <button 
@@ -240,7 +240,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setMobileMenuOpen(false)}
-                className="md:hidden fixed inset-0 z-[60] bg-[#141414]/40 backdrop-blur-sm"
+                className="lg:hidden fixed inset-0 z-[60] bg-[#141414]/40 backdrop-blur-sm"
               />
               
               {/* Drawer Content */}
@@ -249,7 +249,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                className="md:hidden fixed right-0 top-0 bottom-0 w-[80%] z-[70] bg-white shadow-2xl flex flex-col"
+                className="lg:hidden fixed right-0 top-0 bottom-0 w-[80%] sm:w-[400px] z-[70] bg-white shadow-2xl flex flex-col"
               >
                 <div className="p-6 border-b border-[#E6E6E6] flex justify-between items-center bg-[#FDFDFB]">
                   <div>
@@ -337,7 +337,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         </AnimatePresence>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 no-scrollbar pb-24 md:pb-6 relative">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 no-scrollbar pb-24 lg:pb-10 relative">
           {activeTab !== 'dashboard' && (
             <div className="hidden md:block mb-8">
               <button 
@@ -355,7 +355,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         </main>
 
         {/* Mobile Bottom Navigation */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-[#E6E6E6] px-6 py-3 flex items-center justify-between z-40">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md border-t border-[#E6E6E6] px-6 py-3 flex items-center justify-between z-40">
           {tabs.slice(0, 4).map((tab) => (
             <button
               key={tab.id}

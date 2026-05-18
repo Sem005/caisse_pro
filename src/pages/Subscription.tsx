@@ -163,7 +163,7 @@ export default function Subscription() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-10 lg:gap-12 pb-8 sm:pb-12">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 lg:gap-10 pb-8 sm:pb-12 max-w-7xl mx-auto">
         {PLANS.map((plan) => {
           const isCurrent = plan.id === (currentOrg?.plan?.toLowerCase() || 'free');
           return (
@@ -171,7 +171,7 @@ export default function Subscription() {
               key={plan.id}
               whileHover={{ y: -8 }}
               className={cn(
-                "relative bg-white p-6 sm:p-10 rounded-[32px] sm:rounded-[48px] border border-[#E6E6E6] shadow-xl shadow-black/[0.01] flex flex-col h-full transition-all group overflow-hidden",
+                "relative bg-white p-6 sm:p-8 lg:p-10 rounded-[32px] sm:rounded-[40px] lg:rounded-[48px] border border-[#E6E6E6] shadow-xl shadow-black/[0.01] flex flex-col h-full transition-all group overflow-hidden",
                 plan.popular && "border-[#5A5A40] ring-4 sm:ring-8 ring-[#5A5A40]/5",
                 isCurrent && "border-emerald-500 ring-4 sm:ring-8 ring-emerald-500/5 bg-[#FDFDFB]"
               )}
@@ -244,7 +244,7 @@ export default function Subscription() {
         })}
       </div>
 
-      <div className="bg-[#1A1A19] rounded-[32px] sm:rounded-[60px] p-8 sm:p-16 text-center text-white relative overflow-hidden shadow-2xl shadow-black/30">
+      <div className="bg-[#1A1A19] rounded-[32px] sm:rounded-[48px] lg:rounded-[60px] p-8 sm:p-12 lg:p-16 text-center text-white relative overflow-hidden shadow-2xl shadow-black/30">
         <div className="relative z-10 space-y-6 sm:space-y-8">
           <div className="w-12 h-12 sm:w-16 sm:h-16 bg-white/5 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-2 border border-white/10 backdrop-blur-xl">
              <Crown className="w-6 h-6 sm:w-8 sm:h-8 text-[#5A5A40]" />
