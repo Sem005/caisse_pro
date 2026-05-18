@@ -157,13 +157,13 @@ export default function Subscription() {
           <Zap className="w-3.5 h-3.5 text-emerald-500" />
           <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600">{t('subscription.evolutive_offer')}</span>
         </div>
-        <h2 className="text-3xl sm:text-5xl font-serif font-bold text-[#1A1A19] tracking-tight leading-[1.1]">{t('subscription.title')}</h2>
-        <p className="text-[#8E9299] text-sm sm:text-xl font-medium leading-relaxed max-w-2xl mx-auto italic transition-all">
+        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[#1A1A19] tracking-tight leading-[1.1]">{t('subscription.title')}</h2>
+        <p className="text-[#8E9299] text-sm sm:text-lg lg:text-xl font-medium leading-relaxed max-w-2xl mx-auto italic transition-all">
           {t('subscription.subtitle')}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 lg:gap-10 pb-8 sm:pb-12 max-w-7xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8 lg:gap-10 pb-8 sm:pb-12 max-w-7xl mx-auto">
         {PLANS.map((plan) => {
           const isCurrent = plan.id === (currentOrg?.plan?.toLowerCase() || 'free');
           return (
@@ -171,7 +171,7 @@ export default function Subscription() {
               key={plan.id}
               whileHover={{ y: -8 }}
               className={cn(
-                "relative bg-white p-6 sm:p-8 lg:p-10 rounded-[32px] sm:rounded-[40px] lg:rounded-[48px] border border-[#E6E6E6] shadow-xl shadow-black/[0.01] flex flex-col h-full transition-all group overflow-hidden",
+                "relative bg-white p-6 lg:p-10 rounded-[32px] sm:rounded-[40px] lg:rounded-[48px] border border-[#E6E6E6] shadow-xl shadow-black/[0.01] flex flex-col h-full transition-all group overflow-hidden",
                 plan.popular && "border-[#5A5A40] ring-4 sm:ring-8 ring-[#5A5A40]/5",
                 isCurrent && "border-emerald-500 ring-4 sm:ring-8 ring-emerald-500/5 bg-[#FDFDFB]"
               )}
@@ -190,15 +190,15 @@ export default function Subscription() {
 
             <div className="mb-6 sm:mb-10 relative z-10">
               <div className={cn("inline-flex p-4 sm:p-5 rounded-xl sm:rounded-[24px] mb-6 sm:mb-8 shadow-inner", plan.bg)}>
-                <plan.icon className={cn("w-6 h-6 sm:w-8 sm:h-8", plan.color)} />
+                <plan.icon className={cn("w-6 h-6 lg:w-8 lg:h-8", plan.color)} />
               </div>
-              <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#1A1A19] tracking-tight">{plan.name}</h3>
+              <h3 className="text-2xl lg:text-3xl font-serif font-bold text-[#1A1A19] tracking-tight">{plan.name}</h3>
               <p className="text-[#8E9299] text-xs sm:text-sm mt-2 sm:mt-3 font-medium leading-relaxed">{plan.description}</p>
             </div>
 
             <div className="mb-6 sm:mb-10 border-y border-[#F5F5F0] py-6 sm:py-8 group-hover:border-[#5A5A40]/20 transition-colors">
-              <div className="flex items-baseline gap-1">
-                <span className="text-3xl sm:text-5xl font-mono font-bold tracking-tighter text-[#1A1A19]">{formatCurrency(plan.price)}</span>
+              <div className="flex items-baseline gap-1 flex-wrap">
+                <span className="text-3xl sm:text-4xl lg:text-5xl font-mono font-bold tracking-tighter text-[#1A1A19]">{formatCurrency(plan.price)}</span>
                 <span className="text-[#8E9299] text-[8px] sm:text-[10px] font-black uppercase tracking-widest ml-1">{t('subscription.per_month')}</span>
               </div>
             </div>
