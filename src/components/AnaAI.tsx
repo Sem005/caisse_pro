@@ -48,13 +48,19 @@ export default function AnaAI() {
         body: JSON.stringify({ message: userMessage }),
       });
 
-      if (!response.ok) throw new Error('Failed to fetch');
-
       const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to fetch');
+      }
+
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Chat error:', error);
-      setMessages(prev => [...prev, { role: 'assistant', content: "Désolé, j'ai rencontré un problème technique. Veuillez réessayer." }]);
+      setMessages(prev => [...prev, { 
+        role: 'assistant', 
+        content: `Désolé, j'ai rencontré un problème : ${error.message}.` 
+      }]);
     } finally {
       setIsLoading(false);
     }

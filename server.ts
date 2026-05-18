@@ -25,32 +25,46 @@ async function startServer() {
   // API Routes
   app.post('/api/chat', async (req, res) => {
     try {
-      const { message, history } = req.body;
+      const { message } = req.body;
       
-      if (!process.env.GEMINI_API_KEY) {
-        return res.status(500).json({ error: 'GEMINI_API_KEY is not configured' });
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        console.error('GEMINI_API_KEY is missing');
+        return res.status(500).json({ error: 'La clé API Gemini n\'est pas configurée. Veuillez l\'ajouter dans les Secrets de l\'application.' });
       }
 
-      const model = 'gemini-3-flash-preview';
-      const chat = genAI.chats.create({
-        model: model,
+      // Re-initialize or use the provided one to ensure fresh environment variables
+      const ai = new GoogleGenAI({
+        apiKey: apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      const modelName = 'gemini-flash-latest';
+      const chat = ai.chats.create({
+        model: modelName,
         config: {
           systemInstruction: `Tu es "ANA", un assistant expert pour la plateforme "Caisse Pro". 
           Ton rôle est d'aider les commerçants d'Afrique de l'Ouest (Bénin, Togo, Côte d'Ivoire...) à gérer leur caisse, leur stock et leurs ventes.
           Tu dois être poli, professionnel et chaleureux. 
           Réponds en français. Utilise le markdown pour formater tes réponses si nécessaire.
-          Si l'utilisateur pose des questions sur l'utilisation de l'application, guide-le à travers les fonctionnalités de Dashboard, POS, Inventaire et Rapports.`,
+          Si l'utilisateur pose des questions sur l'utilisation de l'application, guide-le à travers les fonctionnalités de Dashboard (Tableau de bord), POS (Caisse), Inventaire (Inventaire) et Rapports (Historique).`,
         },
       });
 
-      // Simple implementation of history if needed, but for now we just send the message
-      // Actually, gemini-api allows passing history to chats.create
-      
       const response = await chat.sendMessage({ message });
+      
+      if (!response || !response.text) {
+        throw new Error('Réponse vide du modèle');
+      }
+
       res.json({ text: response.text });
     } catch (error: any) {
       console.error('Chat error:', error);
-      res.status(500).json({ error: error.message || 'Internal Server Error' });
+      res.status(500).json({ error: error.message || 'Une erreur est survenue lors de la communication avec l\'IA.' });
     }
   });
 
