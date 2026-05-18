@@ -198,7 +198,11 @@ const resources = {
         create_button: 'Créer ma boutique',
         form: {
           shop_name: 'Nom de la boutique',
-          shop_name_placeholder: 'Ex: Épicerie du Quartier'
+          shop_name_placeholder: 'Ex: Épicerie du Quartier',
+          phone: 'Numéro de téléphone',
+          phone_placeholder: 'Ex: +221 77 000 00 00',
+          address: 'Adresse de la boutique',
+          address_placeholder: 'Ex: Dakar, Plateau'
         },
         errors: {
           generic: 'Erreur lors de la création. Vérifiez votre connexion.',
@@ -358,7 +362,8 @@ const resources = {
           email: 'Email Professionnel',
           phone: 'Téléphone fixe / Mobile',
           whatsapp: 'Numéro WhatsApp Business',
-          address: 'Adresse Physique'
+          address: 'Adresse Physique',
+          address_placeholder: 'Quartier, Rue, Ville...'
         }
       },
       team: {
@@ -770,7 +775,11 @@ const resources = {
         create_button: 'Create my shop',
         form: {
           shop_name: 'Shop Name',
-          shop_name_placeholder: 'Ex: Corner Grocery Store'
+          shop_name_placeholder: 'Ex: Corner Grocery Store',
+          phone: 'Phone Number',
+          phone_placeholder: 'Ex: +221 77 000 00 00',
+          address: 'Shop Address',
+          address_placeholder: 'Ex: Dakar, Plateau'
         },
         errors: {
           generic: 'Error during creation. Check your connection.',
@@ -930,7 +939,8 @@ const resources = {
           email: 'Professional Email',
           phone: 'Fixed Phone / Mobile',
           whatsapp: 'Business whatsapp Number',
-          address: 'Physical Address'
+          address: 'Physical Address',
+          address_placeholder: 'Neighborhood, Street, City...'
         }
       },
       team: {

@@ -14,6 +14,8 @@ export default function OrgOnboarding() {
   const { t } = useTranslation();
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [currency, setCurrency] = useState('XOF');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +35,8 @@ export default function OrgOnboarding() {
       const orgRef = doc(db, 'organizations', orgId);
       const orgData = {
         name,
+        phone,
+        address,
         ownerId: user.uid,
         currency,
         plan: 'free',
@@ -156,9 +160,12 @@ export default function OrgOnboarding() {
                 <button 
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="text-[10px] font-bold text-[#8E9299] hover:text-[#5A5A40] uppercase tracking-widest mb-4 flex items-center gap-1"
+                  className="mb-8 flex items-center gap-2 group"
                 >
-                  <ArrowRight className="w-3 h-3 rotate-180" /> {t('onboarding.your_shops')}
+                  <div className="w-9 h-9 rounded-full bg-[#F5F5F0] flex items-center justify-center text-[#8E9299] group-hover:bg-[#5A5A40] group-hover:text-white transition-all shadow-sm">
+                    <ArrowRight className="w-4 h-4 rotate-180" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] group-hover:text-[#1A1A19] transition-colors">{t('onboarding.your_shops')}</span>
                 </button>
               )}
               <div>
@@ -172,6 +179,32 @@ export default function OrgOnboarding() {
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-1 focus:ring-[#5A5A40] outline-none transition-all"
                   placeholder={t('onboarding.form.shop_name_placeholder')}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider font-semibold text-[#8E9299] mb-2">
+                  {t('onboarding.form.phone')}
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-1 focus:ring-[#5A5A40] outline-none transition-all"
+                  placeholder={t('onboarding.form.phone_placeholder')}
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase tracking-wider font-semibold text-[#8E9299] mb-2">
+                  {t('onboarding.form.address')}
+                </label>
+                <input
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-[#E6E6E6] focus:border-[#5A5A40] focus:ring-1 focus:ring-[#5A5A40] outline-none transition-all"
+                  placeholder={t('onboarding.form.address_placeholder')}
                 />
               </div>
 

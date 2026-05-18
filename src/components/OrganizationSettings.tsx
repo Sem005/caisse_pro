@@ -141,7 +141,7 @@ export default function OrganizationSettings() {
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 readOnly={!isOwner}
-                placeholder="+229 ..."
+                placeholder={t('onboarding.form.phone_placeholder')}
                 className="w-full pl-12 pr-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40]/10 focus:bg-white text-[#1A1A19] font-bold text-sm transition-all outline-none"
               />
             </div>
@@ -156,7 +156,7 @@ export default function OrganizationSettings() {
                 value={form.whatsapp}
                 onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
                 readOnly={!isOwner}
-                placeholder="+229 ..."
+                placeholder={t('onboarding.form.phone_placeholder')}
                 className="w-full pl-12 pr-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40]/10 focus:bg-white text-[#1A1A19] font-bold text-sm transition-all outline-none"
               />
             </div>
@@ -172,7 +172,7 @@ export default function OrganizationSettings() {
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
               readOnly={!isOwner}
-              placeholder="Quartier, Rue, Ville..."
+              placeholder={t('settings.form.address_placeholder')}
               className="w-full pl-12 pr-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40]/10 focus:bg-white text-[#1A1A19] font-bold text-sm transition-all outline-none"
             />
           </div>

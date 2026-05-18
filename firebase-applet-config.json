@@ -1,10 +1,10 @@
 {
-  "projectId": "ai-studio-applet-webapp-99587",
-  "appId": "1:723436874925:web:9f7f10c97025eb9acc6a24",
-  "apiKey": "AIzaSyDBRKAez_Nin-AombtA4kBZ5licMrZxvRw",
-  "authDomain": "ai-studio-applet-webapp-99587.firebaseapp.com",
+  "projectId": "caissepro-6c7e1",
+  "appId": "1:24655111677:web:f4075f96b660930ef06594",
+  "apiKey": "AIzaSyDL5KHIshX3vqDgE8b5skB25KpBVapyxwY",
+  "authDomain": "caissepro-6c7e1.firebaseapp.com",
   "firestoreDatabaseId": "ai-studio-07c6ef58-3310-49eb-946e-eeeb29cd4733",
-  "storageBucket": "ai-studio-applet-webapp-99587.firebasestorage.app",
-  "messagingSenderId": "723436874925",
+  "storageBucket": "caissepro-6c7e1.firebasestorage.app",
+  "messagingSenderId": "24655111677",
   "measurementId": ""
 }
