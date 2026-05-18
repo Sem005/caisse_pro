@@ -118,6 +118,7 @@ const resources = {
           category: 'Catégorie',
           price: 'Prix',
           stock: 'Stock',
+          image: 'Image',
           actions: 'Actions'
         },
         no_products: 'Aucun produit trouvé',
@@ -528,6 +529,8 @@ const resources = {
       },
       common: {
         copied: 'Copié !',
+        profile: 'Profil',
+        logout: 'Se déconnecter',
         save: 'Sauvegarder',
         cancel: 'Annuler',
         delete: 'Supprimer',
@@ -686,6 +689,7 @@ const resources = {
           category: 'Category',
           price: 'Price',
           stock: 'Stock',
+          image: 'Image',
           actions: 'Actions'
         },
         no_products: 'No products found',
@@ -1096,6 +1100,8 @@ const resources = {
       },
       common: {
         copied: 'Copied!',
+        profile: 'Profile',
+        logout: 'Log out',
         save: 'Save',
         cancel: 'Cancel',
         delete: 'Delete',
