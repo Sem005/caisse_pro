@@ -14,6 +14,7 @@ import Login from './pages/Login';
 import TeamManagement from './components/TeamManagement';
 import OrganizationSettings from './components/OrganizationSettings';
 import VerificationBanner from './components/VerificationBanner';
+import AnaAI from './components/AnaAI';
 import { Loader2, Zap, Users, ShoppingBag, ArrowRight, Settings } from 'lucide-react';
 
 import { useTranslation } from 'react-i18next';
@@ -122,16 +123,21 @@ function AppContent() {
       <Shell activeTab={activeTab} setActiveTab={setActiveTab}>
         {renderContent()}
       </Shell>
+      <AnaAI />
     </>
   );
 }
 
+import ErrorBoundary from './components/ErrorBoundary';
+
 export default function App() {
   return (
-    <AuthProvider>
-      <OrganizationProvider>
-        <AppContent />
-      </OrganizationProvider>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <OrganizationProvider>
+          <AppContent />
+        </OrganizationProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }

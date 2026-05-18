@@ -90,7 +90,9 @@ export default function Inventory() {
 
   const filteredProducts = useMemo(() => {
     let result = products.filter(p => {
-      const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || p.barcode?.includes(search);
+      const pName = p.name || '';
+      const pBarcode = p.barcode || '';
+      const matchesSearch = pName.toLowerCase().includes(search.toLowerCase()) || pBarcode.includes(search);
       const matchesCategory = selectedCategory === 'all' || p.categoryId === selectedCategory;
       return matchesSearch && matchesCategory;
     });
@@ -388,7 +390,7 @@ export default function Inventory() {
                             "w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center font-sans text-xs sm:text-sm font-bold transition-all shrink-0",
                             "bg-[#F5F5F0] text-[#5A5A40] group-hover:bg-[#5A5A40] group-hover:text-white"
                           )}>
-                            {p.name[0]}
+                            {(p.name?.[0] || 'P').toUpperCase()}
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="text-xs sm:text-sm font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors truncate">{p.name}</span>

@@ -47,7 +47,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
       const sales: any[] = [];
       snap.forEach(doc => {
         const data = doc.data();
-        revenue += data.total;
+        revenue += (data.total || 0);
         sales.push({ id: doc.id, ...data });
       });
       setStats(prev => ({ ...prev, todayRevenue: revenue, todaySales: snap.size }));
@@ -67,13 +67,13 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
       snap.forEach(doc => {
         const p = doc.data();
         const minStock = p.minStock || 5;
-        if (p.stock <= minStock) {
+        if ((p.stock || 0) <= minStock) {
           lowCount++;
           lowProducts.push({ id: doc.id, ...p });
         }
       });
       setStats(prev => ({ ...prev, lowStock: lowCount }));
-      setLowStockProducts(lowProducts.sort((a, b) => a.stock - b.stock).slice(0, 6));
+      setLowStockProducts(lowProducts.sort((a, b) => (a.stock || 0) - (b.stock || 0)).slice(0, 6));
     }, (error) => {
       console.error("Products listener error:", error);
     });
@@ -92,7 +92,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
       unsubProducts();
       unsubCredits();
     };
-  }, [currentOrg]);
+  }, [currentOrg, canViewReports]);
 
   // Fetch chart data
   useEffect(() => {
@@ -114,9 +114,17 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
       
       snap.forEach(doc => {
         const sale = doc.data();
-        const date = sale.createdAt?.toDate ? sale.createdAt.toDate() : new Date(sale.createdAt);
-        const dateKey = date.toLocaleDateString();
-        dailyTotals[dateKey] = (dailyTotals[dateKey] || 0) + sale.total;
+        const rawDate = sale.createdAt;
+        if (!rawDate) return;
+        
+        try {
+          const date = rawDate.toDate ? rawDate.toDate() : new Date(rawDate);
+          if (isNaN(date.getTime())) return;
+          const dateKey = date.toLocaleDateString();
+          dailyTotals[dateKey] = (dailyTotals[dateKey] || 0) + (sale.total || 0);
+        } catch (e) {
+          console.warn("Invalid date in sale:", sale.id);
+        }
       });
 
       if (timeRange === 'week') {
@@ -126,6 +134,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
         const result = [];
         for (let i = 6; i >= 0; i--) {
           const d = new Date();
+          d.setHours(0,0,0,0);
           d.setDate(d.getDate() - i);
           result.push({
             name: days[d.getDay()],
@@ -137,6 +146,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
         // Group by week for monthly view
         const result = [];
         const now = new Date();
+        now.setHours(0,0,0,0);
         for (let i = 3; i >= 0; i--) {
           let weeklyTotal = 0;
           for (let j = 0; j < 7; j++) {
@@ -154,7 +164,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
     });
 
     return () => unsubscribe();
-  }, [currentOrg, timeRange, i18n.language]);
+  }, [currentOrg, timeRange, i18n.language, canViewReports, t]);
 
   const cards = [
     { label: t('dashboard.stats.revenue'), value: formatCurrency(stats.todayRevenue, currentOrg?.currency), icon: TrendingUp, delta: "+12%", color: "text-emerald-600", bg: "bg-emerald-50" },

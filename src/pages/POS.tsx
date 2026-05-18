@@ -58,7 +58,9 @@ export default function POS() {
 
   const filteredProducts = useMemo(() => {
     let result = products.filter(p => {
-      const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase()) || p.barcode?.includes(search);
+      const pName = p.name || '';
+      const pBarcode = p.barcode || '';
+      const matchesSearch = pName.toLowerCase().includes(search.toLowerCase()) || pBarcode.includes(search);
       const matchesCategory = selectedCategory === 'all' || p.categoryId === selectedCategory;
       return matchesSearch && matchesCategory;
     });
@@ -484,7 +486,7 @@ export default function POS() {
                             {product.imageUrl ? (
                               <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                             ) : (
-                              product.name[0]
+                              (product.name?.[0] || 'P').toUpperCase()
                             )}
                             {cartItem && (
                               <div className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-[#1A1A19] text-white text-[8px] sm:text-[9px] rounded-full flex items-center justify-center border border-white font-mono font-black shadow-lg">
@@ -676,7 +678,7 @@ export default function POS() {
                         {item.imageUrl ? (
                           <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                         ) : (
-                          <span className="font-serif font-bold text-[#5A5A40] text-base sm:text-lg">{item.name[0]}</span>
+                          <span className="font-serif font-bold text-[#5A5A40] text-base sm:text-lg">{(item.name?.[0] || 'P').toUpperCase()}</span>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
