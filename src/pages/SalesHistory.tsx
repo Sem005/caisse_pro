@@ -8,6 +8,8 @@ import { motion, AnimatePresence } from 'motion/react';
 
 import { useTranslation } from 'react-i18next';
 
+import { toast } from 'sonner';
+
 export default function SalesHistory() {
   const { currentOrg } = useOrganization();
   const { t } = useTranslation();
@@ -16,6 +18,8 @@ export default function SalesHistory() {
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year'>('all');
   const [cashierFilter, setCashierFilter] = useState<string>('all');
+  const [paymentFilter, setPaymentFilter] = useState<string>('all');
+  const [showFilters, setShowFilters] = useState(false);
   const [expandedSale, setExpandedSale] = useState<string | null>(null);
   const [saleItems, setSaleItems] = useState<Record<string, any[]>>({});
   const [loadingItems, setLoadingItems] = useState<Record<string, boolean>>({});
@@ -99,8 +103,9 @@ export default function SalesHistory() {
         (s.customerName && s.customerName.toLowerCase().includes(search.toLowerCase()));
       
       const matchesCashier = cashierFilter === 'all' || s.cashierId === cashierFilter;
+      const matchesPayment = paymentFilter === 'all' || s.paymentMode === paymentFilter;
       
-      return matchesSearch && matchesCashier;
+      return matchesSearch && matchesCashier && matchesPayment;
     });
 
     if (sortConfig) {
@@ -145,46 +150,61 @@ export default function SalesHistory() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, dateFilter, cashierFilter]);
+  }, [search, dateFilter, cashierFilter, paymentFilter]);
 
   const handleExportCSV = () => {
-    const salesToExport = selectedIds.size > 0 
-      ? sales.filter(s => selectedIds.has(s.id))
-      : filteredSales;
+    try {
+      const salesToExport = selectedIds.size > 0 
+        ? sales.filter(s => selectedIds.has(s.id))
+        : filteredSales;
 
-    if (salesToExport.length === 0) return;
+      if (salesToExport.length === 0) {
+        toast.error(t('sales.no_sales_to_export') || 'Aucune vente à exporter');
+        return;
+      }
 
-    const headers = [
-      t('common.id'), 
-      t('common.date'), 
-      t('sales.customer'), 
-      t('sales.total'), 
-      t('pos.payment_method'), 
-      t('settings.role_cashier')
-    ];
-    const rows = salesToExport.map(sale => [
-      sale.id,
-      formatDate(sale.createdAt),
-      sale.customerName || t('pos.direct_sale'),
-      sale.total,
-      sale.paymentMode,
-      sale.cashierName
-    ]);
+      const headers = [
+        t('common.id'), 
+        t('common.date'), 
+        t('sales.customer'), 
+        t('sales.total'), 
+        t('pos.payment_method'), 
+        t('settings.role_cashier')
+      ];
+      const rows = salesToExport.map(sale => [
+        sale.id,
+        formatDate(sale.createdAt),
+        sale.customerName || t('pos.direct_sale') || 'Vente directe',
+        sale.total,
+        sale.paymentMode,
+        sale.cashierName || ''
+      ]);
 
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.map(cell => {
+          const content = String(cell ?? '').replace(/"/g, '""');
+          return `"${content}"`;
+        }).join(','))
+      ].join('\n');
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `sales_${new Date().toISOString().split('T')[0]}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+      // Add UTF-8 BOM for Excel compatibility
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `sales_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      toast.success(t('sales.export_success') || 'Exportation réussie');
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error(t('sales.export_error') || 'Erreur lors de l\'exportation');
+    }
   };
 
   const toggleSelectAll = () => {
@@ -351,7 +371,13 @@ export default function SalesHistory() {
               </select>
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E9299] w-3 h-3 sm:w-3.5 sm:h-3.5 pointer-events-none" />
             </div>
-            <button className="flex-none p-2.5 sm:p-3 rounded-xl bg-[#F5F5F0] text-[#8E9299] hover:text-[#1A1A1A] transition-all">
+            <button 
+              onClick={() => setShowFilters(!showFilters)}
+              className={cn(
+                "flex-none p-2.5 sm:p-3 rounded-xl transition-all",
+                showFilters ? "bg-[#5A5A40] text-white shadow-md" : "bg-[#F5F5F0] text-[#8E9299] hover:text-[#1A1A1A]"
+              )}
+            >
               <ListFilter className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
             <button 
@@ -363,6 +389,41 @@ export default function SalesHistory() {
             </button>
           </div>
         </div>
+
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden border-b border-[#E6E6E6] bg-[#FDFDFB]"
+            >
+              <div className="p-4 sm:p-6 flex flex-wrap gap-4 items-center">
+                <div className="space-y-1.5 flex-1 min-w-[200px]">
+                  <p className="text-[9px] font-black uppercase tracking-widest text-[#8E9299] ml-1">{t('pos.payment_method')}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(['all', 'cash', 'mobile_money', 'credit'] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        onClick={() => setPaymentFilter(mode)}
+                        className={cn(
+                          "px-3 py-1.5 rounded-lg text-[9px] font-bold uppercase tracking-widest transition-all border",
+                          paymentFilter === mode
+                            ? "bg-[#5A5A40] text-white border-[#5A5A40] shadow-sm"
+                            : "bg-white text-[#8E9299] border-[#E6E6E6] hover:bg-[#F5F5F0]"
+                        )}
+                      >
+                        {mode === 'all' ? t('sales.filters.all') :
+                         mode === 'cash' ? t('pos.cash') :
+                         mode === 'mobile_money' ? t('pos.mobile_money') : t('pos.credit')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="hidden md:flex bg-[#F5F5F0]/50 px-6 py-4 border-b border-[#E6E6E6] items-center gap-4">
           <div className="w-12 shrink-0 flex items-center justify-center border-r border-[#E6E6E6]">

@@ -128,12 +128,15 @@ function AppContent() {
 
 import ErrorBoundary from './components/ErrorBoundary';
 
+import { Toaster } from 'sonner';
+
 export default function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
         <OrganizationProvider>
           <AppContent />
+          <Toaster position="top-center" expand={true} richColors />
         </OrganizationProvider>
       </AuthProvider>
     </ErrorBoundary>

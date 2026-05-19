@@ -13,6 +13,8 @@ import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 
 import { useTranslation } from 'react-i18next';
 
+import { toast } from 'sonner';
+
 export default function Inventory() {
   const { currentOrg, userRole, rolePermissions } = useOrganization();
   const { user } = useAuth();
@@ -75,6 +77,59 @@ export default function Inventory() {
       unsubCategories();
     };
   }, [currentOrg]);
+
+  const handleExportCSV = () => {
+    try {
+      if (filteredProducts.length === 0) {
+        toast.error(t('inventory.no_products_to_export') || 'Aucun produit à exporter');
+        return;
+      }
+
+      const headers = [
+        t('inventory.table.product'),
+        t('inventory.table.category'),
+        t('inventory.table.barcode'),
+        t('inventory.table.stock'),
+        t('inventory.form.min_stock'),
+        t('inventory.form.buy_price'),
+        t('inventory.form.sell_price')
+      ];
+
+      const rows = filteredProducts.map(p => [
+        p.name,
+        p.category || t('inventory.unclassified'),
+        p.barcode || '',
+        p.stock,
+        p.minStock || 5,
+        p.buyPrice,
+        p.sellPrice
+      ]);
+
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.map(cell => {
+          const content = String(cell ?? '').replace(/"/g, '""');
+          return `"${content}"`;
+        }).join(','))
+      ].join('\n');
+
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `inventory_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      toast.success(t('inventory.export_success') || 'Inventaire exporté avec succès');
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error(t('common.error'));
+    }
+  };
 
   const handleBarcodeScan = (barcode: string) => {
     if (scannerTarget === 'search') {
@@ -307,7 +362,10 @@ export default function Inventory() {
             <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-3 h-3 sm:w-4 sm:h-4 pointer-events-none" />
           </div>
           <div className="flex gap-2 w-full md:w-auto">
-            <button className="flex-1 md:flex-none p-3.5 sm:p-4 bg-white border border-[#E6E6E6] rounded-xl sm:rounded-2xl text-[#5A5A40] hover:bg-[#F5F5F0] shadow-sm transition-all active:scale-95 flex items-center justify-center">
+            <button 
+              onClick={handleExportCSV}
+              className="flex-1 md:flex-none p-3.5 sm:p-4 bg-white border border-[#E6E6E6] rounded-xl sm:rounded-2xl text-[#5A5A40] hover:bg-[#F5F5F0] shadow-sm transition-all active:scale-95 flex items-center justify-center"
+            >
               <Download className="w-5 h-5" />
             </button>
           </div>
