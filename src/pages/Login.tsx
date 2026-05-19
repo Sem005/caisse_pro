@@ -123,27 +123,27 @@ export default function Login() {
         <div className="flex flex-col items-center text-center mb-12">
           <Logo className="scale-125 mb-4" />
           <p className="text-[#8E9299] mt-2 font-medium text-sm">
-            {isRegister ? t('login.subtitle_register') : t('login.subtitle_login')}
+            <span>{isRegister ? t('login.subtitle_register') : t('login.subtitle_login')}</span>
           </p>
         </div>
 
         {error && (
           <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-600 text-xs font-bold uppercase tracking-wider">
-            {error}
+            <span>{error}</span>
           </div>
         )}
 
         {success && (
           <div className="mb-6 p-5 rounded-3xl bg-emerald-50 border border-emerald-100 shadow-sm animate-in fade-in slide-in-from-top-4 duration-500">
             <p className="text-[11px] font-bold text-emerald-700 leading-relaxed italic text-center mb-4">
-              {success}
+              <span>{success}</span>
             </p>
             <button 
               onClick={handleResend}
               disabled={resendLoading}
               className="w-full py-2.5 bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {resendLoading ? t('common.loading') : t('login.resend_btn')}
+              {resendLoading ? <span>{t('common.loading')}</span> : <span>{t('login.resend_btn')}</span>}
             </button>
           </div>
         )}
@@ -152,7 +152,7 @@ export default function Login() {
           {isRegister && (
             <>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1">{t('login.form.full_name')}</label>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1"><span>{t('login.form.full_name')}</span></label>
                 <input
                   type="text"
                   required
@@ -163,7 +163,7 @@ export default function Login() {
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1">{t('login.form.invite_code')}</label>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1"><span>{t('login.form.invite_code')}</span></label>
                 <input
                   type="text"
                   value={inviteCode}
@@ -176,7 +176,7 @@ export default function Login() {
             </>
           )}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1">{t('login.form.email')}</label>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1"><span>{t('login.form.email')}</span></label>
             <input
               type="email"
               required
@@ -188,7 +188,7 @@ export default function Login() {
           </div>
           <div>
             <div className="flex items-center justify-between mb-1.5 ml-1">
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('login.form.password')}</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299]"><span>{t('login.form.password')}</span></label>
             </div>
             <div className="relative">
               <input
@@ -215,7 +215,7 @@ export default function Login() {
                   disabled={resetLoading}
                   className="text-[9px] font-bold text-[#5A5A40] hover:text-[#1A1A19] transition-colors disabled:opacity-50 uppercase tracking-widest"
                 >
-                  {resetLoading ? t('common.loading') : t('login.forgot_password')}
+                  {resetLoading ? <span>{t('common.loading')}</span> : <span>{t('login.forgot_password')}</span>}
                 </button>
               </div>
             )}
@@ -225,7 +225,7 @@ export default function Login() {
             disabled={loading}
             className="w-full bg-[#5A5A40] hover:bg-[#4A4A30] text-white py-4 rounded-2xl font-bold uppercase tracking-widest text-xs shadow-lg transition-all disabled:opacity-50"
           >
-            {loading ? t('common.loading') : isRegister ? t('login.register_submit') : t('login.login_submit')}
+            {loading ? <span>{t('common.loading')}</span> : isRegister ? <span>{t('login.register_submit')}</span> : <span>{t('login.login_submit')}</span>}
           </button>
         </form>
 
@@ -234,7 +234,7 @@ export default function Login() {
             <div className="w-full border-t border-[#E6E6E6]"></div>
           </div>
           <div className="relative flex justify-center text-xs">
-            <span className="px-2 bg-white text-[#8E9299] uppercase tracking-widest font-bold">{t('login.separator')}</span>
+            <span className="px-2 bg-white text-[#8E9299] uppercase tracking-widest font-bold"><span>{t('login.separator')}</span></span>
           </div>
         </div>
 
@@ -256,13 +256,13 @@ export default function Login() {
           onClick={() => setIsRegister(!isRegister)}
           className="w-full mt-6 text-[#8E9299] text-xs font-semibold hover:text-[#5A5A40] transition-colors"
         >
-          {isRegister ? t('login.have_account') : t('login.no_account')}
+          <span>{isRegister ? t('login.have_account') : t('login.no_account')}</span>
         </button>
       </motion.div>
 
       <footer className="mt-8 text-center">
         <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">
-          {t('login.footer')}
+          <span>{t('login.footer')}</span>
         </p>
       </footer>
     </div>

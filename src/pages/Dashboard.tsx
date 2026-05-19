@@ -208,9 +208,9 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
           <div className="hidden md:block mb-4">
             <LanguageSwitcher align="left" />
           </div>
-          <h2 className="text-2xl sm:text-4xl font-sans font-bold text-[#1A1A19] tracking-tight">{t('dashboard.title')}</h2>
+          <h2 className="text-2xl sm:text-4xl font-sans font-bold text-[#1A1A19] tracking-tight"><span>{t('dashboard.title')}</span></h2>
           <p className="text-[#8E9299] text-xs sm:text-base font-medium leading-relaxed">
-            {t('dashboard.welcome')}, <span className="text-[#5A5A40] font-bold">{currentOrg?.name}</span>. {t('dashboard.estate')}.
+            <span>{t('dashboard.welcome')}, <span className="text-[#5A5A40] font-bold">{currentOrg?.name}</span>. {t('dashboard.estate')}.</span>
           </p>
         </div>
         <button 
@@ -218,7 +218,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
           className="w-full sm:w-auto bg-[#1A1A19] text-white px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-3 hover:bg-black transition-all shadow-xl shadow-black/10 active:scale-95"
         >
           <TrendingUp className="w-4 h-4" />
-          {t('dashboard.share_report')}
+          <span>{t('dashboard.share_report')}</span>
         </button>
       </div>
 
@@ -244,8 +244,8 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
             </div>
             
             <div className="relative z-10">
-              <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] text-[#8E9299] mb-1 truncate">{card.label}</p>
-              <p className="text-xl sm:text-3xl font-mono font-bold tracking-tighter text-[#1A1A19] truncate">{card.value}</p>
+              <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] text-[#8E9299] mb-1 truncate"><span>{card.label}</span></p>
+              <p className="text-xl sm:text-3xl font-mono font-bold tracking-tighter text-[#1A1A19] truncate"><span>{card.value}</span></p>
             </div>
           </motion.div>
         ))}
@@ -258,8 +258,8 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
           
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-10 relative z-10">
             <div>
-              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]">{t('dashboard.sales_analytics')}</h3>
-              <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1">{t('dashboard.time_evolution')}</p>
+              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]"><span>{t('dashboard.sales_analytics')}</span></h3>
+              <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1"><span>{t('dashboard.time_evolution')}</span></p>
             </div>
             <div className="flex bg-[#F5F5F0] p-1 rounded-xl sm:p-1.5 sm:rounded-2xl border border-[#E6E6E6] w-full sm:w-auto">
               <button 
@@ -269,7 +269,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
                   timeRange === 'week' ? "bg-white text-[#1A1A19] shadow-md shadow-black/5" : "text-[#8E9299] hover:text-[#1A1A19]"
                 )}
               >
-                {t('dashboard.week')}
+                <span>{t('dashboard.week')}</span>
               </button>
               <button 
                 onClick={() => setTimeRange('month')}
@@ -278,7 +278,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
                   timeRange === 'month' ? "bg-white text-[#1A1A19] shadow-md shadow-black/5" : "text-[#8E9299] hover:text-[#1A1A19]"
                 )}
               >
-                {t('dashboard.month')}
+                <span>{t('dashboard.month')}</span>
               </button>
             </div>
           </div>
@@ -342,8 +342,8 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
           
           <div className="mb-6 sm:mb-8 relative z-10 flex justify-between items-center">
             <div>
-              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]">{t('dashboard.recent_sales')}</h3>
-              <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1">{t('dashboard.last_24h')}</p>
+              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]"><span>{t('dashboard.recent_sales')}</span></h3>
+              <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1"><span>{t('dashboard.last_24h')}</span></p>
             </div>
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F5F5F0] flex items-center justify-center">
               <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-[#5A5A40]" />
@@ -354,15 +354,15 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
             {recentSales.map((sale) => (
               <div key={sale.id} className="flex items-center gap-3 sm:gap-4 group cursor-default">
                 <div className="w-10 h-10 sm:w-12 sm:h-12 bg-[#F5F5F0] rounded-xl sm:rounded-2xl flex items-center justify-center font-serif text-base sm:text-lg font-bold text-[#5A5A40] border border-[#E6E6E6]/50 transition-transform group-hover:scale-105 shrink-0">
-                  {(sale.cashierName?.[0] || sale.userName?.[0] || 'C').toUpperCase()}
+                  <span>{(sale.cashierName?.[0] || sale.userName?.[0] || 'C').toUpperCase()}</span>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs sm:text-sm font-bold text-[#1A1A19] truncate">{sale.customerName || t('pos.direct_sale')}</p>
-                  <p className="text-[8px] text-[#8E9299] font-medium uppercase tracking-[0.05em] mt-0.5 truncate">{formatDate(sale.createdAt)}</p>
+                  <p className="text-xs sm:text-sm font-bold text-[#1A1A19] truncate pr-4"><span>{sale.customerName || t('pos.direct_sale')}</span></p>
+                  <p className="text-[8px] text-[#8E9299] font-medium uppercase tracking-[0.05em] mt-0.5 truncate"><span>{formatDate(sale.createdAt)}</span></p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-xs sm:text-sm font-mono font-bold text-[#1A1A19]">{formatCurrency(sale.total, currentOrg?.currency)}</p>
-                  <span className="hidden sm:inline-block text-[9px] font-black uppercase tracking-widest text-[#8E9299] opacity-0 group-hover:opacity-100 transition-opacity">{t('common.details')}</span>
+                  <p className="text-xs sm:text-sm font-mono font-bold text-[#1A1A19]"><span>{formatCurrency(sale.total, currentOrg?.currency)}</span></p>
+                  <span className="hidden sm:inline-block text-[9px] font-black uppercase tracking-widest text-[#8E9299] opacity-0 group-hover:opacity-100 transition-opacity"><span>{t('common.details')}</span></span>
                 </div>
               </div>
             ))}
@@ -371,8 +371,8 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
                 <div className="w-16 h-16 bg-[#F5F5F0] rounded-full flex items-center justify-center mb-4">
                   <ShoppingBag className="w-8 h-8 text-[#E6E6E6]" />
                 </div>
-                <p className="text-sm font-bold text-[#1A1A19]">{t('dashboard.no_recent_activity')}</p>
-                <p className="text-[10px] text-[#8E9299] font-medium mt-1">{t('dashboard.sales_will_appear')}</p>
+                <p className="text-sm font-bold text-[#1A1A19]"><span>{t('dashboard.no_recent_activity')}</span></p>
+                <p className="text-[10px] text-[#8E9299] font-medium mt-1"><span>{t('dashboard.sales_will_appear')}</span></p>
               </div>
             )}
           </div>
@@ -381,7 +381,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
             onClick={onViewHistory}
             className="w-full mt-8 py-4 px-6 rounded-2xl border-2 border-[#F5F5F0] text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299] hover:bg-[#F5F5F0] hover:text-[#1A1A19] transition-all"
           >
-            {t('dashboard.view_all')}
+            <span>{t('dashboard.view_all')}</span>
           </button>
         </div>
       </div>
@@ -396,13 +396,13 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
               <Package className="w-5 h-5 sm:w-6 sm:h-6 text-amber-600" />
             </div>
             <div>
-              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]">{t('dashboard.low_stock_alerts')}</h3>
-              <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1">{t('dashboard.items_to_restock')}</p>
+              <h3 className="text-xl sm:text-2xl font-sans font-bold text-[#1A1A19]"><span>{t('dashboard.low_stock_alerts')}</span></h3>
+              <p className="text-[9px] sm:text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mt-1"><span>{t('dashboard.items_to_restock')}</span></p>
             </div>
           </div>
           {lowStockProducts.length > 0 && (
             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] bg-amber-50 text-amber-600 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl border border-amber-100 shadow-sm animate-pulse w-full sm:w-auto text-center">
-              {stats.lowStock} {t('dashboard.critical_products')}
+              <span>{stats.lowStock} {t('dashboard.critical_products')}</span>
             </span>
           )}
         </div>
@@ -417,7 +417,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
                 📦
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm sm:text-base font-bold text-[#1A1A19] truncate">{product.name}</p>
+                <p className="text-sm sm:text-base font-bold text-[#1A1A19] truncate pr-4"><span>{product.name}</span></p>
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1 sm:mt-1.5">
                   <span className={cn(
                     "text-[8px] sm:text-[10px] font-black uppercase tracking-widest px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-lg border whitespace-nowrap",
@@ -425,9 +425,9 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
                       ? "bg-red-50 text-red-600 border-red-100" 
                       : "bg-amber-50 text-amber-600 border-amber-100"
                   )}>
-                    {product.stock <= 0 ? t('pos.out_of_stock_abbrev') : `${t('inventory.table.stock')}: ${product.stock}`}
+                    <span>{product.stock <= 0 ? t('pos.out_of_stock_abbrev') : `${t('inventory.table.stock')}: ${product.stock}`}</span>
                   </span>
-                  <span className="text-[8px] sm:text-[10px] font-bold text-[#8E9299] uppercase tracking-tighter opacity-60 whitespace-nowrap">{t('inventory.form.min_stock_abbrev')}: {product.minStock || 5}</span>
+                  <span className="text-[8px] sm:text-[10px] font-bold text-[#8E9299] uppercase tracking-tighter opacity-60 whitespace-nowrap"><span>{t('inventory.form.min_stock_abbrev')}: {product.minStock || 5}</span></span>
                 </div>
               </div>
             </div>

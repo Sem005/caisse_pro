@@ -52,9 +52,9 @@ export default function VerificationBanner() {
               <ShieldAlert className="w-4 h-4 text-amber-500" />
             </div>
             <div className="text-left">
-              <p className="text-[10px] font-black uppercase tracking-widest text-white">{t('login.verification.title')}</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-white"><span>{t('login.verification.title')}</span></p>
               <p className="text-[9px] text-[#8E9299] font-bold uppercase tracking-tight mt-0.5">
-                {t('login.verification.subtitle', { email: user.email })}
+                <span>{t('login.verification.subtitle', { email: user.email })}</span>
               </p>
             </div>
           </div>
@@ -67,11 +67,11 @@ export default function VerificationBanner() {
                 className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-2 transition-all disabled:opacity-50"
               >
                 {loading ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                {t('login.verification.resend')}
+                <span>{t('login.verification.resend')}</span>
               </button>
             ) : (
               <span className="px-4 py-2 bg-emerald-500/10 text-emerald-500 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                {t('login.verification.sent')}
+                <span>{t('login.verification.sent')}</span>
               </span>
             )}
             
@@ -81,7 +81,7 @@ export default function VerificationBanner() {
               className="px-4 py-2 bg-[#5A5A40] hover:bg-[#4A4A30] rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-2 transition-all shadow-lg active:scale-95"
             >
               <RefreshCw className={loading ? "w-3 h-3 animate-spin" : "w-3 h-3"} />
-              {t('login.verification.refresh')}
+              <span>{t('login.verification.refresh')}</span>
             </button>
 
             <button 

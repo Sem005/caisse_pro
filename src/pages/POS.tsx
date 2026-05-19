@@ -366,7 +366,7 @@ export default function POS() {
                 className="flex-1 sm:flex-none px-4 sm:px-6 py-3 sm:py-4 bg-white border border-[#E6E6E6] rounded-xl sm:rounded-2xl text-[#5A5A40] hover:bg-[#F5F5F0] transition-all shadow-sm flex items-center justify-center gap-2 font-bold text-[9px] sm:text-[10px] uppercase tracking-widest active:scale-95"
               >
                 <Scan className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="hidden xs:inline sm:hidden lg:inline">{t('pos.scan')}</span>
+                <span className="hidden xs:inline sm:hidden lg:inline"><span>{t('pos.scan')}</span></span>
               </button>
               <button
                 onClick={() => {
@@ -380,10 +380,10 @@ export default function POS() {
                 className="lg:hidden flex-1 sm:flex-none px-4 sm:px-6 py-3 sm:py-4 bg-[#1A1A19] text-white rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 font-bold text-[9px] sm:text-[10px] uppercase tracking-widest shadow-xl relative active:scale-95"
               >
                 <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5" />
-                {t('pos.cart')}
+                <span>{t('pos.cart')}</span>
                 {cart.length > 0 && (
                   <span className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-[#5A5A40] text-white text-[8px] sm:text-[10px] rounded-full flex items-center justify-center animate-bounce">
-                    {cart.reduce((s, i) => s + i.quantity, 0)}
+                    <span>{cart.reduce((s, i) => s + i.quantity, 0)}</span>
                   </span>
                 )}
               </button>
@@ -404,7 +404,7 @@ export default function POS() {
                         : "bg-white border-[#E6E6E6] text-[#8E9299] hover:border-[#1A1A19] hover:text-[#1A1A19]"
                     )}
                   >
-                    {t('pos.all_categories')}
+                    <span>{t('pos.all_categories')}</span>
                   </button>
                   {categories.map(cat => (
                     <button
@@ -417,7 +417,7 @@ export default function POS() {
                           : "bg-white border-[#E6E6E6] text-[#8E9299] hover:border-[#1A1A19] hover:text-[#1A1A19]"
                       )}
                     >
-                      {cat.name}
+                      <span>{cat.name}</span>
                     </button>
                   ))}
                 </div>
@@ -428,13 +428,13 @@ export default function POS() {
                   <thead>
                     <tr className="bg-[#FDFDFB]">
                   <th className="hidden lg:table-cell pl-6 pr-2 py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 w-10 text-center border-b border-[#F5F5F0]">#</th>
-                  <th className="hidden sm:table-cell px-2 py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 w-14 border-b border-[#F5F5F0]">{t('inventory.table.image', { defaultValue: 'Image' })}</th>
+                  <th className="hidden sm:table-cell px-2 py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 w-14 border-b border-[#F5F5F0]"><span>{t('inventory.table.image', { defaultValue: 'Image' })}</span></th>
                   <th 
                     className="px-4 py-3 sm:py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors border-b border-[#F5F5F0]"
                     onClick={() => requestSort('name')}
                   >
                     <div className="flex items-center gap-1">
-                       {t('inventory.table.product')}
+                       <span>{t('inventory.table.product')}</span>
                        {sortConfig?.key === 'name' ? (
                          <span className="text-emerald-500 font-bold">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
                        ) : <ArrowUpRight className="w-2 sm:w-2.5 h-2 sm:h-2.5 opacity-20" />}
@@ -445,7 +445,7 @@ export default function POS() {
                     onClick={() => requestSort('stock')}
                   >
                     <div className="flex items-center gap-1">
-                      {t('inventory.table.stock')}
+                      <span>{t('inventory.table.stock')}</span>
                       {sortConfig?.key === 'stock' ? (
                         <span className="text-emerald-500 font-bold">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
                       ) : <ArrowUpRight className="w-2.5 h-2.5 opacity-20" />}
@@ -456,13 +456,13 @@ export default function POS() {
                     onClick={() => requestSort('sellPrice')}
                   >
                     <div className="flex items-center gap-1">
-                      {t('inventory.table.price')}
+                      <span>{t('inventory.table.price')}</span>
                       {sortConfig?.key === 'sellPrice' ? (
                         <span className="text-emerald-500 font-bold">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
                       ) : <ArrowUpRight className="w-2 sm:w-2.5 h-2 sm:h-2.5 opacity-20" />}
                     </div>
                   </th>
-                  <th className="pl-4 pr-4 sm:pr-6 py-3 sm:py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 text-right w-20 sm:w-32 border-b border-[#F5F5F0]">{t('common.actions')}</th>
+                  <th className="pl-4 pr-4 sm:pr-6 py-3 sm:py-4 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299]/70 text-right w-20 sm:w-32 border-b border-[#F5F5F0]"><span>{t('common.actions')}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F5F0]">
@@ -660,7 +660,7 @@ export default function POS() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2 sm:gap-3">
                     <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
-                    <h3 className="text-lg sm:text-xl font-serif font-bold">{t('pos.cart')}</h3>
+                    <h3 className="text-lg sm:text-xl font-serif font-bold"><span>{t('pos.cart')}</span></h3>
                   </div>
                   <div className="flex items-center gap-1 sm:gap-2">
                     <button 
@@ -671,11 +671,11 @@ export default function POS() {
                       <Trash2 className="w-3 h-3 sm:w-4 sm:h-4" />
                     </button>
                     <span className="px-2 sm:px-3 py-0.5 sm:py-1 bg-white/10 rounded-full text-[8px] sm:text-[10px] font-mono font-bold tracking-tighter uppercase">
-                      {cart.length} {t('sales.items')}
+                      <span>{cart.length} {t('sales.items')}</span>
                     </span>
                   </div>
                 </div>
-                <p className="text-[8px] sm:text-[10px] text-white/40 font-bold uppercase tracking-[0.2em]">{t('pos.secure_transaction')}</p>
+                <p className="text-[8px] sm:text-[10px] text-white/40 font-bold uppercase tracking-[0.2em]"><span>{t('pos.secure_transaction')}</span></p>
               </div>
             </div>
 
@@ -739,7 +739,7 @@ export default function POS() {
 
             <div className="p-6 sm:p-8 border-t border-[#E6E6E6] bg-white space-y-4 sm:space-y-6 shadow-[0_-10px_40px_rgba(0,0,0,0.02)]">
               <div className="space-y-3 sm:space-y-4">
-                <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]">{t('pos.payment_method')}</p>
+                <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.2em] text-[#8E9299]"><span>{t('pos.payment_method')}</span></p>
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   {[
                     { id: 'cash', label: t('pos.cash'), icon: Wallet },
@@ -757,7 +757,7 @@ export default function POS() {
                       )}
                     >
                       <mode.icon className={cn("w-4 h-4 sm:w-5 sm:h-5", paymentMode === mode.id ? "text-white" : "text-[#5A5A40]")} />
-                      <span className="text-[8px] sm:text-[10px] uppercase font-bold tracking-widest">{mode.label}</span>
+                      <span className="text-[8px] sm:text-[10px] uppercase font-bold tracking-widest"><span>{mode.label}</span></span>
                     </button>
                   ))}
                 </div>
@@ -777,12 +777,12 @@ export default function POS() {
               <div className="space-y-2 sm:space-y-3 pt-4 sm:pt-6 border-t border-[#F5F5F0]" ref={checkoutRef}>
                 <div className="flex justify-between items-center text-[9px] sm:text-[11px] text-[#8E9299] font-bold uppercase tracking-[0.2em]">
                   <span>{t('pos.total_sum')}</span>
-                  <span className="font-mono text-xs sm:text-sm">{formatCurrency(total, currentOrg?.currency)}</span>
+                  <span className="font-mono text-xs sm:text-sm"><span>{formatCurrency(total, currentOrg?.currency)}</span></span>
                 </div>
                 <div className="flex justify-between items-center bg-[#F5F5F0]/50 p-3 sm:p-4 rounded-xl sm:rounded-2xl">
-                  <span className="text-[#1A1A1A] font-bold uppercase tracking-[0.2em] text-[8px] sm:text-[10px]">{t('pos.net_to_receive')}</span>
+                  <span className="text-[#1A1A1A] font-bold uppercase tracking-[0.2em] text-[8px] sm:text-[10px]"><span>{t('pos.net_to_receive')}</span></span>
                   <span className="text-2xl sm:text-3xl font-mono font-bold text-[#1A1A19] tracking-tighter">
-                    {formatCurrency(total, currentOrg?.currency)}
+                    <span>{formatCurrency(total, currentOrg?.currency)}</span>
                   </span>
                 </div>
               </div>
@@ -802,9 +802,9 @@ export default function POS() {
                 {loading ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" /> : 
                  success ? <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 animate-in zoom-in" /> : 
                  isConfirming ? (
-                   <>{t('pos.checkout_confirm')} <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" /></>
+                   <><span>{t('pos.checkout_confirm')}</span> <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" /></>
                  ) : (
-                   <>{t('pos.checkout')} <ArrowUpRight className="w-3 h-3 sm:w-4 sm:h-4" /></>
+                   <><span>{t('pos.checkout')}</span> <ArrowUpRight className="w-3 h-3 sm:w-4 sm:h-4" /></>
                  )}
               </button>
             </div>

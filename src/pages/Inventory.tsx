@@ -304,8 +304,8 @@ export default function Inventory() {
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sm:gap-6">
         <div>
-          <h2 className="text-2xl sm:text-4xl font-sans font-bold text-[#1A1A19]">{t('inventory.title')}</h2>
-          <p className="text-xs sm:text-base text-[#8E9299] mt-1">{t('inventory.subtitle')}</p>
+          <h2 className="text-2xl sm:text-4xl font-sans font-bold text-[#1A1A19]"><span>{t('inventory.title')}</span></h2>
+          <p className="text-xs sm:text-base text-[#8E9299] mt-1"><span>{t('inventory.subtitle')}</span></p>
         </div>
         <div className="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto">
           {canManageCategories && (
@@ -313,7 +313,7 @@ export default function Inventory() {
               onClick={() => setIsCatModalOpen(true)}
               className="flex-1 sm:flex-none px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl border border-[#E6E6E6] bg-white flex items-center justify-center gap-2 font-bold text-[9px] sm:text-[10px] uppercase tracking-widest hover:bg-[#F5F5F0] transition-all text-[#5A5A40] shadow-sm"
             >
-              <Tags className="w-4 h-4" /> {t('inventory.categories')}
+              <Tags className="w-4 h-4" /> <span>{t('inventory.categories')}</span>
             </button>
           )}
           {canEdit && (
@@ -321,7 +321,7 @@ export default function Inventory() {
               onClick={() => handleOpenModal()}
               className="flex-1 sm:flex-none bg-[#1A1A19] text-white px-4 sm:px-8 py-3.5 sm:py-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 font-bold text-[9px] sm:text-[10px] uppercase tracking-widest hover:bg-black transition-all shadow-xl shadow-black/10 active:scale-95"
             >
-              <Plus className="w-5 h-5" /> {t('inventory.add_product')}
+              <Plus className="w-5 h-5" /> <span>{t('inventory.add_product')}</span>
             </button>
           )}
         </div>
@@ -378,13 +378,13 @@ export default function Inventory() {
               <thead>
                 <tr className="border-b border-[#F5F5F0] bg-[#FDFDFB]">
                   <th className="hidden lg:table-cell px-8 py-5 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] w-16">#</th>
-                  <th className="hidden sm:table-cell px-4 py-5 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] w-20">{t('inventory.table.image')}</th>
+                  <th className="hidden sm:table-cell px-4 py-5 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] w-20"><span>{t('inventory.table.image')}</span></th>
                   <th 
                     className="px-4 sm:px-6 py-4 sm:py-5 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] cursor-pointer hover:text-[#5A5A40] transition-colors"
                     onClick={() => requestSort('name')}
                   >
                     <div className="flex items-center gap-2">
-                       {t('inventory.table.product')}
+                       <span>{t('inventory.table.product')}</span>
                        {sortConfig?.key === 'name' && <span className="text-[8px]">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                     </div>
                   </th>
@@ -393,7 +393,7 @@ export default function Inventory() {
                     onClick={() => requestSort('category')}
                   >
                     <div className="flex items-center gap-2">
-                       {t('inventory.table.category')}
+                       <span>{t('inventory.table.category')}</span>
                        {sortConfig?.key === 'category' && <span className="text-[8px]">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                     </div>
                   </th>
@@ -402,7 +402,7 @@ export default function Inventory() {
                     onClick={() => requestSort('stock')}
                   >
                     <div className="flex items-center gap-2">
-                      {t('inventory.table.stock')}
+                      <span>{t('inventory.table.stock')}</span>
                       {sortConfig?.key === 'stock' && <span className="text-[8px]">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                     </div>
                   </th>
@@ -411,11 +411,11 @@ export default function Inventory() {
                     onClick={() => requestSort('sellPrice')}
                   >
                     <div className="flex items-center gap-2">
-                      {t('inventory.table.price')}
+                      <span>{t('inventory.table.price')}</span>
                       {sortConfig?.key === 'sellPrice' && <span className="text-[8px]">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>}
                     </div>
                   </th>
-                  <th className="px-4 sm:px-8 py-4 sm:py-5 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] text-right">{t('common.actions')}</th>
+                  <th className="px-4 sm:px-8 py-4 sm:py-5 text-[8px] sm:text-[9px] font-black uppercase tracking-[0.2em] text-[#8E9299] text-right"><span>{t('common.actions')}</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F5F0]">
@@ -452,14 +452,14 @@ export default function Inventory() {
                             {(p.name?.[0] || 'P').toUpperCase()}
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="text-xs sm:text-sm font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors truncate">{p.name}</span>
-                            {p.barcode && <span className="text-[7px] sm:text-[8px] font-mono text-[#8E9299] tracking-tighter truncate">{p.barcode}</span>}
+                            <span className="text-xs sm:text-sm font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors truncate pr-4"><span>{p.name}</span></span>
+                            {p.barcode && <span className="text-[7px] sm:text-[8px] font-mono text-[#8E9299] tracking-tighter truncate"><span>{p.barcode}</span></span>}
                           </div>
                         </div>
                       </td>
                       <td className="hidden lg:table-cell px-6 py-5">
                         <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] bg-[#F5F5F0] px-2 py-1 rounded-lg">
-                          {p.category || t('inventory.unclassified')}
+                          <span>{p.category || t('inventory.unclassified')}</span>
                         </span>
                       </td>
                       <td className="px-4 sm:px-6 py-4 sm:py-5">
@@ -470,7 +470,7 @@ export default function Inventory() {
                             p.stock <= (p.minStock || 5) ? "bg-amber-50 text-amber-600 animate-pulse" : 
                             "bg-emerald-50 text-emerald-600"
                           )}>
-                            {p.stock} <span className="hidden xs:inline ml-1">{t('pos.units')}</span>
+                            <span>{p.stock}</span> <span className="hidden xs:inline ml-1"><span>{t('pos.units')}</span></span>
                           </div>
                           <div className="hidden sm:flex opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                             <button 

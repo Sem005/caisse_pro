@@ -30,7 +30,7 @@ function AppContent() {
       <div className="min-h-screen flex items-center justify-center bg-[#F5F5F0]">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-10 h-10 text-[#5A5A40] animate-spin" />
-          <p className="text-[#8E9299] font-serif italic">{t('common.loading')}</p>
+          <p className="text-[#8E9299] font-serif italic"><span>{t('common.loading')}</span></p>
         </div>
       </div>
     );
@@ -58,16 +58,16 @@ function AppContent() {
           <div className="max-w-5xl mx-auto space-y-12 pb-24">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b border-[#E6E6E6] pb-10 animate-in fade-in slide-in-from-top-4 duration-700">
               <div>
-                <h2 className="text-4xl font-serif font-bold text-[#1A1A19]">{t('settings.title')}</h2>
-                <p className="text-[#8E9299] mt-2 font-medium">{t('settings.subtitle')}</p>
+                <h2 className="text-4xl font-serif font-bold text-[#1A1A19]"><span>{t('settings.title')}</span></h2>
+                <p className="text-[#8E9299] mt-2 font-medium"><span>{t('settings.subtitle')}</span></p>
               </div>
               <div className="flex items-center gap-3 bg-white p-2 rounded-2xl border border-[#E6E6E6] shadow-sm">
                 <div className="w-10 h-10 rounded-xl bg-[#F5F5F0] flex items-center justify-center">
                   <Settings className="w-5 h-5 text-[#5A5A40]" />
                 </div>
                 <div className="pr-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-[#8E9299]">{t('common.details')}</p>
-                  <p className="text-xs font-bold text-[#1A1A19]">v1.0.4 Platinum</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-[#8E9299]"><span>{t('common.details')}</span></p>
+                  <p className="text-xs font-bold text-[#1A1A19]"><span>v1.0.4 Platinum</span></p>
                 </div>
               </div>
             </div>
@@ -80,9 +80,9 @@ function AppContent() {
                     <Zap className="w-6 h-6 text-emerald-500" />
                   </div>
                   <div className="relative z-10">
-                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600 mb-2">{t('settings.admin_access')}</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600 mb-2"><span>{t('settings.admin_access')}</span></p>
                     <p className="text-sm text-emerald-800 leading-relaxed max-w-2xl">
-                      {t('settings.admin_message')}
+                      <span>{t('settings.admin_message')}</span>
                     </p>
                   </div>
                 </div>
@@ -99,10 +99,10 @@ function AppContent() {
                       <div className="w-24 h-24 bg-[#F5F5F0] rounded-[48px] flex items-center justify-center mb-8">
                         <Users className="w-12 h-12 text-[#E6E6E6] opacity-30" />
                       </div>
-                      <h3 className="text-xl font-serif font-bold text-[#1A1A19] mb-2">{t('settings.team_mgmt')}</h3>
-                      <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] font-bold mb-4">{t('settings.restricted_access')}</p>
+                      <h3 className="text-xl font-serif font-bold text-[#1A1A19] mb-2"><span>{t('settings.team_mgmt')}</span></h3>
+                      <p className="text-[10px] text-[#8E9299] uppercase tracking-[0.2em] font-bold mb-4"><span>{t('settings.restricted_access')}</span></p>
                       <p className="text-sm text-[#8E9299] max-w-xs leading-relaxed italic">
-                        {t('settings.owner_only_message')}
+                        <span>{t('settings.owner_only_message')}</span>
                       </p>
                     </div>
                   )}
