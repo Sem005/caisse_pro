@@ -246,7 +246,10 @@ export default function TeamManagement() {
         
         {activeView === 'members' && (
           <button 
-            onClick={() => setShowInvite(true)}
+            onClick={() => {
+              console.log("Opening invite modal...");
+              setShowInvite(true);
+            }}
             className="flex items-center justify-center gap-2 sm:gap-3 px-6 sm:px-8 py-3.5 sm:py-4 bg-[#1A1A19] text-white rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] hover:bg-black transition-all shadow-xl shadow-black/10 active:scale-95 group"
           >
             <UserPlus className="w-3.5 h-3.5 sm:w-4 h-4 transition-transform group-hover:scale-110" /> 
@@ -538,29 +541,35 @@ export default function TeamManagement() {
       </div>
 
       {/* Modals and Overlays */}
-      <InviteMemberModal 
-        isOpen={showInvite}
-        onClose={() => setShowInvite(false)}
-        inviteData={inviteData}
-        setInviteData={setInviteData}
-        handleInvite={handleInvite}
-        submitting={submitting}
-        t={t}
-        ROLES={ROLES}
-      />
+      {showInvite && createPortal(
+        <InviteMemberModal 
+          isOpen={showInvite}
+          onClose={() => setShowInvite(false)}
+          inviteData={inviteData}
+          setInviteData={setInviteData}
+          handleInvite={handleInvite}
+          submitting={submitting}
+          t={t}
+          ROLES={ROLES}
+        />,
+        document.body
+      )}
 
-      <InviteSuccessModal 
-        isOpen={showInviteSuccess}
-        onClose={() => setShowInviteSuccess(false)}
-        lastInviteCode={lastInviteCode}
-        lastInvitedEmail={lastInvitedEmail}
-        getInviteLink={getInviteLink}
-        shareByEmail={shareByEmail}
-        shareByWhatsApp={shareByWhatsApp}
-        copyToClipboard={copyToClipboard}
-        copied={copied}
-        t={t}
-      />
+      {showInviteSuccess && createPortal(
+        <InviteSuccessModal 
+          isOpen={showInviteSuccess}
+          onClose={() => setShowInviteSuccess(false)}
+          lastInviteCode={lastInviteCode}
+          lastInvitedEmail={lastInvitedEmail}
+          getInviteLink={getInviteLink}
+          shareByEmail={shareByEmail}
+          shareByWhatsApp={shareByWhatsApp}
+          copyToClipboard={copyToClipboard}
+          copied={copied}
+          t={t}
+        />,
+        document.body
+      )}
 
       <DeleteConfirmationModal
         isOpen={!!memberToDelete}
@@ -576,11 +585,10 @@ export default function TeamManagement() {
 
 // Sub-components for better organization and animation handling
 function InviteMemberModal({ isOpen, onClose, inviteData, setInviteData, handleInvite, submitting, t, ROLES }: any) {
-  if (typeof document === 'undefined') return null;
-  return createPortal(
+  return (
     <AnimatePresence mode="wait">
       {isOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -592,10 +600,11 @@ function InviteMemberModal({ isOpen, onClose, inviteData, setInviteData, handleI
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            className="bg-white rounded-[40px] w-full max-w-lg shadow-[0_32px_128px_-12px_rgba(0,0,0,0.6)] relative overflow-hidden flex flex-col"
+            className="bg-white rounded-[40px] w-full max-w-lg shadow-[0_32px_128px_-12px_rgba(0,0,0,0.6)] relative overflow-hidden flex flex-col z-[10001]"
           >
             <div className="p-8 md:p-10">
               <button 
+                type="button"
                 onClick={onClose}
                 className="absolute top-6 right-6 p-3 text-[#E6E6E6] hover:text-[#1A1A19] hover:bg-[#F5F5F0] rounded-xl transition-all active:scale-90"
               >
@@ -621,7 +630,7 @@ function InviteMemberModal({ isOpen, onClose, inviteData, setInviteData, handleI
                         type="email"
                         value={inviteData.email}
                         onChange={e => setInviteData({...inviteData, email: e.target.value})}
-                        className="w-full pl-14 pr-6 py-4.5 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40] focus:bg-white outline-none text-sm font-bold transition-all"
+                        className="w-full pl-14 pr-6 py-4.5 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40] focus:bg-white outline-none text-sm font-bold transition-all text-[#1A1A19]"
                         placeholder="nom@exemple.com"
                       />
                     </div>
@@ -631,7 +640,7 @@ function InviteMemberModal({ isOpen, onClose, inviteData, setInviteData, handleI
                     <input 
                       value={inviteData.name}
                       onChange={e => setInviteData({...inviteData, name: e.target.value})}
-                      className="w-full px-6 py-4.5 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40] focus:bg-white outline-none text-sm font-bold transition-all"
+                      className="w-full px-6 py-4.5 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40] focus:bg-white outline-none text-sm font-bold transition-all text-[#1A1A19]"
                       placeholder="Jean Dupont"
                     />
                   </div>
@@ -683,7 +692,7 @@ function InviteMemberModal({ isOpen, onClose, inviteData, setInviteData, handleI
                   </button>
                   <button 
                     disabled={submitting}
-                    className="flex-[2] py-4.5 bg-[#1A1A19] text-white rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-black transition-all flex items-center justify-center gap-3 shadow-xl shadow-black/20"
+                    className="flex-[2] py-4.5 bg-[#1A1A19] text-white rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-black transition-all flex items-center justify-center gap-3 shadow-xl shadow-black/20 disabled:opacity-50"
                   >
                     {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <>{t('common.confirm')} <ChevronRight className="w-4 h-4" /></>}
                   </button>
@@ -693,14 +702,12 @@ function InviteMemberModal({ isOpen, onClose, inviteData, setInviteData, handleI
           </motion.div>
         </div>
       )}
-    </AnimatePresence>,
-    document.body
+    </AnimatePresence>
   );
 }
 
 function InviteSuccessModal({ isOpen, onClose, lastInviteCode, lastInvitedEmail, shareByEmail, shareByWhatsApp, copyToClipboard, copied, t }: any) {
-  if (typeof document === 'undefined') return null;
-  return createPortal(
+  return (
     <AnimatePresence mode="wait">
       {isOpen && (
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
@@ -715,7 +722,7 @@ function InviteSuccessModal({ isOpen, onClose, lastInviteCode, lastInvitedEmail,
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            className="bg-white rounded-[40px] w-full max-w-md shadow-2xl relative overflow-hidden"
+            className="bg-white rounded-[40px] w-full max-w-md shadow-2xl relative overflow-hidden z-[10001]"
           >
             <div className="p-8 md:p-10 text-center">
               <div className="w-20 h-20 bg-emerald-500 rounded-[32px] flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald-500/30 scale-110">
@@ -725,7 +732,7 @@ function InviteSuccessModal({ isOpen, onClose, lastInviteCode, lastInvitedEmail,
               <h3 className="text-2xl font-sans font-bold text-[#1A1A19] mb-2">{t('team.share.title')}</h3>
               <p className="text-[#8E9299] text-[10px] font-black uppercase tracking-[0.2em] mb-4">{t('team.share.subtitle')}</p>
               
-              <div className="p-4 bg-[#F5F5F0] rounded-2xl mb-4">
+              <div className="p-4 bg-[#F5F5F0] rounded-2xl mb-4 text-[#1A1A19]">
                 <p className="text-[11px] text-[#5A5A40] font-medium leading-relaxed italic mb-4">
                   {t('team.share.explanation')}
                 </p>
@@ -739,7 +746,7 @@ function InviteSuccessModal({ isOpen, onClose, lastInviteCode, lastInvitedEmail,
                 <div className="flex gap-3">
                   <button 
                     onClick={shareByEmail}
-                    className="flex-1 py-4 bg-white border-2 border-[#E6E6E6] rounded-2xl text-[9px] font-black uppercase tracking-[0.1em] hover:border-[#5A5A40] hover:text-[#5A5A40] transition-all flex items-center justify-center gap-2"
+                    className="flex-1 py-4 bg-white border-2 border-[#E6E6E6] rounded-2xl text-[9px] font-black uppercase tracking-[0.1em] hover:border-[#5A5A40] hover:text-[#5A5A40] transition-all flex items-center justify-center gap-2 text-[#1A1A19]"
                   >
                     <Mail className="w-3.5 h-3.5" />
                     {t('team.share.button_email')}
@@ -776,7 +783,6 @@ function InviteSuccessModal({ isOpen, onClose, lastInviteCode, lastInvitedEmail,
           </motion.div>
         </div>
       )}
-    </AnimatePresence>,
-    document.body
+    </AnimatePresence>
   );
 }
