@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { collection, query, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
@@ -63,23 +64,25 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
     }
   };
 
-  return (
-    <AnimatePresence>
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <AnimatePresence mode="wait">
       {isOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
-            className="bg-white rounded-[40px] w-full max-w-md overflow-hidden shadow-2xl border border-[#E6E6E6]"
+            className="bg-white rounded-[40px] w-full max-w-md overflow-hidden shadow-2xl border border-[#E6E6E6] z-[10001]"
           >
             <div className="bg-[#1A1A19] p-8 flex justify-between items-center text-white relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 blur-2xl" />
               <div className="relative z-10">
                 <h3 className="text-2xl font-serif font-bold flex items-center gap-3">
-                  <Tags className="w-6 h-6 text-[#5A5A40]" /> {t('inventory.manage_categories')}
+                  <Tags className="w-6 h-6 text-[#5A5A40]" /> <span>{t('inventory.manage_categories')}</span>
                 </h3>
-                <p className="text-[10px] text-white/40 uppercase tracking-[0.2em] mt-1 font-bold">{t('settings.public_profile')}</p>
+                <p className="text-[10px] text-white/40 uppercase tracking-[0.2em] mt-1 font-bold"><span>{t('settings.public_profile')}</span></p>
               </div>
               <button 
                 onClick={onClose}
@@ -112,8 +115,8 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
                 {categories.length === 0 ? (
                   <div className="py-12 text-center bg-[#FDFDFB] rounded-3xl border-2 border-dashed border-[#E6E6E6]">
                     <Tags className="w-12 h-12 text-[#E6E6E6] mx-auto mb-4 opacity-20" />
-                    <p className="text-sm font-bold text-[#1A1A19]">{t('dashboard.no_recent_activity')}</p>
-                    <p className="text-[10px] text-[#8E9299] uppercase tracking-widest mt-1">{t('inventory.create_first_category', { defaultValue: 'Créez votre première catégorie ci-dessus' })}</p>
+                    <p className="text-sm font-bold text-[#1A1A19]"><span>{t('dashboard.no_recent_activity')}</span></p>
+                    <p className="text-[10px] text-[#8E9299] uppercase tracking-widest mt-1"><span>{t('inventory.create_first_category', { defaultValue: 'Créez votre première catégorie ci-dessus' })}</span></p>
                   </div>
                 ) : (
                   categories.map((cat) => (
@@ -124,12 +127,13 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
                     >
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-xl bg-[#F5F5F0] flex items-center justify-center text-[#5A5A40] font-bold text-xs uppercase">
-                          {cat.name[0]}
+                          <span>{cat.name[0]}</span>
                         </div>
-                        <span className="font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-colors">{cat.name}</span>
+                        <span className="font-bold text-[#1A1A19] group-hover:text-[#5A5A40] transition-all truncate"><span>{cat.name}</span></span>
                       </div>
                       <div className="flex gap-2">
                         <button
+                          type="button"
                           onClick={() => {
                             setEditingId(cat.id);
                             setNewName(cat.name);
@@ -139,6 +143,7 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => setCatToDelete(cat.id)}
                           className="p-2.5 text-[#8E9299] hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
                         >
@@ -162,7 +167,8 @@ export default function CategoryManager({ isOpen, onClose }: { isOpen: boolean, 
         title={t('modals.delete.title_category')}
         message={t('modals.delete.message_generic')}
       />
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, Trash2, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -21,10 +22,13 @@ export default function DeleteConfirmationModal({
   loading
 }: DeleteConfirmationModalProps) {
   const { t } = useTranslation();
-  return (
-    <AnimatePresence>
+  
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <AnimatePresence mode="wait">
       {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -36,7 +40,7 @@ export default function DeleteConfirmationModal({
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            className="relative bg-white w-full max-w-sm rounded-[2.5rem] p-6 sm:p-8 shadow-2xl overflow-hidden"
+            className="relative bg-white w-full max-w-sm rounded-[2.5rem] p-6 sm:p-8 shadow-2xl overflow-hidden z-[10001]"
           >
             <div className="absolute top-0 right-0 w-32 h-32 bg-red-50 rounded-full -mr-16 -mt-16 blur-3xl opacity-50" />
             
@@ -45,19 +49,21 @@ export default function DeleteConfirmationModal({
                 <AlertCircle className="w-7 h-7" />
               </div>
 
-              <h3 className="text-xl font-bold text-[#1A1A19] mb-2">{title}</h3>
+              <h3 className="text-xl font-bold text-[#1A1A19] mb-2"><span>{title}</span></h3>
               <p className="text-sm text-[#8E9299] leading-relaxed mb-8">
-                {message}
+                <span>{message}</span>
               </p>
 
               <div className="grid grid-cols-2 gap-4">
                 <button
+                  type="button"
                   onClick={onClose}
                   className="px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:bg-[#F5F5F0] transition-colors"
                 >
-                  {t('common.cancel')}
+                  <span>{t('common.cancel')}</span>
                 </button>
                 <button
+                  type="button"
                   onClick={onConfirm}
                   disabled={loading}
                   className="px-6 py-4 bg-red-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg shadow-red-500/20 flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
@@ -67,13 +73,14 @@ export default function DeleteConfirmationModal({
                   ) : (
                     <Trash2 className="w-3.5 h-3.5" />
                   )}
-                  {t('common.delete')}
+                  <span>{t('common.delete')}</span>
                 </button>
               </div>
             </div>
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

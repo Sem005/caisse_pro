@@ -7,6 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
 import { Plus, Minus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { createPortal } from 'react-dom';
 import CategoryManager from '../components/CategoryManager';
 import BarcodeScanner from '../components/BarcodeScanner';
 import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
@@ -555,181 +556,23 @@ export default function Inventory() {
         )}
       </div>
 
-        {/* Modal */}
-      <AnimatePresence>
-        {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#141414]/40 backdrop-blur-sm">
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-[24px] sm:rounded-[40px] w-full max-w-lg overflow-hidden shadow-2xl border border-[#E6E6E6] max-h-[95vh] flex flex-col"
-            >
-              <div className="bg-[#1A1A19] p-4 sm:p-6 flex justify-between items-center text-white shrink-0">
-                <h3 className="text-lg sm:text-xl font-sans font-medium">
-                  {editingProduct ? t('inventory.edit_product') : t('inventory.new_product')}
-                </h3>
-                <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X className="w-5 h-5" /></button>
-              </div>
-
-              <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-4 sm:space-y-6 overflow-y-auto custom-scrollbar">
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('inventory.form.name')}</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 text-sm"
-                      placeholder={t('inventory.form.name_placeholder')}
-                    />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('inventory.table.category')}</label>
-                  <select
-                    value={formData.categoryId}
-                    onChange={(e) => handleCategoryChange(e.target.value)}
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-medium text-sm"
-                  >
-                    <option value="">{t('inventory.form.select_category')}</option>
-                    {categories.map(cat => (
-                      <option key={cat.id} value={cat.id}>{cat.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('inventory.form.buy_price')}</label>
-                    <input
-                      type="number"
-                      required
-                      disabled={!canEditPrices}
-                      value={formData.buyPrice}
-                      onChange={(e) => setFormData({ ...formData, buyPrice: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono disabled:opacity-50 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('inventory.form.sell_price')}</label>
-                    <input
-                      type="number"
-                      required
-                      disabled={!canEditPrices}
-                      value={formData.sellPrice}
-                      onChange={(e) => setFormData({ ...formData, sellPrice: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono disabled:opacity-50 text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('inventory.form.initial_stock')}</label>
-                    <input
-                      type="number"
-                      required
-                      value={formData.stock}
-                      onChange={(e) => setFormData({ ...formData, stock: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('inventory.form.min_stock')}</label>
-                    <input
-                      type="number"
-                      value={formData.minStock}
-                      onChange={(e) => setFormData({ ...formData, minStock: parseFloat(e.target.value) || 0 })}
-                      className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('inventory.form.image')}</label>
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-[#F5F5F0] border-2 border-dashed border-[#E6E6E6] flex items-center justify-center overflow-hidden relative group shrink-0">
-                      {formData.imageUrl ? (
-                        <>
-                          <img src={formData.imageUrl} alt="Preview" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                          <button
-                            type="button"
-                            onClick={() => setFormData({ ...formData, imageUrl: '' })}
-                            className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
-                          >
-                            <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
-                          </button>
-                        </>
-                      ) : (
-                        <Package className="w-6 h-6 sm:w-8 sm:h-8 text-[#8E9299]/30" />
-                      )}
-                      {uploadingImage && (
-                        <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
-                          <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-[#5A5A40]" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <label className="inline-flex items-center px-3 sm:px-4 py-2 border border-[#E6E6E6] rounded-lg sm:rounded-xl text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#5A5A40] cursor-pointer hover:bg-[#F5F5F0] transition-colors">
-                        {formData.imageUrl ? t('inventory.form.change_image') : t('inventory.form.select_image')}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageUpload}
-                          disabled={uploadingImage}
-                          className="hidden"
-                        />
-                      </label>
-                      <p className="text-[8px] text-[#8E9299] mt-1.5 uppercase tracking-tight">{t('inventory.form.supported_formats')}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2">{t('inventory.form.barcode')}</label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={formData.barcode}
-                      onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-                      className="flex-1 px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono text-sm"
-                      placeholder={t('inventory.form.barcode_placeholder')}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setScannerTarget('form');
-                        setIsScannerOpen(true);
-                      }}
-                      className="p-2.5 sm:p-3 bg-[#F5F5F0] rounded-xl text-[#5A5A40] hover:bg-[#E6E6E6]"
-                    >
-                      <Scan className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex gap-3 sm:gap-4 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="flex-1 px-4 py-3 rounded-xl sm:rounded-2xl border border-[#E6E6E6] font-bold uppercase tracking-widest text-[10px] sm:text-xs h-12 sm:h-14"
-                  >
-                    {t('common.cancel')}
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="flex-1 px-4 py-3 rounded-xl sm:rounded-2xl bg-[#5A5A40] text-white font-bold uppercase tracking-widest text-[10px] sm:text-xs flex items-center justify-center gap-2 transition-all hover:bg-[#4A4A30] h-12 sm:h-14"
-                  >
-                    {loading ? <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" /> : <><Save className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {t('common.save')}</>}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <ProductModal 
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        editingProduct={editingProduct}
+        formData={formData}
+        setFormData={setFormData}
+        handleSubmit={handleSubmit}
+        handleImageUpload={handleImageUpload}
+        handleCategoryChange={handleCategoryChange}
+        categories={categories}
+        uploadingImage={uploadingImage}
+        loading={loading}
+        canEditPrices={canEditPrices}
+        setIsScannerOpen={setIsScannerOpen}
+        setScannerTarget={setScannerTarget}
+        t={t}
+      />
 
       <CategoryManager 
         isOpen={isCatModalOpen} 
@@ -751,5 +594,203 @@ export default function Inventory() {
         message={t('inventory.delete_confirm')}
       />
     </div>
+  );
+}
+
+function ProductModal({ 
+  isOpen, 
+  onClose, 
+  editingProduct, 
+  formData, 
+  setFormData, 
+  handleSubmit, 
+  handleImageUpload, 
+  handleCategoryChange, 
+  categories, 
+  uploadingImage, 
+  loading, 
+  canEditPrices,
+  setIsScannerOpen,
+  setScannerTarget,
+  t 
+}: any) {
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <AnimatePresence mode="wait">
+      {isOpen && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-2 sm:p-4 bg-[#141414]/40 backdrop-blur-sm">
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            className="bg-white rounded-[24px] sm:rounded-[40px] w-full max-w-lg overflow-hidden shadow-2xl border border-[#E6E6E6] max-h-[95vh] flex flex-col z-[10001]"
+          >
+            <div className="bg-[#1A1A19] p-4 sm:p-6 flex justify-between items-center text-white shrink-0">
+              <h3 className="text-lg sm:text-xl font-sans font-medium">
+                <span>{editingProduct ? t('inventory.edit_product') : t('inventory.new_product')}</span>
+              </h3>
+              <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X className="w-5 h-5" /></button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-4 sm:space-y-6 overflow-y-auto custom-scrollbar">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2"><span>{t('inventory.form.name')}</span></label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 text-sm"
+                    placeholder={t('inventory.form.name_placeholder')}
+                  />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2"><span>{t('inventory.table.category')}</span></label>
+                <select
+                  value={formData.categoryId}
+                  onChange={(e) => handleCategoryChange(e.target.value)}
+                  className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-medium text-sm"
+                >
+                  <option value="">{t('inventory.form.select_category')}</option>
+                  {categories.map((cat: any) => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2"><span>{t('inventory.form.buy_price')}</span></label>
+                  <input
+                    type="number"
+                    required
+                    disabled={!canEditPrices}
+                    value={formData.buyPrice}
+                    onChange={(e) => setFormData({ ...formData, buyPrice: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono disabled:opacity-50 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2"><span>{t('inventory.form.sell_price')}</span></label>
+                  <input
+                    type="number"
+                    required
+                    disabled={!canEditPrices}
+                    value={formData.sellPrice}
+                    onChange={(e) => setFormData({ ...formData, sellPrice: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono disabled:opacity-50 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2"><span>{t('inventory.form.initial_stock')}</span></label>
+                  <input
+                    type="number"
+                    required
+                    value={formData.stock}
+                    onChange={(e) => setFormData({ ...formData, stock: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2"><span>{t('inventory.form.min_stock')}</span></label>
+                  <input
+                    type="number"
+                    value={formData.minStock}
+                    onChange={(e) => setFormData({ ...formData, minStock: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2"><span>{t('inventory.form.image')}</span></label>
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-[#F5F5F0] border-2 border-dashed border-[#E6E6E6] flex items-center justify-center overflow-hidden relative group shrink-0">
+                    {formData.imageUrl ? (
+                      <>
+                        <img src={formData.imageUrl} alt="Preview" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, imageUrl: '' })}
+                          className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
+                        >
+                          <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
+                      </>
+                    ) : (
+                      <Package className="w-6 h-6 sm:w-8 sm:h-8 text-[#8E9299]/30" />
+                    )}
+                    {uploadingImage && (
+                      <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
+                        <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin text-[#5A5A40]" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <label className="inline-flex items-center px-3 sm:px-4 py-2 border border-[#E6E6E6] rounded-lg sm:rounded-xl text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-[#5A5A40] cursor-pointer hover:bg-[#F5F5F0] transition-colors">
+                      <span>{formData.imageUrl ? t('inventory.form.change_image') : t('inventory.form.select_image')}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        disabled={uploadingImage}
+                        className="hidden"
+                      />
+                    </label>
+                    <p className="text-[8px] text-[#8E9299] mt-1.5 uppercase tracking-tight"><span>{t('inventory.form.supported_formats')}</span></p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 sm:mb-2"><span>{t('inventory.form.barcode')}</span></label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={formData.barcode}
+                    onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
+                    className="flex-1 px-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-2 focus:ring-[#5A5A40]/20 font-mono text-sm"
+                    placeholder={t('inventory.form.barcode_placeholder')}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScannerTarget('form');
+                      setIsScannerOpen(true);
+                    }}
+                    className="p-2.5 sm:p-3 bg-[#F5F5F0] rounded-xl text-[#5A5A40] hover:bg-[#E6E6E6]"
+                  >
+                    <Scan className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex gap-3 sm:gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex-1 px-4 py-3 rounded-xl sm:rounded-2xl border border-[#E6E6E6] font-bold uppercase tracking-widest text-[10px] sm:text-xs h-12 sm:h-14"
+                >
+                  <span>{t('common.cancel')}</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 px-4 py-3 rounded-xl sm:rounded-2xl bg-[#5A5A40] text-white font-bold uppercase tracking-widest text-[10px] sm:text-xs flex items-center justify-center gap-2 transition-all hover:bg-[#4A4A30] h-12 sm:h-14"
+                >
+                  {loading ? <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" /> : <><Save className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> <span>{t('common.save')}</span></>}
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
   );
 }

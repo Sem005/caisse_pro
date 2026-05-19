@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Html5QrcodeScanner, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -55,19 +56,22 @@ export default function BarcodeScanner({ onScan, onClose, isOpen }: BarcodeScann
     }
   }, [isOpen, onScan]);
 
-  return (
-    <AnimatePresence>
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <AnimatePresence mode="wait">
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
           <motion.div
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
-            className="bg-white rounded-[40px] w-full max-w-lg overflow-hidden shadow-2xl relative"
+            className="bg-white rounded-[40px] w-full max-w-lg overflow-hidden shadow-2xl relative z-[10001]"
           >
             <div className="p-6 flex justify-between items-center border-b border-[#F5F5F0]">
-              <h3 className="text-xl font-serif font-medium text-[#1A1A19]">Scanner un code-barres</h3>
+              <h3 className="text-xl font-serif font-medium text-[#1A1A19]"><span>Scanner un code-barres</span></h3>
               <button 
+                type="button"
                 onClick={onClose}
                 className="p-2 hover:bg-[#F5F5F0] rounded-xl transition-all"
               >
@@ -81,12 +85,13 @@ export default function BarcodeScanner({ onScan, onClose, isOpen }: BarcodeScann
             
             <div className="p-6 bg-[#F5F5F0]/50 text-center">
               <p className="text-xs text-[#8E9299] font-medium uppercase tracking-widest">
-                Placez le code-barres au centre de l'aperçu
+                <span>Placez le code-barres au centre de l'aperçu</span>
               </p>
             </div>
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

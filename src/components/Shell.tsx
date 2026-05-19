@@ -11,7 +11,176 @@ import NotificationPanel from './NotificationPanel';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
 
+import { createPortal } from 'react-dom';
 import Logo from './Logo';
+
+function LogoutConfirmModal({ isOpen, onClose, onConfirm, t }: any) {
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <AnimatePresence mode="wait">
+      {isOpen && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+          />
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{ scale: 0.9, opacity: 0, y: 20 }}
+            className="relative bg-white w-full max-w-sm rounded-[2.5rem] p-6 sm:p-8 shadow-2xl overflow-hidden z-[10001]"
+          >
+            <div className="absolute top-0 right-0 w-32 h-32 bg-amber-50 rounded-full -mr-16 -mt-16 blur-3xl opacity-50" />
+            
+            <div className="relative z-10">
+              <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-6">
+                <LogOut className="w-7 h-7" />
+              </div>
+
+              <h3 className="text-xl font-bold text-[#1A1A19] mb-2"><span>{t('common.logout')}</span></h3>
+              <p className="text-sm text-[#8E9299] leading-relaxed mb-8">
+                <span>{t('common.logout_confirm')}</span>
+              </p>
+
+              <div className="grid grid-cols-2 gap-4">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:bg-[#F5F5F0] transition-colors"
+                >
+                  <span>{t('common.cancel')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onConfirm}
+                  className="px-6 py-4 bg-red-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg shadow-red-500/20 flex items-center justify-center gap-2 active:scale-95"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{t('common.logout')}</span>
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
+}
+
+function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentOrg, profile, userRole, setShowLogoutConfirm, t }: any) {
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <AnimatePresence mode="wait">
+      {isOpen && (
+        <div className="lg:hidden fixed inset-0 z-[10000]">
+          {/* Overlay */}
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-[#141414]/40 backdrop-blur-sm"
+          />
+          
+          {/* Drawer Content */}
+          <motion.div 
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+            className="fixed right-0 top-0 bottom-0 w-[80%] sm:w-[400px] bg-white shadow-2xl flex flex-col"
+          >
+            <div className="p-6 border-b border-[#E6E6E6] flex justify-between items-center bg-[#FDFDFB]">
+              <div>
+                <h2 className="text-xl font-sans font-bold text-[#1A1A19]"><span>{t('common.menu')}</span></h2>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]"><span>{t('common.quick_nav')}</span></p>
+              </div>
+              <button 
+                onClick={onClose}
+                className="p-2 bg-[#F5F5F0] rounded-full"
+              >
+                <X className="w-5 h-5 text-[#8E9299]" />
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto p-4 space-y-2">
+              <div className="px-4 py-4 mb-4 bg-[#F5F5F0] rounded-3xl border border-[#E6E6E6]">
+                <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1">
+                  <span>{t('common.organization')}</span>
+                </p>
+                <p className="text-sm font-serif font-bold text-[#5A5A40]">
+                  <span>{currentOrg?.name || t('common.my_shop')}</span>
+                </p>
+                <div className="mt-4">
+                  <ConnectivityStatus />
+                </div>
+              </div>
+
+              {tabs.map((tab: any) => (
+                <button
+                  key={tab.id}
+                  onClick={() => { setActiveTab(tab.id); onClose(); }}
+                  className={cn(
+                    "w-full flex items-center gap-4 px-5 py-3 rounded-2xl text-sm font-bold transition-all active:scale-[0.98]",
+                    activeTab === tab.id 
+                      ? "bg-[#5A5A40] text-white shadow-lg shadow-[#5A5A40]/20" 
+                      : "text-[#8E9299] hover:bg-[#F5F5F0]"
+                  )}
+                >
+                  <tab.icon className={cn("w-5 h-5", activeTab === tab.id ? "text-white" : "text-[#5A5A40]")} />
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="p-4 bg-[#FDFDFB] border-t border-[#E6E6E6] space-y-3">
+              <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs shrink-0">
+                    <span>{(profile?.name || 'U').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1">
+                      <p className="text-xs font-black text-[#1A1A19] truncate"><span>{profile?.name || 'Utilisateur'}</span></p>
+                      <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" />
+                    </div>
+                    <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-wider">
+                      <span>{t(`team.roles.${userRole || 'owner'}.title`)}</span>
+                    </p>
+                  </div>
+                </div>
+                
+                <div className="h-px bg-[#E6E6E6] mb-2" />
+
+                <div className="space-y-1">
+                  <button
+                    onClick={() => { setActiveTab('settings'); onClose(); }}
+                    className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[11px] font-bold text-[#5A5A40] hover:bg-white transition-all group"
+                  >
+                    <User className="w-4 h-4 text-[#8E9299] group-hover:text-[#5A5A40]" />
+                    <span>{t('common.profile')}</span>
+                  </button>
+                  <button
+                    onClick={() => setShowLogoutConfirm(true)}
+                    className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[11px] font-bold text-red-500 hover:bg-red-50 transition-all group"
+                  >
+                    <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-500" />
+                    <span>{t('common.logout')}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
+}
 
 export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
   const { logout, isAdmin, profile } = useAuth();
@@ -143,54 +312,12 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
       </aside>
 
       {/* Logout Confirmation Modal */}
-      <AnimatePresence>
-        {showLogoutConfirm && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowLogoutConfirm(false)}
-              className="fixed inset-0 bg-black/40 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative bg-white w-full max-w-sm rounded-[2.5rem] p-6 sm:p-8 shadow-2xl overflow-hidden"
-            >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-50 rounded-full -mr-16 -mt-16 blur-3xl opacity-50" />
-              
-              <div className="relative z-10">
-                <div className="w-14 h-14 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-6">
-                  <LogOut className="w-7 h-7" />
-                </div>
-
-                <h3 className="text-xl font-bold text-[#1A1A19] mb-2">{t('common.logout')}</h3>
-                <p className="text-sm text-[#8E9299] leading-relaxed mb-8">
-                  {t('common.logout_confirm')}
-                </p>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <button
-                    onClick={() => setShowLogoutConfirm(false)}
-                    className="px-6 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:bg-[#F5F5F0] transition-colors"
-                  >
-                    {t('common.cancel')}
-                  </button>
-                  <button
-                    onClick={() => logout()}
-                    className="px-6 py-4 bg-red-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg shadow-red-500/20 flex items-center justify-center gap-2 active:scale-95"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    {t('common.logout')}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <LogoutConfirmModal 
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={logout}
+        t={t}
+      />
 
       {/* Mobile Shell */}
       <div className="flex-1 flex flex-col h-full overflow-hidden">
@@ -231,110 +358,18 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         </header>
 
         {/* Mobile Drawer */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <>
-              {/* Overlay */}
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setMobileMenuOpen(false)}
-                className="lg:hidden fixed inset-0 z-[60] bg-[#141414]/40 backdrop-blur-sm"
-              />
-              
-              {/* Drawer Content */}
-              <motion.div 
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                className="lg:hidden fixed right-0 top-0 bottom-0 w-[80%] sm:w-[400px] z-[70] bg-white shadow-2xl flex flex-col"
-              >
-                <div className="p-6 border-b border-[#E6E6E6] flex justify-between items-center bg-[#FDFDFB]">
-                  <div>
-                    <h2 className="text-xl font-sans font-bold text-[#1A1A19]">{t('common.menu')}</h2>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">{t('common.quick_nav')}</p>
-                  </div>
-                  <button 
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="p-2 bg-[#F5F5F0] rounded-full"
-                  >
-                    <X className="w-5 h-5 text-[#8E9299]" />
-                  </button>
-                </div>
-
-                <nav className="flex-1 overflow-y-auto p-4 space-y-2">
-                  <div className="px-4 py-4 mb-4 bg-[#F5F5F0] rounded-3xl border border-[#E6E6E6]">
-                    <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1">
-                      {t('common.organization')}
-                    </p>
-                    <p className="text-sm font-serif font-bold text-[#5A5A40]">
-                      {currentOrg?.name || t('common.my_shop')}
-                    </p>
-                    <div className="mt-4">
-                      <ConnectivityStatus />
-                    </div>
-                  </div>
-
-                  {tabs.map((tab) => (
-                    <button
-                      key={tab.id}
-                      onClick={() => { setActiveTab(tab.id); setMobileMenuOpen(false); }}
-                      className={cn(
-                        "w-full flex items-center gap-4 px-5 py-3 rounded-2xl text-sm font-bold transition-all active:scale-[0.98]",
-                        activeTab === tab.id 
-                          ? "bg-[#5A5A40] text-white shadow-lg shadow-[#5A5A40]/20" 
-                          : "text-[#8E9299] hover:bg-[#F5F5F0]"
-                      )}
-                    >
-                      <tab.icon className={cn("w-5 h-5", activeTab === tab.id ? "text-white" : "text-[#5A5A40]")} />
-                      {tab.label}
-                    </button>
-                  ))}
-                </nav>
-
-                <div className="p-4 bg-[#FDFDFB] border-t border-[#E6E6E6] space-y-3">
-                  <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-9 h-9 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs shrink-0">
-                        {(profile?.name || 'U').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1">
-                          <p className="text-xs font-black text-[#1A1A19] truncate">{profile?.name || 'Utilisateur'}</p>
-                          <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" />
-                        </div>
-                        <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-wider">
-                          {t(`team.roles.${userRole || 'owner'}.title`)}
-                        </p>
-                      </div>
-                    </div>
-                    
-                    <div className="h-px bg-[#E6E6E6] mb-2" />
-
-                    <div className="space-y-1">
-                      <button
-                        onClick={() => { setActiveTab('settings'); setMobileMenuOpen(false); }}
-                        className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[11px] font-bold text-[#5A5A40] hover:bg-white transition-all group"
-                      >
-                        <User className="w-4 h-4 text-[#8E9299] group-hover:text-[#5A5A40]" />
-                        {t('common.profile')}
-                      </button>
-                      <button
-                        onClick={() => setShowLogoutConfirm(true)}
-                        className="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-[11px] font-bold text-red-500 hover:bg-red-50 transition-all group"
-                      >
-                        <LogOut className="w-4 h-4 text-red-400 group-hover:text-red-500" />
-                        {t('common.logout')}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
+        <MobileDrawer 
+          isOpen={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          tabs={tabs}
+          currentOrg={currentOrg}
+          profile={profile}
+          userRole={userRole}
+          setShowLogoutConfirm={setShowLogoutConfirm}
+          t={t}
+        />
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 no-scrollbar pb-24 lg:pb-10 relative">
