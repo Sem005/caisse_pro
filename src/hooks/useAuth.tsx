@@ -73,7 +73,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               // New user - check for pending invitations
               const email = user.email?.toLowerCase();
               let initialOrgId = '';
-              let invitationFound = false;
               
               const checkInviteByCode = async (code: string) => {
                 const q = query(collection(db, 'invitations'), where('code', '==', code.toUpperCase()));
@@ -89,12 +88,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 let inviteRef = null;
 
                 // Priority 1: Invite Code (explicit)
-                if (pendingInviteCode) {
-                  invite = await checkInviteByCode(pendingInviteCode);
+                const storedInviteCode = sessionStorage.getItem('pendingInviteCode');
+                if (storedInviteCode) {
+                  console.log("Found stored invite code:", storedInviteCode);
+                  invite = await checkInviteByCode(storedInviteCode);
                   if (invite) {
                     inviteRef = doc(db, 'invitations', invite.id);
                   }
-                  pendingInviteCode = null; // Clear it
+                  sessionStorage.removeItem('pendingInviteCode');
                 }
 
                 // Priority 2: Email (implicit)
@@ -103,11 +104,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   const inviteSnap = await getDoc(inviteRef);
                   if (inviteSnap.exists()) {
                     invite = inviteSnap.data();
+                    console.log("Found invite by email:", email);
                   }
                 }
 
                 if (invite && inviteRef) {
                   initialOrgId = invite.orgId;
+                  console.log("Processing invite for org:", initialOrgId);
                   
                   // Add to organization members
                   await setDoc(doc(db, 'organizations', initialOrgId, 'members', user.uid), {
@@ -120,8 +123,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   });
                   
                   // Clean up invitation
-                  await deleteDoc(inviteRef);
-                  invitationFound = true;
+                  try {
+                    await deleteDoc(inviteRef);
+                  } catch (delError) {
+                    console.warn("Failed to delete invitation record, but continuing:", delError);
+                  }
                 }
               } catch (e) {
                 console.error("Error processing invitation:", e);
@@ -170,7 +176,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signUpEmail = async (email: string, pass: string, name: string, inviteCode?: string) => {
-    pendingInviteCode = inviteCode || null;
+    if (inviteCode) {
+      sessionStorage.setItem('pendingInviteCode', inviteCode);
+    }
     const res = await createUserWithEmailAndPassword(auth, email, pass);
     await firebaseUpdateProfile(res.user, { displayName: name });
     // Profile will be created by the useEffect hook
