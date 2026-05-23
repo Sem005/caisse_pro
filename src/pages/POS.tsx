@@ -466,23 +466,18 @@ export default function POS() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F5F0]">
-                <AnimatePresence mode="popLayout">
-                  {paginatedProducts.map((product, index) => {
-                    const cartItem = cart.find(item => item.id === product.id);
-                    return (
-                      <motion.tr
-                        layout
-                        key={product.id}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className={cn(
-                          "group transition-all border-l-4 border-transparent",
-                          product.stock <= 0 ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:bg-[#F5F5F0]/50 hover:border-l-[#5A5A40]",
-                          cartItem ? "bg-emerald-50/20 border-l-emerald-500" : ""
-                        )}
-                        onClick={() => product.stock > 0 && addToCart(product)}
-                      >
+                {paginatedProducts.map((product, index) => {
+                  const cartItem = cart.find(item => item.id === product.id);
+                  return (
+                    <tr
+                      key={product.id}
+                      className={cn(
+                        "group transition-all border-l-4 border-transparent",
+                        product.stock <= 0 ? "opacity-60 cursor-not-allowed" : "cursor-pointer hover:bg-[#F5F5F0]/50 hover:border-l-[#5A5A40]",
+                        cartItem ? "bg-emerald-50/20 border-l-emerald-500" : ""
+                      )}
+                      onClick={() => product.stock > 0 && addToCart(product)}
+                    >
                         <td className="hidden lg:table-cell pl-6 pr-2 py-4 text-center relative">
                           {cartItem && (
                             <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.4)]" />
@@ -503,7 +498,7 @@ export default function POS() {
                             {product.imageUrl ? (
                               <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                             ) : (
-                              (product.name?.[0] || 'P').toUpperCase()
+                              <span>{(product.name?.[0] || 'P').toUpperCase()}</span>
                             )}
                             {cartItem && (
                               <div className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 bg-[#1A1A19] text-white text-[8px] sm:text-[9px] rounded-full flex items-center justify-center border border-white font-mono font-black shadow-lg">
@@ -537,7 +532,7 @@ export default function POS() {
                               "w-1 h-1 rounded-full mr-1.5",
                               product.stock <= 0 ? "bg-red-500" : product.stock <= 5 ? "bg-amber-500" : "bg-emerald-500"
                             )} />
-                            {product.stock <= 0 ? t('pos.on_order') : `${product.stock} ${t('pos.units')}`}
+                            <span>{product.stock <= 0 ? t('pos.on_order') : `${product.stock} ${t('pos.units')}`}</span>
                           </div>
                         </td>
                         <td className="px-4 py-3 sm:py-4">
@@ -583,10 +578,9 @@ export default function POS() {
                             </button>
                           </div>
                         </td>
-                      </motion.tr>
+                      </tr>
                     );
                   })}
-                </AnimatePresence>
               </tbody>
             </table>
           </div>
@@ -602,29 +596,29 @@ export default function POS() {
             </div>
           )}
 
-          {totalPages > 1 && (
-            <div className="mt-4 sm:mt-8 flex items-center justify-between bg-white p-3 sm:p-4 rounded-xl sm:rounded-[24px] border border-[#E6E6E6] shadow-sm">
-              <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] pl-2">
-                {t('common.page')} {currentPage} / {totalPages}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  disabled={currentPage === 1}
-                  onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => prev - 1); }}
-                  className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-[#E6E6E6] text-[8px] sm:text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
-                >
-                  {t('common.previous')}
-                </button>
-                <button
-                  disabled={currentPage === totalPages}
-                  onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => prev + 1); }}
-                  className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-[#E6E6E6] text-[8px] sm:text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
-                >
-                  {t('common.next')}
-                </button>
+            {totalPages > 1 && (
+              <div className="mt-4 sm:mt-8 flex items-center justify-between bg-white p-3 sm:p-4 rounded-xl sm:rounded-[24px] border border-[#E6E6E6] shadow-sm">
+                <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-widest text-[#8E9299] pl-2">
+                  <span>{t('common.page')} {currentPage} / {totalPages}</span>
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    disabled={currentPage === 1}
+                    onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => prev - 1); }}
+                    className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-[#E6E6E6] text-[8px] sm:text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
+                  >
+                    <span>{t('common.previous')}</span>
+                  </button>
+                  <button
+                    disabled={currentPage === totalPages}
+                    onClick={(e) => { e.stopPropagation(); setCurrentPage(prev => prev + 1); }}
+                    className="px-4 sm:px-6 py-2 sm:py-2.5 rounded-lg sm:rounded-xl border border-[#E6E6E6] text-[8px] sm:text-[10px] font-bold uppercase tracking-widest bg-white disabled:opacity-30 transition-all hover:bg-[#F5F5F0]"
+                  >
+                    <span>{t('common.next')}</span>
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
         </div>
       </div>
 
@@ -799,13 +793,15 @@ export default function POS() {
                     : "bg-[#1A1A19] hover:bg-black text-white disabled:bg-[#F5F5F0] disabled:text-[#8E9299] disabled:shadow-none"
                 )}
               >
-                {loading ? <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" /> : 
-                 success ? <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 animate-in zoom-in" /> : 
-                 isConfirming ? (
-                   <><span>{t('pos.checkout_confirm')}</span> <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" /></>
-                 ) : (
-                   <><span>{t('pos.checkout')}</span> <ArrowUpRight className="w-3 h-3 sm:w-4 sm:h-4" /></>
-                 )}
+                {loading ? (
+                  <span key="spin" className="flex items-center gap-2"><Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" /></span>
+                ) : success ? (
+                  <span key="succ" className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 animate-in zoom-in" /></span>
+                ) : isConfirming ? (
+                  <span key="conf" className="flex items-center gap-2"><span>{t('pos.checkout_confirm')}</span> <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" /></span>
+                ) : (
+                  <span key="init" className="flex items-center gap-2"><span>{t('pos.checkout')}</span> <ArrowUpRight className="w-3 h-3 sm:w-4 sm:h-4" /></span>
+                )}
               </button>
             </div>
           </>
@@ -849,7 +845,7 @@ export default function POS() {
             </div>
             <div className="h-6 w-px bg-white/10 mx-1" />
             <div className="flex items-center gap-1.5 pr-1 font-black uppercase tracking-[0.2em] text-[10px]">
-              {t('common.confirm')} <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{t('common.confirm')}</span> <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
             </div>
           </motion.button>
         )}

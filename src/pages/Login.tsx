@@ -139,11 +139,12 @@ export default function Login() {
               <span>{success}</span>
             </p>
             <button 
+              key="btn-login-resend"
               onClick={handleResend}
               disabled={resendLoading}
               className="w-full py-2.5 bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {resendLoading ? <span>{t('common.loading')}</span> : <span>{t('login.resend_btn')}</span>}
+              {resendLoading ? <span key="l-ld">{t('common.loading')}</span> : <span key="l-rs">{t('login.resend_btn')}</span>}
             </button>
           </div>
         )}
@@ -213,9 +214,10 @@ export default function Login() {
                   type="button"
                   onClick={handleResetPassword}
                   disabled={resetLoading}
+                  key="btn-reset-password"
                   className="text-[9px] font-bold text-[#5A5A40] hover:text-[#1A1A19] transition-colors disabled:opacity-50 uppercase tracking-widest"
                 >
-                  {resetLoading ? <span>{t('common.loading')}</span> : <span>{t('login.forgot_password')}</span>}
+                  {resetLoading ? <span key="rst-ld">{t('common.loading')}</span> : <span key="rst-lbl">{t('login.forgot_password')}</span>}
                 </button>
               </div>
             )}
@@ -223,9 +225,16 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
+            key="btn-submit-main"
             className="w-full bg-[#5A5A40] hover:bg-[#4A4A30] text-white py-4 rounded-2xl font-bold uppercase tracking-widest text-xs shadow-lg transition-all disabled:opacity-50"
           >
-            {loading ? <span>{t('common.loading')}</span> : isRegister ? <span>{t('login.register_submit')}</span> : <span>{t('login.login_submit')}</span>}
+            {loading ? (
+              <span key="sb-ld">{t('common.loading')}</span>
+            ) : isRegister ? (
+              <span key="sb-rg">{t('login.register_submit')}</span>
+            ) : (
+              <span key="sb-lg">{t('login.login_submit')}</span>
+            )}
           </button>
         </form>
 

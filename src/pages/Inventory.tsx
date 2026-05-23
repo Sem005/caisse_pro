@@ -419,16 +419,11 @@ export default function Inventory() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F5F0]">
-                <AnimatePresence mode="popLayout">
-                  {paginatedProducts.map((p, index) => (
-                    <motion.tr
-                      layout
-                      key={p.id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="group hover:bg-[#FDFDFB] transition-all"
-                    >
+                {paginatedProducts.map((p, index) => (
+                  <tr
+                    key={p.id}
+                    className="group hover:bg-[#FDFDFB] transition-all"
+                  >
                       <td className="hidden lg:table-cell px-8 py-5">
                         <span className="text-[10px] font-mono font-bold text-[#8E9299]">
                           {index + 1 + (currentPage - 1) * itemsPerPage}
@@ -513,9 +508,8 @@ export default function Inventory() {
                           )}
                         </div>
                       </td>
-                    </motion.tr>
+                    </tr>
                   ))}
-                </AnimatePresence>
               </tbody>
             </table>
           </div>
