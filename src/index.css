@@ -7,8 +7,6 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-@variant dark (&:where(.dark, .dark *));
-
 @keyframes shimmer {
   100% { transform: translateX(100%); }
 }
@@ -21,100 +19,11 @@
   scrollbar-width: none;
 }
 
-:root {
-  --bg: #F5F5F0;
-  --ink: #141414;
-  --accent: #5A5A40;
-  --line: #E6E6E6;
-  --panel-bg: #FFFFFF;
-  --card-bg: #FDFDFB;
-  --muted-text: #8E9299;
-  --input-bg: #F8F8F6;
-}
-
-:root.dark {
-  --bg: #0C0C0B;
-  --ink: #F5F5F0;
-  --accent: #A2A280;
-  --line: #222220;
-  --panel-bg: #141413;
-  --card-bg: #1A1A18;
-  --muted-text: #9CA3AF;
-  --input-bg: #1F1F1D;
-}
-
 body {
-  background-color: var(--bg);
-  color: var(--ink);
-  @apply font-sans antialiased transition-colors duration-200;
+  @apply bg-[#F5F5F0] text-[#141414] font-sans antialiased;
 }
 
 button, 
 [role="button"] {
   @apply cursor-pointer disabled:cursor-not-allowed;
 }
-
-/* Elegant high-contrast smooth dark layer mapping for standard POS classes */
-.bg-white {
-  background-color: var(--panel-bg);
-  transition: background-color 200ms ease, border-color 200ms ease;
-}
-
-.bg-\[\#F5F5F0\] {
-  background-color: var(--bg);
-  transition: background-color 200ms ease;
-}
-
-.text-\[\#141414\] {
-  color: var(--ink);
-}
-
-.text-\[\#1A1A19\] {
-  color: var(--ink);
-}
-
-.bg-\[\#FDFDFB\] {
-  background-color: var(--card-bg);
-  transition: background-color 200ms ease;
-}
-
-.border-\[\#E6E6E6\] {
-  border-color: var(--line);
-  transition: border-color 200ms ease;
-}
-
-.border-b-\[\#E6E6E6\] {
-  border-bottom-color: var(--line);
-}
-
-.text-\[\#8E9299\] {
-  color: var(--muted-text);
-}
-
-.bg-\[\#F8F8F6\] {
-  background-color: var(--input-bg);
-  transition: background-color 200ms ease;
-}
-
-/* Table states and detail listings on dark mode */
-.dark tr.bg-\[\#FDFDFB\] {
-  background-color: var(--card-bg) !important;
-}
-
-.dark tr.border-b {
-  border-bottom-color: var(--line) !important;
-}
-
-/* Modal layers */
-.dark .bg-white\/80 {
-  background-color: rgba(20, 20, 19, 0.8) !important;
-}
-
-.dark input, 
-.dark select, 
-.dark textarea {
-  background-color: var(--input-bg);
-  color: var(--ink);
-  border-color: var(--line);
-}
-
