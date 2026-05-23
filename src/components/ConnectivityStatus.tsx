@@ -5,12 +5,13 @@ import { onSnapshot, doc } from 'firebase/firestore';
 import { cn } from '../lib/utils';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
+import { useSyncQueue } from '../hooks/useSyncQueue';
 
 export default function ConnectivityStatus() {
   const { t } = useTranslation();
   const [isOnline, setIsOnline] = useState(window.navigator.onLine);
-  const [isSyncing, setIsSyncing] = useState(false);
   const [hasPendingWrites, setHasPendingWrites] = useState(false);
+  const { queue, syncAllPending, isSyncing: queueIsSyncing } = useSyncQueue();
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -26,7 +27,6 @@ export default function ConnectivityStatus() {
       const userRef = doc(db, 'users', auth.currentUser.uid);
       unsubscribe = onSnapshot(userRef, { includeMetadataChanges: true }, (snapshot) => {
         setHasPendingWrites(snapshot.metadata.hasPendingWrites);
-        setIsSyncing(snapshot.metadata.fromCache && isOnline);
       }, (error) => {
         // Silently handle sync monitor errors
         console.debug("Connectivity monitor error:", error);
@@ -82,7 +82,30 @@ export default function ConnectivityStatus() {
 
       {/* Sync Status */}
       <div className="flex items-center gap-2">
-        {hasPendingWrites ? (
+        {queue.length > 0 ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isOnline) syncAllPending();
+            }}
+            disabled={queueIsSyncing || !isOnline}
+            className={cn(
+              "flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[9px] font-black uppercase tracking-[0.1em] whitespace-nowrap transition-all",
+              isOnline 
+                ? "bg-amber-100 text-amber-800 hover:bg-amber-200 active:scale-95 cursor-pointer" 
+                : "bg-amber-50 text-amber-600 opacity-80"
+            )}
+            title={isOnline ? "Changements en attente. Cliquez pour synchroniser" : "Changements en attente de connexion"}
+          >
+            {queueIsSyncing ? (
+              <RefreshCw className="w-2.5 h-2.5 animate-spin text-amber-700" />
+            ) : (
+              <CloudUpload className="w-2.5 h-2.5 text-amber-700 animate-bounce" />
+            )}
+            <span>{queue.length} EN ATTENTE</span>
+          </button>
+        ) : hasPendingWrites ? (
           <div className="flex items-center gap-1.5 text-blue-600">
             <RefreshCw className="w-3 h-3 animate-spin" />
             <span className="text-[9px] font-bold uppercase tracking-[0.1em] whitespace-nowrap">{t('common.connectivity.syncing')}</span>

@@ -9,6 +9,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import BarcodeScanner from '../components/BarcodeScanner';
 
 import { useNotifications } from '../hooks/useNotifications';
+import { useSyncQueue } from '../hooks/useSyncQueue';
+import { toast } from 'sonner';
 
 import { useTranslation } from 'react-i18next';
 
@@ -16,6 +18,7 @@ export default function POS() {
   const { currentOrg } = useOrganization();
   const { user } = useAuth();
   const { sendNotification } = useNotifications();
+  const { addToQueue } = useSyncQueue();
   const { t } = useTranslation();
   const [products, setProducts] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -221,120 +224,193 @@ export default function POS() {
 
     try {
       const lowStockItems: { name: string, stock: number }[] = [];
+      const useOfflineFallback = !navigator.onLine;
 
-      await runTransaction(db, async (transaction) => {
-        // Validation 4: Stock validation inside transaction (Read before write)
-        const productUpdates: { ref: any, newStock: number, name: string, minStock: number }[] = [];
-        
-        for (const item of cart) {
-          const prodRef = doc(db, 'organizations', currentOrg.id, 'products', item.id);
-          const prodDoc = await transaction.get(prodRef);
-          
-          if (!prodDoc.exists()) {
-            throw new Error(t('common.error'));
-          }
-          
-          const data = prodDoc.data();
-          const currentStock = data.stock || 0;
-          const minStock = data.minStock || 0;
-
-          if (currentStock < item.quantity) {
-            throw new Error(`${t('pos.insufficient_stock')} (${item.name})`);
-          }
-          
-          const newStock = currentStock - item.quantity;
-          productUpdates.push({
-            ref: prodRef,
-            newStock,
-            name: item.name,
-            minStock
-          });
-
-          if (newStock <= minStock) {
-            lowStockItems.push({ name: item.name, stock: newStock });
-          }
-        }
-
-        const saleRef = doc(collection(db, 'organizations', currentOrg.id, 'sales'));
-        
-        // Execute stock updates
-        productUpdates.forEach(update => {
-          transaction.update(update.ref, {
-            stock: update.newStock,
-            updatedAt: serverTimestamp()
-          });
-        });
-
-        const saleRows = cart.map(item => ({
-          productId: item.id,
-          name: item.name,
-          quantity: item.quantity,
-          price: item.sellPrice,
-          subtotal: item.sellPrice * item.quantity,
-          orgId: currentOrg.id,
-        }));
-
-        transaction.set(saleRef, {
+      const triggerOfflineCheckout = async () => {
+        const payload = {
+          cart,
           total,
-          itemsCount: cart.length,
           paymentMode,
+          customerName,
           cashierId: user.uid,
           cashierName: user.displayName || t('team.roles.cashier.title'),
-          orgId: currentOrg.id,
-          customerName: customerName || null,
-          isCredit: paymentMode === 'credit',
-          createdAt: serverTimestamp(),
+          orgId: currentOrg.id
+        };
+
+        await addToQueue('SALE_CHECKOUT', payload);
+
+        // Subtract locally from current react state of products so inventory remains visually correct
+        setProducts(prevProducts => prevProducts.map(p => {
+          const cartItem = cart.find(item => item.id === p.id);
+          if (cartItem) {
+            const newStock = Math.max(0, (p.stock || 0) - cartItem.quantity);
+            if (newStock <= (p.minStock || 0)) {
+              lowStockItems.push({ name: p.name, stock: newStock });
+            }
+            return { ...p, stock: newStock };
+          }
+          return p;
+        }));
+
+        toast.info("Vente enregistrée hors-ligne ! Elle sera synchronisée automatiquement une fois connecté.", {
+          duration: 5000,
         });
 
-        // Add sale items
-        saleRows.forEach(row => {
-          const itemRef = doc(collection(db, 'organizations', currentOrg.id, 'sales', saleRef.id, 'items'));
-          transaction.set(itemRef, { ...row, saleId: saleRef.id });
-        });
-
-        if (paymentMode === 'credit') {
-          const creditRef = doc(collection(db, 'organizations', currentOrg.id, 'credits'));
-          transaction.set(creditRef, {
-            saleId: saleRef.id,
-            customerName: customerName || t('modals.delete.customer'),
-            totalAmount: total,
-            paidAmount: 0,
-            status: 'pending',
-            orgId: currentOrg.id,
-            updatedAt: serverTimestamp()
+        // Trigger notifications locally (fallback)
+        for (const item of lowStockItems) {
+          await sendNotification({
+            title: t('pos.low_stock_title'),
+            message: t('pos.low_stock_message', { name: item.name, stock: item.stock }),
+            type: 'warning',
+            actionUrl: 'inventory'
           });
         }
-      });
 
-      // Send low stock notifications
-      for (const item of lowStockItems) {
-        await sendNotification({
-          title: t('pos.low_stock_title'),
-          message: t('pos.low_stock_message', { name: item.name, stock: item.stock }),
-          type: 'warning',
-          actionUrl: 'inventory'
+        // Clean cart & clear
+        setCart([]);
+        if (currentOrg) {
+          localStorage.removeItem(`cart-store-${currentOrg.id}`);
+        }
+        setCustomerName('');
+        setSuccess(true);
+        setTimeout(() => setSuccess(false), 2000);
+      };
+
+      if (useOfflineFallback) {
+        await triggerOfflineCheckout();
+        setLoading(false);
+        return;
+      }
+
+      try {
+        await runTransaction(db, async (transaction) => {
+          // Validation 4: Stock validation inside transaction (Read before write)
+          const productUpdates: { ref: any, newStock: number, name: string, minStock: number }[] = [];
+          
+          for (const item of cart) {
+            const prodRef = doc(db, 'organizations', currentOrg.id, 'products', item.id);
+            const prodDoc = await transaction.get(prodRef);
+            
+            if (!prodDoc.exists()) {
+              throw new Error(t('common.error'));
+            }
+            
+            const data = prodDoc.data();
+            const currentStock = data.stock || 0;
+            const minStock = data.minStock || 0;
+
+            if (currentStock < item.quantity) {
+              throw new Error(`${t('pos.insufficient_stock')} (${item.name})`);
+            }
+            
+            const newStock = currentStock - item.quantity;
+            productUpdates.push({
+              ref: prodRef,
+              newStock,
+              name: item.name,
+              minStock
+            });
+
+            if (newStock <= minStock) {
+              lowStockItems.push({ name: item.name, stock: newStock });
+            }
+          }
+
+          const saleRef = doc(collection(db, 'organizations', currentOrg.id, 'sales'));
+          
+          // Execute stock updates
+          productUpdates.forEach(update => {
+            transaction.update(update.ref, {
+              stock: update.newStock,
+              updatedAt: serverTimestamp()
+            });
+          });
+
+          const saleRows = cart.map(item => ({
+            productId: item.id,
+            name: item.name,
+            quantity: item.quantity,
+            price: item.sellPrice,
+            subtotal: item.sellPrice * item.quantity,
+            orgId: currentOrg.id,
+          }));
+
+          transaction.set(saleRef, {
+            total,
+            itemsCount: cart.length,
+            paymentMode,
+            cashierId: user.uid,
+            cashierName: user.displayName || t('team.roles.cashier.title'),
+            orgId: currentOrg.id,
+            customerName: customerName || null,
+            isCredit: paymentMode === 'credit',
+            createdAt: serverTimestamp(),
+          });
+
+          // Add sale items
+          saleRows.forEach(row => {
+            const itemRef = doc(collection(db, 'organizations', currentOrg.id, 'sales', saleRef.id, 'items'));
+            transaction.set(itemRef, { ...row, saleId: saleRef.id });
+          });
+
+          if (paymentMode === 'credit') {
+            const creditRef = doc(collection(db, 'organizations', currentOrg.id, 'credits'));
+            transaction.set(creditRef, {
+              saleId: saleRef.id,
+              customerName: customerName || t('modals.delete.customer'),
+              totalAmount: total,
+              paidAmount: 0,
+              status: 'pending',
+              orgId: currentOrg.id,
+              updatedAt: serverTimestamp()
+            });
+          }
         });
-      }
 
-      // Send sale success notification for owners
-      await sendNotification({
-        title: t('pos.new_sale_title'),
-        message: t('pos.new_sale_message', { 
-          total: formatCurrency(total, currentOrg.currency), 
-          cashier: user.displayName || t('settings.role_cashier')
-        }),
-        type: 'success',
-        actionUrl: 'sales'
-      });
+        // Send low stock notifications
+        for (const item of lowStockItems) {
+          await sendNotification({
+            title: t('pos.low_stock_title'),
+            message: t('pos.low_stock_message', { name: item.name, stock: item.stock }),
+            type: 'warning',
+            actionUrl: 'inventory'
+          });
+        }
 
-      // Cart reduction (cleanup) only happens after successful transaction
-      setCart([]);
-      if (currentOrg) {
-        localStorage.removeItem(`cart-store-${currentOrg.id}`);
+        // Send sale success notification for owners
+        await sendNotification({
+          title: t('pos.new_sale_title'),
+          message: t('pos.new_sale_message', { 
+            total: formatCurrency(total, currentOrg.currency), 
+            cashier: user.displayName || t('settings.role_cashier')
+          }),
+          type: 'success',
+          actionUrl: 'sales'
+        });
+
+        // Cart reduction (cleanup) only happens after successful transaction
+        setCart([]);
+        if (currentOrg) {
+          localStorage.removeItem(`cart-store-${currentOrg.id}`);
+        }
+        setCustomerName('');
+        setSuccess(true);
+        setTimeout(() => setSuccess(false), 2000);
+      } catch (txnError: any) {
+        const isNetworkError = txnError?.code === 'unavailable' || 
+          txnError?.message?.toLowerCase().includes('offline') || 
+          txnError?.message?.toLowerCase().includes('network') || 
+          txnError?.message?.toLowerCase().includes('unreachable') ||
+          txnError?.message?.toLowerCase().includes('could not reach') || 
+          txnError?.message?.toLowerCase().includes('timeout');
+
+        if (isNetworkError) {
+          console.warn("[POS] Firestore online transaction failed, fallback to Sync Queue:", txnError);
+          await triggerOfflineCheckout();
+        } else {
+          throw txnError;
+        }
       }
-      setCustomerName('');
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 2000);
     } catch (error: any) {
       if (error instanceof Error && (error.message.includes('Stock') || error.message.includes('n\'existe plus'))) {
         alert(error.message);

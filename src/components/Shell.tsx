@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap, ArrowLeft, Wallet, Bell, BadgeCheck } from 'lucide-react';
+import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, User, Menu, X, Zap, ArrowLeft, Wallet, Bell, BadgeCheck, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
 import { useNotifications } from '../hooks/useNotifications';
@@ -10,6 +10,7 @@ import { Toaster } from 'sonner';
 import NotificationPanel from './NotificationPanel';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
+import { useTheme } from '../hooks/useTheme';
 
 import { createPortal } from 'react-dom';
 import Logo from './Logo';
@@ -71,7 +72,7 @@ function LogoutConfirmModal({ isOpen, onClose, onConfirm, t }: any) {
   );
 }
 
-function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentOrg, profile, userRole, setShowLogoutConfirm, t }: any) {
+function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentOrg, profile, userRole, setShowLogoutConfirm, t, theme, toggleTheme }: any) {
   if (typeof document === 'undefined') return null;
   return createPortal(
     <AnimatePresence mode="wait">
@@ -92,7 +93,7 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 bottom-0 w-[80%] sm:w-[400px] bg-white shadow-2xl flex flex-col"
+            className="fixed right-0 top-0 bottom-0 w-[80%] sm:w-[400px] bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-200"
           >
             <div className="p-6 border-b border-[#E6E6E6] flex justify-between items-center bg-[#FDFDFB]">
               <div>
@@ -138,6 +139,25 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
             </nav>
 
             <div className="p-4 bg-[#FDFDFB] border-t border-[#E6E6E6] space-y-3">
+              {/* Theme Selector for Boutique Shift Conditions */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all text-[#8E9299] hover:bg-[#F5F5F0] hover:text-[#1A1A19] border border-dashed border-[#E6E6E6] active:scale-95"
+              >
+                <div className="flex items-center gap-3">
+                  {theme === 'dark' ? (
+                    <Sun className="w-4 h-4 text-amber-500 animate-[spin_5s_linear_infinite]" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-[#5A5A40]" />
+                  )}
+                  <span>{theme === 'dark' ? 'Mode Lumineux (Jour)' : 'Mode Sombre (Fin de journée)'}</span>
+                </div>
+                <span className="text-[9px] font-black uppercase tracking-widest bg-[#F5F5F0] px-2 py-0.5 rounded-lg text-[#5A5A40]">
+                  {theme === 'dark' ? 'JOUR' : 'NUIT'}
+                </span>
+              </button>
+
               <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="w-9 h-9 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs shrink-0">
@@ -187,6 +207,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
   const { currentOrg, userRole } = useOrganization();
   const { notifications, unreadCount, markAsRead, deleteNotification } = useNotifications();
   const { t } = useTranslation();
+  const { theme, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
@@ -272,6 +293,26 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           </button>
           
           <ConnectivityStatus />
+
+          {/* Elegant Dark/Light Mode Boutique Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold transition-all text-[#8E9299] hover:bg-[#F5F5F0] hover:text-[#1A1A1A] group active:scale-95"
+            title={theme === 'dark' ? 'Passer au mode lumineux' : 'Passer au mode sombre pour réduire la fatigue visuelle'}
+          >
+            <div className="flex items-center gap-3">
+              {theme === 'dark' ? (
+                <Sun className="w-5 h-5 text-amber-500 animate-[spin_10s_linear_infinite]" />
+              ) : (
+                <Moon className="w-5 h-5 text-[#8E9299] group-hover:text-[#52523d]" />
+              )}
+              <span>{theme === 'dark' ? 'Mode Lumineux' : 'Mode Sombre'}</span>
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299] bg-[#F5F5F0] px-2 py-0.5 rounded-lg group-hover:text-[#50503a]">
+              {theme === 'dark' ? 'JOUR' : 'NUIT'}
+            </span>
+          </button>
           
           <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
             <div className="flex items-center gap-3 mb-3">
@@ -336,6 +377,17 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           </div>
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
+
+            {/* Quick action Sun/Moon theme override for late nights in poorly lit stores */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 bg-[#F5F5F0] rounded-xl text-[#5A5A40] transition-transform hover:scale-110 active:scale-95"
+              title={theme === 'dark' ? 'Mode lumineux (Jour)' : 'Mode sombre (Réduire la fatigue visuelle)'}
+            >
+              {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-500" /> : <Moon className="w-5 h-5" />}
+            </button>
+
             <button 
               onClick={() => setNotifOpen(!notifOpen)}
               className="p-2 bg-[#F5F5F0] rounded-xl text-[#5A5A40] relative"
@@ -369,6 +421,8 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           userRole={userRole}
           setShowLogoutConfirm={setShowLogoutConfirm}
           t={t}
+          theme={theme}
+          toggleTheme={toggleTheme}
         />
 
         {/* Main Content Area */}

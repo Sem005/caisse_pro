@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { 
   collection, 
   query, 
@@ -27,13 +27,27 @@ export interface Notification {
   actionUrl?: string;
 }
 
-export function useNotifications() {
+interface NotificationContextType {
+  notifications: Notification[];
+  unreadCount: number;
+  sendNotification: (notif: Omit<Notification, 'id' | 'read' | 'createdAt' | 'orgId'>) => Promise<void>;
+  markAsRead: (id: string) => Promise<void>;
+  deleteNotification: (id: string) => Promise<void>;
+}
+
+const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
+
+export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const { currentOrg } = useOrganization();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    if (!currentOrg) return;
+    if (!currentOrg) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
 
     const q = query(
       collection(db, 'organizations', currentOrg.id, 'notifications'),
@@ -109,11 +123,23 @@ export function useNotifications() {
     }
   }, [currentOrg]);
 
-  return {
-    notifications,
-    unreadCount,
-    sendNotification,
-    markAsRead,
-    deleteNotification
-  };
+  return (
+    <NotificationContext.Provider value={{
+      notifications,
+      unreadCount,
+      sendNotification,
+      markAsRead,
+      deleteNotification
+    }}>
+      {children}
+    </NotificationContext.Provider>
+  );
+}
+
+export function useNotifications() {
+  const context = useContext(NotificationContext);
+  if (!context) {
+    throw new Error('useNotifications must be used within a NotificationProvider');
+  }
+  return context;
 }

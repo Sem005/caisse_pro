@@ -13,12 +13,14 @@ import BarcodeScanner from '../components/BarcodeScanner';
 import DeleteConfirmationModal from '../components/DeleteConfirmationModal';
 
 import { useTranslation } from 'react-i18next';
+import { useSyncQueue } from '../hooks/useSyncQueue';
 
 import { toast } from 'sonner';
 
 export default function Inventory() {
   const { currentOrg, userRole, rolePermissions } = useOrganization();
   const { user } = useAuth();
+  const { addToQueue } = useSyncQueue();
   const { t } = useTranslation();
   const canEdit = rolePermissions?.canEditProducts || userRole === 'owner';
   const canDelete = rolePermissions?.canDeleteProducts || userRole === 'owner';
@@ -249,6 +251,47 @@ export default function Inventory() {
     }
 
     setLoading(true);
+    const useOfflineFallback = !navigator.onLine;
+
+    const handleOfflineSubmit = async () => {
+      if (editingProduct) {
+        await addToQueue('INVENTORY_UPDATE', {
+          productId: editingProduct.id,
+          formData,
+          orgId: currentOrg.id
+        });
+
+        // Locally update state so changes display straight away
+        setProducts(prev => prev.map(p => p.id === editingProduct.id ? { ...p, ...formData } : p));
+        toast.info("Enregistrement de la modification de produit hors-ligne. Synchronisation automatique ultérieure.");
+      } else {
+        const offId = `off_prod_${Date.now()}`;
+        await addToQueue('INVENTORY_ADD', {
+          formData,
+          orgId: currentOrg.id
+        });
+
+        // Locally append state so item displays instantly
+        setProducts(prev => [
+          {
+            id: offId,
+            ...formData,
+            orgId: currentOrg.id,
+            active: true,
+            createdAt: new Date().toISOString()
+          },
+          ...prev
+        ]);
+        toast.info("Nouveau produit créé hors-ligne ! Il apparaîtra et sera synchronisé dès le retour du réseau.");
+      }
+      setIsModalOpen(false);
+    };
+
+    if (useOfflineFallback) {
+      await handleOfflineSubmit();
+      setLoading(false);
+      return;
+    }
 
     try {
       if (editingProduct) {
@@ -266,8 +309,18 @@ export default function Inventory() {
         });
       }
       setIsModalOpen(false);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'products');
+    } catch (error: any) {
+      const isNetworkError = error?.code === 'unavailable' || 
+        error?.message?.toLowerCase().includes('offline') || 
+        error?.message?.toLowerCase().includes('network') || 
+        error?.message?.toLowerCase().includes('unreachable');
+
+      if (isNetworkError) {
+        console.warn("[Inventory] Write failed, falling back to Sync Queue:", error);
+        await handleOfflineSubmit();
+      } else {
+        handleFirestoreError(error, OperationType.WRITE, 'products');
+      }
     } finally {
       setLoading(false);
     }
@@ -277,24 +330,83 @@ export default function Inventory() {
     if (!currentOrg) return;
     const p = products.find(prod => prod.id === id);
     if (!p) return;
+
+    const useOfflineFallback = !navigator.onLine;
+
+    const handleOfflineStock = async () => {
+      await addToQueue('STOCK_ADJUST', {
+        productId: id,
+        delta,
+        orgId: currentOrg.id
+      });
+      // Locally update state instantly
+      setProducts(prev => prev.map(prod => prod.id === id ? { ...prod, stock: Math.max(0, (prod.stock || 0) + delta) } : prod));
+      toast.info("Ajustement de stock enregistré hors-ligne.");
+    };
+
+    if (useOfflineFallback) {
+      await handleOfflineStock();
+      return;
+    }
+
     try {
       await updateDoc(doc(db, 'organizations', currentOrg.id, 'products', id), {
         stock: Math.max(0, (p.stock || 0) + delta),
         updatedAt: serverTimestamp()
       });
-    } catch (e) {
-      console.error(e);
+    } catch (error: any) {
+      const isNetworkError = error?.code === 'unavailable' || 
+        error?.message?.toLowerCase().includes('offline') || 
+        error?.message?.toLowerCase().includes('network') || 
+        error?.message?.toLowerCase().includes('unreachable');
+
+      if (isNetworkError) {
+        console.warn("[Inventory] Stock update failed, falling back to Sync Queue:", error);
+        await handleOfflineStock();
+      } else {
+        console.error(error);
+      }
     }
   };
 
   const handleDelete = async () => {
     if (!currentOrg || !productToDelete) return;
     setLoading(true);
+
+    const useOfflineFallback = !navigator.onLine;
+
+    const handleOfflineDelete = async () => {
+      await addToQueue('INVENTORY_DELETE', {
+        productId: productToDelete,
+        orgId: currentOrg.id
+      });
+      // Locally update state instantly
+      setProducts(prev => prev.map(prod => prod.id === productToDelete ? { ...prod, active: false } : prod));
+      setProductToDelete(null);
+      toast.info("Suppression de produit enregistrée hors-ligne.");
+    };
+
+    if (useOfflineFallback) {
+      await handleOfflineDelete();
+      setLoading(false);
+      return;
+    }
+
     try {
       await updateDoc(doc(db, 'organizations', currentOrg.id, 'products', productToDelete), { active: false });
       setProductToDelete(null);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'products');
+    } catch (error: any) {
+      const isNetworkError = error?.code === 'unavailable' || 
+        error?.message?.toLowerCase().includes('offline') || 
+        error?.message?.toLowerCase().includes('network') || 
+        error?.message?.toLowerCase().includes('unreachable');
+
+      if (isNetworkError) {
+        console.warn("[Inventory] Product deletion failed, falling back to Sync Queue:", error);
+        await handleOfflineDelete();
+      } else {
+        handleFirestoreError(error, OperationType.WRITE, 'products');
+      }
     } finally {
       setLoading(false);
     }

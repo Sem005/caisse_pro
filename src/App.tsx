@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth, AuthProvider } from './hooks/useAuth';
 import { OrganizationProvider, useOrganization } from './hooks/useOrganization';
+import { NotificationProvider } from './hooks/useNotifications';
+import { SyncQueueProvider } from './hooks/useSyncQueue';
 import Shell from './components/Shell';
 import OrgOnboarding from './components/OrgOnboarding';
 import Dashboard from './pages/Dashboard';
@@ -135,8 +137,12 @@ export default function App() {
     <ErrorBoundary>
       <AuthProvider>
         <OrganizationProvider>
-          <AppContent />
-          <Toaster position="top-center" expand={true} richColors />
+          <SyncQueueProvider>
+            <NotificationProvider>
+              <AppContent />
+              <Toaster position="top-center" expand={true} richColors />
+            </NotificationProvider>
+          </SyncQueueProvider>
         </OrganizationProvider>
       </AuthProvider>
     </ErrorBoundary>
