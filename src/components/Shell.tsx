@@ -6,7 +6,6 @@ import { useNotifications } from '../hooks/useNotifications';
 import { cn } from '../lib/utils';
 import ConnectivityStatus from './ConnectivityStatus';
 import { motion, AnimatePresence } from 'motion/react';
-import { Toaster } from 'sonner';
 import NotificationPanel from './NotificationPanel';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
@@ -205,7 +204,6 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
 
   return (
     <div className="flex h-screen bg-[#F5F5F0] overflow-hidden">
-      <Toaster position="top-right" richColors />
       <NotificationPanel 
         isOpen={notifOpen}
         onClose={() => setNotifOpen(false)}

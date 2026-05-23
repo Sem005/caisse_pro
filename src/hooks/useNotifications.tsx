@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { 
   collection, 
   query, 
@@ -41,9 +41,15 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const { currentOrg } = useOrganization();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const toastedIds = useRef<Set<string>>(new Set());
+
+  // Clear tracked toasted IDs when active organization changes
+  useEffect(() => {
+    toastedIds.current.clear();
+  }, [currentOrg?.id]);
 
   useEffect(() => {
-    if (!currentOrg) {
+    if (!currentOrg?.id) {
       setNotifications([]);
       setUnreadCount(0);
       return;
@@ -55,6 +61,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       limit(50)
     );
 
+    let isFirstCallback = true;
+
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const newNotifications = snapshot.docs.map(d => ({
         id: d.id,
@@ -64,30 +72,49 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       setNotifications(newNotifications);
       setUnreadCount(newNotifications.filter(n => !n.read).length);
 
-      // Trigger toasts for NEW unread notifications
+      // Trigger toasts for genuinely NEW unread notifications exactly once
       snapshot.docChanges().forEach((change) => {
-        if (change.type === 'added' && !change.doc.data().read) {
-          const data = change.doc.data();
-          // Avoid toast for very old notifications on first load
-          const createdAt = data.createdAt?.toDate?.() || new Date();
-          const now = new Date();
-          if (now.getTime() - createdAt.getTime() < 10000) { // last 10 seconds
-            toast(data.title, {
-              description: data.message,
-              action: data.actionUrl ? {
-                label: 'Voir',
-                onClick: () => window.location.hash = data.actionUrl
-              } : undefined,
-            });
+        if (change.type === 'added') {
+          const docId = change.doc.id;
+          
+          // On the first snapshot callback, we register all existing notifications so we don't toast them.
+          if (isFirstCallback) {
+            toastedIds.current.add(docId);
+            return;
+          }
+
+          if (!change.doc.data().read) {
+            // Skip if we have already toasted this notification ID in this session
+            if (toastedIds.current.has(docId)) {
+              return;
+            }
+
+            const data = change.doc.data();
+            // Avoid toast for very old notifications
+            const createdAt = data.createdAt?.toDate?.() || new Date();
+            const now = new Date();
+            
+            if (now.getTime() - createdAt.getTime() < 10000) { // last 10 seconds
+              toastedIds.current.add(docId);
+              toast(data.title, {
+                description: data.message,
+                action: data.actionUrl ? {
+                  label: 'Voir',
+                  onClick: () => window.location.hash = data.actionUrl
+                } : undefined,
+              });
+            }
           }
         }
       });
+
+      isFirstCallback = false;
     }, (error) => {
       console.error("Notifications error:", error);
     });
 
     return () => unsubscribe();
-  }, [currentOrg]);
+  }, [currentOrg?.id]);
 
   const sendNotification = useCallback(async (notif: Omit<Notification, 'id' | 'read' | 'createdAt' | 'orgId'>) => {
     if (!currentOrg) return;
