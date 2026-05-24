@@ -67,12 +67,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           unsubscribeProfile = onSnapshot(docRef, async (docSnap) => {
             if (!isMounted) return;
             
-            if (docSnap.exists()) {
-              setProfile(docSnap.data());
-            } else {
-              // New user - check for pending invitations
+            let profileData = docSnap.exists() ? docSnap.data() : null;
+            
+            // Checks for pending invitations if the user doesn't have an active organization
+            if (!profileData || !profileData.currentOrgId) {
               const email = user.email?.toLowerCase();
-              let initialOrgId = '';
+              let initialOrgId = profileData ? profileData.currentOrgId || '' : '';
               
               const checkInviteByCode = async (code: string) => {
                 const q = query(collection(db, 'invitations'), where('code', '==', code.toUpperCase()));
@@ -115,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                   // Add to organization members
                   await setDoc(doc(db, 'organizations', initialOrgId, 'members', user.uid), {
                     userId: user.uid,
-                    email: user.email,
+                    email: user.email?.toLowerCase() || '',
                     name: user.displayName || invite.name || 'Utilisateur',
                     role: invite.role,
                     orgId: initialOrgId,
@@ -133,14 +133,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 console.error("Error processing invitation:", e);
               }
 
-              const newProfile = {
-                email: user.email,
-                name: user.displayName || 'Utilisateur',
-                currentOrgId: initialOrgId,
-                createdAt: serverTimestamp(),
-              };
-              await setDoc(docRef, newProfile);
-              if (isMounted) setProfile(newProfile);
+              if (!profileData) {
+                const newProfile = {
+                  email: user.email ? user.email.toLowerCase() : '',
+                  name: user.displayName || 'Utilisateur',
+                  currentOrgId: initialOrgId,
+                  createdAt: serverTimestamp(),
+                };
+                await setDoc(docRef, newProfile);
+                if (isMounted) setProfile(newProfile);
+              } else if (initialOrgId && initialOrgId !== profileData.currentOrgId) {
+                const updatedProfile = { currentOrgId: initialOrgId };
+                await setDoc(docRef, updatedProfile, { merge: true });
+                if (isMounted) setProfile({ ...profileData, ...updatedProfile });
+              } else {
+                if (isMounted) setProfile(profileData);
+              }
+            } else {
+              if (isMounted) setProfile(profileData);
             }
             if (isMounted) setLoading(false);
           }, (err) => {

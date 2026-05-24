@@ -97,14 +97,13 @@ export default function OrganizationSettings() {
               className="flex-1 px-6 py-4 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40]/10 focus:bg-white text-[#1A1A19] font-bold text-sm transition-all outline-none"
               placeholder={t('settings.org_name')}
             />
-            {isOwner && (
-              <button 
-                onClick={() => setOrgId('')}
-                className="p-4 bg-white border border-[#E6E6E6] text-[#5A5A40] rounded-2xl hover:bg-[#F5F5F0] transition-all shadow-sm group"
-              >
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </button>
-            )}
+            <button 
+              onClick={() => setOrgId('')}
+              title={t('settings.switch_org') || 'Switch Organization'}
+              className="p-4 bg-white border border-[#E6E6E6] text-[#5A5A40] rounded-2xl hover:bg-[#F5F5F0] transition-all shadow-sm group"
+            >
+              <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+            </button>
           </div>
         </div>
 

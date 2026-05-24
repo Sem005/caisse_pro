@@ -51,7 +51,7 @@ export default function OrgOnboarding() {
         userId: user.uid,
         role: 'owner',
         orgId,
-        email: user.email,
+        email: user.email?.toLowerCase() || '',
         name: user.displayName || t('team.roles.owner.title'),
         createdAt: serverTimestamp(),
       });
