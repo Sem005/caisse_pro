@@ -155,6 +155,7 @@ const resources = {
         title: 'Historique des Ventes',
         all_cashiers: 'Tous les caissiers',
         search_placeholder: 'Rechercher par référence...',
+        search_customer_placeholder: 'Rechercher par nom de client...',
         selected_count: '{{count}} sélectionné(s)',
         transaction_items: 'Articles de la transaction',
         financial_summary: 'Résumé financier',
@@ -187,7 +188,11 @@ const resources = {
         items: 'Articles',
         no_items: 'Aucun détail d\'article disponible',
         customer: 'Client',
-        transaction_details: 'Détails de la transaction'
+        transaction_details: 'Détails de la transaction',
+        share_details: 'Partager les détails',
+        share: 'Partager',
+        share_success: 'Facture partagée avec succès !',
+        copied_to_clipboard: 'Détails de la facture copiés dans le presse-papiers !'
       },
       onboarding: {
         welcome: 'Bienvenue sur Caisse Pro',
@@ -364,7 +369,10 @@ const resources = {
           whatsapp: 'Numéro WhatsApp Business',
           address: 'Adresse Physique',
           address_placeholder: 'Quartier, Rue, Ville...'
-        }
+        },
+        team_mgmt: 'Gestion de l\'Équipe',
+        restricted_access: 'Accès Restreint',
+        owner_only_message: 'Seul le propriétaire de la boutique a accès aux paramètres et à la gestion de l\'équipe.'
       },
       team: {
         title: 'Gestion de l\'Équipe',
@@ -732,6 +740,7 @@ const resources = {
         title: 'Sales History',
         all_cashiers: 'All cashiers',
         search_placeholder: 'Search by reference...',
+        search_customer_placeholder: 'Search by customer name...',
         selected_count: '{{count}} selected',
         transaction_items: 'Transaction Items',
         financial_summary: 'Financial Summary',
@@ -764,7 +773,11 @@ const resources = {
         items: 'Items',
         no_items: 'No item details available',
         customer: 'Customer',
-        transaction_details: 'Transaction Details'
+        transaction_details: 'Transaction Details',
+        share_details: 'Share receipt details',
+        share: 'Share',
+        share_success: 'Receipt shared successfully!',
+        copied_to_clipboard: 'Receipt details copied to clipboard!'
       },
       onboarding: {
         welcome: 'Welcome to Caisse Pro',
@@ -941,7 +954,10 @@ const resources = {
           whatsapp: 'Business whatsapp Number',
           address: 'Physical Address',
           address_placeholder: 'Neighborhood, Street, City...'
-        }
+        },
+        team_mgmt: 'Team Management',
+        restricted_access: 'Restricted Access',
+        owner_only_message: 'Only the shop owner has access to settings and team management.'
       },
       team: {
         title: 'Team Management',

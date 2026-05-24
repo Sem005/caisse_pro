@@ -3,7 +3,6 @@ import { Bell, Trash2, Check, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { Notification } from '../hooks/useNotifications';
-import DeleteConfirmationModal from './DeleteConfirmationModal';
 
 import { useTranslation } from 'react-i18next';
 
@@ -27,19 +26,6 @@ export default function NotificationPanel({
   className
 }: NotificationPanelProps) {
   const { t } = useTranslation();
-  const [notifToDelete, setNotifToDelete] = React.useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = React.useState(false);
-
-  const handleDelete = async () => {
-    if (!notifToDelete) return;
-    setIsDeleting(true);
-    try {
-      await deleteNotification(notifToDelete);
-      setNotifToDelete(null);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
 
   return (
     <AnimatePresence>
@@ -97,7 +83,7 @@ export default function NotificationPanel({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
                           <p className="text-sm font-bold text-[#1A1A19] leading-snug">{notif.title}</p>
-                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all translate-y-[-4px]">
+                          <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all sm:-translate-y-1">
                             {!notif.read && (
                               <button 
                                 onClick={(e) => { e.stopPropagation(); markAsRead(notif.id); }} 
@@ -107,7 +93,7 @@ export default function NotificationPanel({
                               </button>
                             )}
                             <button 
-                              onClick={(e) => { e.stopPropagation(); setNotifToDelete(notif.id); }} 
+                              onClick={(e) => { e.stopPropagation(); deleteNotification(notif.id); }} 
                               className="p-1.5 bg-white hover:bg-red-50 rounded-lg text-red-600 shadow-sm border border-[#E6E6E6]"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -132,15 +118,6 @@ export default function NotificationPanel({
               )}
             </div>
           </motion.div>
-
-          <DeleteConfirmationModal
-            isOpen={!!notifToDelete}
-            onClose={() => setNotifToDelete(null)}
-            onConfirm={handleDelete}
-            loading={isDeleting}
-            title={t('modals.delete.title_notif')}
-            message={t('modals.delete.message_generic')}
-          />
         </>
       )}
     </AnimatePresence>

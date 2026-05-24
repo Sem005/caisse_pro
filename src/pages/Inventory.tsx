@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { collection, query, where, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { uploadImageToImgBB } from '../lib/imgbb';
@@ -22,12 +22,46 @@ export default function Inventory() {
   const { user } = useAuth();
   const { addToQueue } = useSyncQueue();
   const { t } = useTranslation();
-  const canEdit = rolePermissions?.canEditProducts || userRole === 'owner';
-  const canDelete = rolePermissions?.canDeleteProducts || userRole === 'owner';
-  const canEditPrices = rolePermissions?.canEditPrices || userRole === 'owner';
-  const canManageCategories = rolePermissions?.canManageCategories || userRole === 'owner';
+  const canEdit = userRole === 'owner' || userRole === 'admin';
+  const canDelete = userRole === 'owner' || userRole === 'admin';
+  const canEditPrices = userRole === 'owner' || userRole === 'admin';
+  const canManageCategories = userRole === 'owner' || userRole === 'admin';
 
   const [products, setProducts] = useState<any[]>([]);
+  const [recentAdjustments, setRecentAdjustments] = useState<Record<string, { type: 'up' | 'down'; timestamp: number }>>({});
+  const prevStocksRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    if (products.length === 0) return;
+
+    const newAdjustments: Record<string, { type: 'up' | 'down'; timestamp: number }> = {};
+    let changed = false;
+
+    products.forEach((p) => {
+      const prevStock = prevStocksRef.current[p.id];
+      if (prevStock !== undefined && prevStock !== p.stock) {
+        newAdjustments[p.id] = {
+          type: p.stock > prevStock ? 'up' : 'down',
+          timestamp: Date.now()
+        };
+        changed = true;
+
+        // Auto-remove adjustment after 1.5s to trigger fade-out
+        setTimeout(() => {
+          setRecentAdjustments(prev => {
+            const next = { ...prev };
+            delete next[p.id];
+            return next;
+          });
+        }, 1500);
+      }
+      prevStocksRef.current[p.id] = p.stock;
+    });
+
+    if (changed) {
+      setRecentAdjustments(prev => ({ ...prev, ...newAdjustments }));
+    }
+  }, [products]);
   const [categories, setCategories] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -241,7 +275,7 @@ export default function Inventory() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentOrg || !user) return;
+    if (!currentOrg || !user || !canEdit) return;
 
     if (!user.emailVerified) {
       const banner = document.getElementById('verification-banner');
@@ -327,7 +361,7 @@ export default function Inventory() {
   };
 
   const updateStock = async (id: string, delta: number) => {
-    if (!currentOrg) return;
+    if (!currentOrg || !canEdit) return;
     const p = products.find(prod => prod.id === id);
     if (!p) return;
 
@@ -370,7 +404,7 @@ export default function Inventory() {
   };
 
   const handleDelete = async () => {
-    if (!currentOrg || !productToDelete) return;
+    if (!currentOrg || !productToDelete || !canDelete) return;
     setLoading(true);
 
     const useOfflineFallback = !navigator.onLine;
@@ -531,11 +565,20 @@ export default function Inventory() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F5F0]">
-                {paginatedProducts.map((p, index) => (
-                  <tr
-                    key={p.id}
-                    className="group hover:bg-[#FDFDFB] transition-all"
-                  >
+                {paginatedProducts.map((p, index) => {
+                  const adjustment = recentAdjustments[p.id];
+                  const isUp = adjustment && adjustment.type === 'up';
+                  const isDown = adjustment && adjustment.type === 'down';
+
+                  return (
+                    <tr
+                      key={p.id}
+                      className={cn(
+                        "group hover:bg-[#FDFDFB] transition-all duration-500",
+                        isUp && "bg-emerald-500/15 hover:bg-emerald-500/20 shadow-inner",
+                        isDown && "bg-red-500/15 hover:bg-red-500/20 shadow-inner"
+                      )}
+                    >
                       <td className="hidden lg:table-cell px-8 py-5">
                         <span className="text-[10px] font-mono font-bold text-[#8E9299]">
                           {index + 1 + (currentPage - 1) * itemsPerPage}
@@ -579,20 +622,22 @@ export default function Inventory() {
                           )}>
                             <span>{p.stock}</span> <span className="hidden xs:inline ml-1"><span>{t('pos.units')}</span></span>
                           </div>
-                          <div className="hidden sm:flex opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                            <button 
-                              onClick={() => updateStock(p.id, -1)}
-                              className="p-1 hover:bg-red-50 text-red-400 rounded-lg"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <button 
-                              onClick={() => updateStock(p.id, 1)}
-                              className="p-1 hover:bg-emerald-50 text-emerald-400 rounded-lg"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
+                          {canEdit && (
+                            <div className="hidden sm:flex opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                              <button 
+                                onClick={() => updateStock(p.id, -1)}
+                                className="p-1 hover:bg-red-50 text-red-400 rounded-lg"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <button 
+                                onClick={() => updateStock(p.id, 1)}
+                                className="p-1 hover:bg-emerald-50 text-emerald-400 rounded-lg"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td className="hidden md:table-cell px-6 py-5">
@@ -621,7 +666,8 @@ export default function Inventory() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -3,7 +3,7 @@ import { collection, query, where, onSnapshot, orderBy, limit, getDocs } from 'f
 import { db } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
-import { Search, CreditCard, ChevronDown, ListFilter, Download, ShoppingBag, User, AlertCircle, TrendingUp } from 'lucide-react';
+import { Search, CreditCard, ChevronDown, ListFilter, Download, ShoppingBag, User, AlertCircle, TrendingUp, Share2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ export default function SalesHistory() {
   const [sales, setSales] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [customerSearch, setCustomerSearch] = useState('');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year'>('all');
   const [cashierFilter, setCashierFilter] = useState<string>('all');
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
@@ -99,13 +100,15 @@ export default function SalesHistory() {
 
   const filteredSales = useMemo(() => {
     let result = sales.filter(s => {
-      const matchesSearch = s.id.toLowerCase().includes(search.toLowerCase()) || 
-        (s.customerName && s.customerName.toLowerCase().includes(search.toLowerCase()));
+      const matchesSearch = s.id.toLowerCase().includes(search.toLowerCase());
+      
+      const matchesCustomer = !customerSearch.trim() || 
+        (s.customerName && s.customerName.toLowerCase().includes(customerSearch.toLowerCase()));
       
       const matchesCashier = cashierFilter === 'all' || s.cashierId === cashierFilter;
       const matchesPayment = paymentFilter === 'all' || s.paymentMode === paymentFilter;
       
-      return matchesSearch && matchesCashier && matchesPayment;
+      return matchesSearch && matchesCustomer && matchesCashier && matchesPayment;
     });
 
     if (sortConfig) {
@@ -126,7 +129,7 @@ export default function SalesHistory() {
     }
 
     return result;
-  }, [sales, search, sortConfig]);
+  }, [sales, search, customerSearch, sortConfig, cashierFilter, paymentFilter]);
 
   const requestSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -150,7 +153,7 @@ export default function SalesHistory() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [search, dateFilter, cashierFilter, paymentFilter]);
+  }, [search, customerSearch, dateFilter, cashierFilter, paymentFilter]);
 
   const handleExportCSV = () => {
     try {
@@ -317,6 +320,50 @@ export default function SalesHistory() {
     printWindow.document.close();
   };
 
+  const handleShareSale = async (sale: any) => {
+    try {
+      const items = saleItems[sale.id] || sale.items || [];
+      const paymentStr = sale.paymentMode === 'credit' 
+        ? (t('pos.credit') || 'Crédit') 
+        : (sale.paymentMode === 'mobile_money' ? (t('pos.mobile_money') || 'Mobile Money') : (t('pos.cash') || 'Espèces'));
+
+      const itemsText = items && items.length > 0 
+        ? items.map((item: any) => `- ${item.quantity}x ${item.name} (${formatCurrency(item.sellPrice || item.price, currentOrg?.currency)})`).join('\n')
+        : 'Aucun article';
+
+      const shareText = `🧾 *FACTURE - ${currentOrg?.name || 'Caisse Pro'}*\n` +
+        `-----------------------------\n` +
+        `Réf : ${sale.id.slice(0, 8)}\n` +
+        `Date : ${formatDate(sale.createdAt)}\n` +
+        `Caissier : ${sale.cashierName || 'N/A'}\n` +
+        `Client : ${sale.customerName || t('pos.direct_sale') || 'Vente directe'}\n` +
+        `-----------------------------\n` +
+        `*Produits :*\n${itemsText}\n` +
+        `-----------------------------\n` +
+        `*TOTAL : ${formatCurrency(sale.total, currentOrg?.currency)}*\n` +
+        `Moyen de paiement : ${paymentStr}\n` +
+        `-----------------------------\n` +
+        `Généré via Caisse Pro`;
+
+      if (navigator.share) {
+        await navigator.share({
+          title: `Facture #${sale.id.slice(0, 8)}`,
+          text: shareText,
+        });
+        toast.success(t('sales.share_success') || 'Facture partagée avec succès !');
+      } else {
+        // Fallback to copy to clipboard
+        await navigator.clipboard.writeText(shareText);
+        toast.success(t('sales.copied_to_clipboard') || 'Détails de la facture copiés dans le presse-papiers !');
+      }
+    } catch (error: any) {
+      if (error?.name !== 'AbortError') {
+        console.error('Error sharing sale:', error);
+        toast.error('Erreur lors du partage ou de la copie des détails.');
+      }
+    }
+  };
+
   return (
     <div className="space-y-6 sm:space-y-8">
       <div>
@@ -346,15 +393,27 @@ export default function SalesHistory() {
 
       <div className="bg-white rounded-[24px] sm:rounded-[32px] border border-[#E6E6E6] shadow-sm overflow-hidden">
         <div className="p-4 sm:p-6 border-b border-[#E6E6E6] flex flex-col lg:flex-row gap-4 justify-between items-center">
-          <div className="relative w-full lg:w-96">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
-            <input
-              type="text"
-              placeholder={t('sales.search_placeholder')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all text-xs sm:text-sm"
-            />
+          <div className="flex flex-col sm:flex-row gap-3 w-full lg:flex-1 lg:max-w-2xl">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
+              <input
+                type="text"
+                placeholder={t('sales.search_placeholder')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all text-xs sm:text-sm"
+              />
+            </div>
+            <div className="relative flex-1">
+              <User className="absolute left-4 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4" />
+              <input
+                type="text"
+                placeholder={t('sales.search_customer_placeholder')}
+                value={customerSearch}
+                onChange={(e) => setCustomerSearch(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 sm:py-3 rounded-xl bg-[#F5F5F0] border-none outline-none focus:ring-1 focus:ring-[#5A5A40] transition-all text-xs sm:text-sm"
+              />
+            </div>
           </div>
           <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center w-full lg:w-auto">
             <div className="relative flex-1 sm:flex-none">
@@ -577,12 +636,22 @@ export default function SalesHistory() {
                               <span className="font-mono text-xl font-bold text-[#1A1A19] leading-none">{formatCurrency(sale.total, currentOrg?.currency)}</span>
                             </div>
                           </div>
-                          <button 
-                            onClick={() => handlePrintReceipt(sale)}
-                            className="w-full mt-8 py-3 rounded-xl bg-[#1A1A19] text-white text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-black transition-all shadow-lg active:scale-[0.98]"
-                          >
-                            {t('sales.print_receipt')}
-                          </button>
+                          <div className="flex gap-2 mt-8">
+                            <button 
+                              onClick={() => handlePrintReceipt(sale)}
+                              className="flex-1 py-3 rounded-xl bg-[#1A1A19] text-white text-[10px] font-bold uppercase tracking-[0.2em] hover:bg-black transition-all shadow-lg active:scale-[0.98] flex items-center justify-center gap-1"
+                            >
+                              {t('sales.print_receipt')}
+                            </button>
+                            <button 
+                              onClick={() => handleShareSale(sale)}
+                              className="px-4 py-3 rounded-xl bg-[#F5F5F0] text-[#5A5A40] border border-[#E6E6E6] hover:bg-[#EAEAE0] transition-all flex items-center justify-center gap-1 active:scale-[0.98]"
+                              title={t('sales.share_details') || "Partager les détails"}
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                              <span className="text-[10px] font-bold uppercase tracking-widest sm:inline hidden">{t('sales.share') || "Partager"}</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
