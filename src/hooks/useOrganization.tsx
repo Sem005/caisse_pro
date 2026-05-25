@@ -127,6 +127,9 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
     }
 
     setLoading(true);
+    const initialMembership = membershipsRef.current.find(m => m.id === profile.currentOrgId);
+    setUserRole(initialMembership?.role || null);
+    
     const orgRef = doc(db, 'organizations', profile.currentOrgId);
     
     // 1. Listen to Organization Document
@@ -185,13 +188,13 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
 
   // Keep userRole in sync with memberships if it loads asynchronously later
   useEffect(() => {
-    if (!profile?.currentOrgId || userRole || memberships.length === 0) return;
+    if (!profile?.currentOrgId || memberships.length === 0) return;
     
     const membership = memberships.find(m => m.id === profile.currentOrgId);
     if (membership && membership.role) {
       setUserRole(membership.role);
     }
-  }, [memberships, profile?.currentOrgId, userRole]);
+  }, [memberships, profile?.currentOrgId]);
 
   // Auto-select or fallback organization if currentOrgId is empty or invalid
   useEffect(() => {
