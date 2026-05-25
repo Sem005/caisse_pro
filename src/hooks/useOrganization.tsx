@@ -137,7 +137,16 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
           role = snap.data().role;
           setUserRole(role);
         } else {
-          // Check if owner
+          // Fallback 1: Check memberships first as it covers case where doc ID is not exactly user.uid but field matches
+          const membership = memberships.find(m => m.id === profile.currentOrgId);
+          if (membership && membership.role) {
+            role = membership.role;
+            setUserRole(role);
+            setupPermsListener(role);
+            return;
+          }
+
+          // Fallback 2: Check if owner in organization record directly
           getDoc(orgRef).then(orgSnap => {
             if (orgSnap.exists() && orgSnap.data().ownerId === user.uid) {
               setUserRole('owner');
@@ -147,6 +156,11 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
               setRolePermissions(null);
               setLoading(false);
             }
+          }).catch((err) => {
+            console.error("Error checking owner fallback:", err);
+            setUserRole(null);
+            setRolePermissions(null);
+            setLoading(false);
           });
           return;
         }
@@ -154,7 +168,14 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         if (role) setupPermsListener(role);
       }, (error) => {
         console.error("Role listener error:", error);
-        setLoading(false);
+        // Fallback on error: attempt memberships lookup
+        const membership = memberships.find(m => m.id === profile.currentOrgId);
+        if (membership && membership.role) {
+          setUserRole(membership.role);
+          setupPermsListener(membership.role);
+        } else {
+          setLoading(false);
+        }
       });
 
       const setupPermsListener = (role: string) => {
@@ -182,7 +203,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       if (unsubscribeRole) unsubscribeRole();
       if (unsubscribePerms) unsubscribePerms();
     };
-  }, [user, profile]);
+  }, [user, profile, memberships]);
 
   const setOrgId = async (id: string) => {
     await updateProfile({ currentOrgId: id });

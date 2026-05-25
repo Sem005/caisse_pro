@@ -22,10 +22,10 @@ export default function Inventory() {
   const { user } = useAuth();
   const { addToQueue } = useSyncQueue();
   const { t } = useTranslation();
-  const canEdit = userRole === 'owner' || userRole === 'admin';
-  const canDelete = userRole === 'owner' || userRole === 'admin';
-  const canEditPrices = userRole === 'owner' || userRole === 'admin';
-  const canManageCategories = userRole === 'owner' || userRole === 'admin';
+  const canEdit = userRole === 'owner' || rolePermissions?.canEditProducts === true;
+  const canDelete = userRole === 'owner' || rolePermissions?.canDeleteProducts === true;
+  const canEditPrices = userRole === 'owner' || rolePermissions?.canEditPrices === true;
+  const canManageCategories = userRole === 'owner' || rolePermissions?.canManageCategories === true;
 
   const [products, setProducts] = useState<any[]>([]);
   const [recentAdjustments, setRecentAdjustments] = useState<Record<string, { type: 'up' | 'down'; timestamp: number }>>({});

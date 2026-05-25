@@ -149,7 +149,7 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
                       <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" />
                     </div>
                     <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-wider">
-                      <span>{t(`team.roles.${userRole || 'owner'}.title`)}</span>
+                      <span>{userRole ? t(`team.roles.${userRole}.title`) : ''}</span>
                     </p>
                   </div>
                 </div>
@@ -200,7 +200,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
     { id: 'credits', label: t('nav.credits'), icon: User, roles: ['owner', 'cashier'] },
     { id: 'subscription', label: t('nav.subscription'), icon: Zap, roles: ['owner'] },
     { id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
-  ].filter(tab => tab.roles.includes(userRole || 'owner'));
+  ].filter(tab => tab.roles.includes(userRole || ''));
 
   return (
     <div className="flex h-screen bg-[#F5F5F0] overflow-hidden">
@@ -283,7 +283,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                   <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" />
                 </div>
                 <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-wider">
-                  {t(`team.roles.${userRole || 'owner'}.title`)}
+                  {userRole ? t(`team.roles.${userRole}.title`) : ''}
                 </p>
               </div>
             </div>
