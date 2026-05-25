@@ -42,7 +42,10 @@ export default function TeamManagement() {
   const [showInviteSuccess, setShowInviteSuccess] = useState(false);
   const [lastInvitedEmail, setLastInvitedEmail] = useState('');
   const [lastInviteCode, setLastInviteCode] = useState('');
+  const [lastInvitedRole, setLastInvitedRole] = useState('cashier');
+  const [lastInvitedName, setLastInvitedName] = useState('');
   const [copied, setCopied] = useState(false);
+  const [directMailStatus, setDirectMailStatus] = useState<'idle' | 'sending' | 'success' | 'failed_not_configured' | 'failed_error'>('idle');
 
   useEffect(() => {
     if (!currentOrg) return;
@@ -151,11 +154,49 @@ export default function TeamManagement() {
         }
       }
 
+      const memberRole = inviteData.role;
+      const memberName = inviteData.name || t('team.form.default_member_name');
+
       setLastInvitedEmail(email);
       setLastInviteCode(code);
+      setLastInvitedRole(memberRole);
+      setLastInvitedName(memberName);
       setShowInvite(false);
       setShowInviteSuccess(true);
       setInviteData({ email: '', role: 'cashier', name: '' });
+
+      // Trigger background direct SMTP dispatch
+      setDirectMailStatus('sending');
+      fetch('/api/send-invite', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          code,
+          orgName: currentOrg.name,
+          name: memberName,
+          roleName: ROLES.find(r => r.id === memberRole)?.label || memberRole,
+          inviteLink: `${window.location.origin}?invite=${code}`,
+        }),
+      })
+        .then(async (res) => {
+          if (res.ok) {
+            setDirectMailStatus('success');
+          } else {
+            const data = await res.json().catch(() => ({}));
+            if (data.error === 'SMTP_NOT_CONFIGURED') {
+              setDirectMailStatus('failed_not_configured');
+            } else {
+              setDirectMailStatus('failed_error');
+            }
+          }
+        })
+        .catch((error) => {
+          console.error('[TeamManagement] Direct send error:', error);
+          setDirectMailStatus('failed_error');
+        });
     } catch (error) {
       handleFirestoreError(error, OperationType.GET, 'users_lookup');
     } finally {
@@ -163,24 +204,39 @@ export default function TeamManagement() {
     }
   };
 
-  const getInviteLink = () => {
+  const getFrenchRoleLabel = (role: string) => {
+    switch (role) {
+      case 'cashier': return 'Caissier';
+      case 'inventory_manager': return 'Gestionnaire de stock';
+      case 'analyst': return 'Analyste';
+      case 'owner': return 'Propriétaire';
+      default: return role;
+    }
+  };
+
+  const getInviteLink = (code?: string) => {
     const baseUrl = window.location.origin;
-    return `${baseUrl}`;
+    const activeCode = code || lastInviteCode;
+    return activeCode ? `${baseUrl}?invite=${activeCode}` : baseUrl;
   };
 
   const shareByEmail = () => {
-    const subject = encodeURIComponent(`${t('team.share.subject')} ${currentOrg?.name}`);
-    const body = encodeURIComponent(`${t('team.share.body_start')} ${currentOrg?.name}.\n\n${t('team.share.body_link')}: ${getInviteLink()}\n\n${t('team.share.body_end')}`);
+    const roleLabel = getFrenchRoleLabel(lastInvitedRole);
+    const subject = encodeURIComponent(`Invitation à rejoindre l'équipe de ${currentOrg?.name} sur Caisse Pro`);
+    const bodyText = `Bonjour ${lastInvitedName || 'Collaborateur'},\n\nJe vous invite chaleureusement à rejoindre notre boutique "${currentOrg?.name}" sur Caisse Pro sous le rôle de : ${roleLabel}.\n\nVotre code d'invitation est : ${lastInviteCode}\n\n👉 Cliquez sur ce lien pour vous inscrire/vous connecter (votre code d'invitation sera pré-rempli automatiquement) :\n\n${getInviteLink(lastInviteCode)}\n\nÀ très vite !`;
+    const body = encodeURIComponent(bodyText);
     window.location.href = `mailto:${lastInvitedEmail}?subject=${subject}&body=${body}`;
   };
 
   const shareByWhatsApp = () => {
-    const text = encodeURIComponent(`${t('team.share.body_start')} ${currentOrg?.name}.\n\n${t('team.share.body_link')}: ${getInviteLink()}`);
+    const roleLabel = getFrenchRoleLabel(lastInvitedRole);
+    const textMsg = `Bonjour ${lastInvitedName || 'Collaborateur'},\n\nJe vous invite à rejoindre notre boutique *${currentOrg?.name}* sur *Caisse Pro* en tant que *${roleLabel}*.\n\n🔑 Votre code d'invitation : *${lastInviteCode}*\n\n👉 Cliquez ici pour vous inscrire (le code d'invitation est pré-rempli) :\n${getInviteLink(lastInviteCode)}`;
+    const text = encodeURIComponent(textMsg);
     window.open(`https://wa.me/?text=${text}`, '_blank');
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(getInviteLink());
+    navigator.clipboard.writeText(getInviteLink(lastInviteCode));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -563,6 +619,7 @@ export default function TeamManagement() {
         copyToClipboard={copyToClipboard}
         copied={copied}
         t={t}
+        directMailStatus={directMailStatus}
       />
 
       <DeleteConfirmationModal
@@ -702,7 +759,7 @@ function InviteMemberModal({ isOpen, onClose, inviteData, setInviteData, handleI
   );
 }
 
-function InviteSuccessModal({ isOpen, onClose, lastInviteCode, lastInvitedEmail, shareByEmail, shareByWhatsApp, copyToClipboard, copied, t }: any) {
+function InviteSuccessModal({ isOpen, onClose, lastInviteCode, lastInvitedEmail, shareByEmail, shareByWhatsApp, copyToClipboard, copied, t, directMailStatus }: any) {
   if (typeof document === 'undefined') return null;
   if (!isOpen) return null;
 
@@ -723,10 +780,47 @@ function InviteSuccessModal({ isOpen, onClose, lastInviteCode, lastInvitedEmail,
           <h3 className="text-2xl font-sans font-bold text-[#1A1A19] mb-2"><span>{t('team.share.title')}</span></h3>
           <p className="text-[#8E9299] text-[10px] font-black uppercase tracking-[0.2em] mb-4"><span>{t('team.share.subtitle')}</span></p>
           
+          {/* Direct Email sending statuses */}
+          <div className="mb-4 text-xs font-sans">
+            {directMailStatus === 'sending' && (
+              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100 flex items-center justify-center gap-3 text-amber-700 font-bold leading-relaxed mb-4 animate-pulse">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Envoi de l'e-mail direct en cours...</span>
+              </div>
+            )}
+            {directMailStatus === 'success' && (
+              <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 flex items-center justify-center gap-3 text-emerald-700 font-bold leading-relaxed mb-4">
+                <Check className="w-4 h-4 bg-emerald-500 text-white rounded-full p-0.5 shrink-0" />
+                <span>L'e-mail avec le code a été envoyé directement à <strong>{lastInvitedEmail}</strong> !</span>
+              </div>
+            )}
+            {directMailStatus === 'failed_error' && (
+              <div className="p-4 bg-red-50 rounded-2xl border border-red-100 flex flex-col items-center gap-2 text-red-700 font-bold leading-relaxed mb-4">
+                <div className="flex items-center gap-2">
+                  <X className="w-4 h-4 bg-red-500 text-white rounded-full p-0.5 shrink-0" />
+                  <span>Erreur d'envoi automatique d'e-mail.</span>
+                </div>
+                <p className="text-[10px] text-red-500/80 font-medium font-sans">Veuillez envoyer l'invitation manuellement ci-dessous.</p>
+              </div>
+            )}
+            {directMailStatus === 'failed_not_configured' && (
+              <div className="p-4 bg-amber-50/50 rounded-2xl border border-amber-100/50 mb-4 text-[#1A1A19] text-left">
+                <p className="text-[11px] text-[#5A5A40] font-sans font-semibold leading-relaxed mb-1">
+                  <strong>ℹ️ Envoi direct non configuré</strong> : l'application n'a pas pu envoyer l'e-mail automatiquement car le serveur SMTP d'envoi n'est pas renseigné.
+                </p>
+                <p className="text-[9px] text-[#8E9299] font-medium leading-relaxed">
+                  Pour activer l'envoi automatique direct, veuillez ajouter vos variables SMTP d'environnement (<code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>) dans vos Secrets d'application.
+                </p>
+              </div>
+            )}
+          </div>
+
           <div className="p-4 bg-[#F5F5F0] rounded-2xl mb-4 text-[#1A1A19]">
-            <p className="text-[11px] text-[#5A5A40] font-medium leading-relaxed italic mb-4">
-              <span>{t('team.share.explanation')}</span>
-            </p>
+            {directMailStatus !== 'success' && (
+              <p className="text-[11px] text-[#5A5A40] font-medium leading-relaxed italic mb-4">
+                <span>{t('team.share.explanation')}</span>
+              </p>
+            )}
             <div className="bg-white p-4 rounded-xl border border-[#E6E6E6] flex flex-col items-center gap-2">
               <span className="text-[8px] font-black uppercase tracking-[0.2em] text-[#8E9299]"><span>{t('team.share.invite_code')}</span></span>
               <span className="text-2xl font-black tracking-[0.3em] text-[#1A1A19] font-mono"><span>{lastInviteCode || '------'}</span></span>

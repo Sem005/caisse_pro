@@ -22,6 +22,19 @@ export default function Login() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  React.useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const invite = params.get('invite') || params.get('code');
+      if (invite) {
+        setInviteCode(invite.toUpperCase());
+        setIsRegister(true);
+      }
+    } catch (e) {
+      console.error("Error reading invite query param:", e);
+    }
+  }, []);
+
   const handleResetPassword = async () => {
     if (!email) {
       setError(t('login.alerts.email_required_reset'));
