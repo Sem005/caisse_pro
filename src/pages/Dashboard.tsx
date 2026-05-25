@@ -4,10 +4,12 @@ import { db } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
-import { TrendingUp, ShoppingBag, Users, Package, ArrowUpRight, ArrowDownRight, Shield } from 'lucide-react';
+import { TrendingUp, ShoppingBag, Users, Package, ArrowUpRight, ArrowDownRight, Shield, Download, Sparkles, CheckCircle2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+
+import compatibilityImage from '../assets/images/multidevice_pos_sync_1779716189277.png';
 
 interface DashboardProps {
   onViewHistory?: () => void;
@@ -17,6 +19,29 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
   const { currentOrg, userRole, rolePermissions } = useOrganization();
   const { t, i18n } = useTranslation();
   const canViewReports = rolePermissions?.canViewReports || userRole === 'owner';
+
+  const handleDownload = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    try {
+      const response = await fetch(compatibilityImage);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = "fiche_compatibilite_caisse_pro.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      console.error("Failed to download via blob helper, falling back:", error);
+      const link = document.createElement('a');
+      link.href = compatibilityImage;
+      link.download = "fiche_compatibilite_caisse_pro.png";
+      link.target = "_blank";
+      link.click();
+    }
+  };
 
   const [stats, setStats] = useState({
     todayRevenue: 0,
@@ -383,6 +408,131 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
           >
             <span>{t('dashboard.view_all')}</span>
           </button>
+        </div>
+      </div>
+
+      {/* Hardware Compatibility Section */}
+      <div className="bg-white rounded-[32px] sm:rounded-[40px] border border-[#E6E6E6] shadow-sm relative overflow-hidden p-6 sm:p-10 transition-all duration-300">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-[#5A5A40]/5 rounded-full -mr-32 -mt-32 blur-3xl opacity-60 pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-[#F5F5F0] rounded-full -ml-24 -mb-24 blur-2xl opacity-40 pointer-events-none" />
+        
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center">
+          {/* Column 1: Image container */}
+          <div className="lg:col-span-5 flex flex-col items-center">
+            <div className="relative group overflow-hidden rounded-[2.5rem] bg-[#F5F5F0] border border-[#E6E6E6] shadow-xl shadow-black/[0.04]">
+              <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10 pointer-events-none" />
+              <img 
+                src={compatibilityImage} 
+                alt={i18n.language.startsWith('fr') ? "Compatibilité Multi-appareils" : "Multi-device compatibility illustration"} 
+                className="w-full h-auto object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute bottom-4 right-4 z-20">
+                <button 
+                  type="button"
+                  onClick={handleDownload}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-white/90 backdrop-blur-md hover:bg-white text-[#1A1A19] rounded-2xl text-[10px] font-black uppercase tracking-wider shadow-md transition-all active:scale-95 cursor-pointer"
+                  title={i18n.language.startsWith('fr') ? "Télécharger l'infographie de compatibilité" : "Download compatibility graphic"}
+                >
+                  <Download className="w-3.5 h-3.5 text-[#5A5A40]" />
+                  <span>{i18n.language.startsWith('fr') ? "TÉLÉCHARGER" : "DOWNLOAD"}</span>
+                </button>
+              </div>
+            </div>
+            <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-[0.2em] mt-4 text-center">
+              <span>{i18n.language.startsWith('fr') ? "Fiche technique de compatibilité universelle" : "Universal compatibility specifications schematic"}</span>
+            </p>
+          </div>
+
+          {/* Column 2: Text details */}
+          <div className="lg:col-span-7 space-y-6 sm:space-y-8">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 bg-[#5A5A40]/10 border border-[#5A5A40]/20 text-[#5A5A40] px-4 py-1.5 rounded-full">
+                <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+                <span className="text-[9px] font-black uppercase tracking-widest leading-none">
+                  {i18n.language.startsWith('fr') ? "ZÉRO CONFIGURATION MATÉRIELLE REQUISE" : "ZERO EXTRA HARDWARE CONFIG REQUIRED"}
+                </span>
+              </div>
+              
+              <h3 className="text-3xl sm:text-4xl font-serif font-bold text-[#1A1A19] tracking-tight leading-none mt-2">
+                {i18n.language.startsWith('fr') ? (
+                  <span>Compatibilité Universelle : Utilisez Votre Propre Matériel</span>
+                ) : (
+                  <span>Universal Compatibility: Run on Your Existing Hardware</span>
+                )}
+              </h3>
+              
+              <p className="text-[#8E9299] font-medium leading-relaxed max-w-2xl text-sm pt-2">
+                {i18n.language.startsWith('fr') ? (
+                  <span>Pas besoin d'acheter de terminaux coûteux ou spécifiques. Notre application moderne s'adapte instantanément aux ordinateurs, tablettes ou téléphones que vous possédez déjà, et dialogue de manière transparente avec tous vos accessoires standards de point de vente.</span>
+                ) : (
+                  <span>No need to purchase expensive or locked-in terminals. Our modern web application runs brilliantly on standard computers, laptops, tablets, or smartphones, and plays perfectly with standard point-of-sale accessories.</span>
+                )}
+              </p>
+            </div>
+
+            {/* Feature Bento Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-2xl bg-[#FDFDFB] border border-[#E6E6E6] space-y-1">
+                <div className="flex items-center gap-2 text-[#5A5A40]">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <p className="text-xs font-bold text-[#1A1A19]">
+                    {i18n.language.startsWith('fr') ? "Ordinateurs & Mobiles" : "Computers, Tablets & Mobile"}
+                  </p>
+                </div>
+                <p className="text-[11px] text-[#8E9299] leading-normal pl-6">
+                  {i18n.language.startsWith('fr') ? "Fonctionne directement depuis votre navigateur moderne sur Windows, Mac, iOS ou Android." : "Runs natively inside any standard modern browser without needing software setup or installs."}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#FDFDFB] border border-[#E6E6E6] space-y-1">
+                <div className="flex items-center gap-2 text-[#5A5A40]">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <p className="text-xs font-bold text-[#1A1A19]">
+                    {i18n.language.startsWith('fr') ? "Lecteurs de Codes-barres Standards" : "Any Barcode Scanner gun"}
+                  </p>
+                </div>
+                <p className="text-[11px] text-[#8E9299] leading-normal pl-6">
+                  {i18n.language.startsWith('fr') ? "Connectez n'importe quelle douchette de caisse USB ou Bluetooth sans aucun pilote spécifique requis." : "Connect any USB or Bluetooth laser scanner. Works instantly right out of the box."}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#FDFDFB] border border-[#E6E6E6] space-y-1">
+                <div className="flex items-center gap-2 text-[#5A5A40]">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <p className="text-xs font-bold text-[#1A1A19]">
+                    {i18n.language.startsWith('fr') ? "Imprimantes Thermiques & Classiques" : "Thermal & Laser Printing"}
+                  </p>
+                </div>
+                <p className="text-[11px] text-[#8E9299] leading-normal pl-6">
+                  {i18n.language.startsWith('fr') ? "Compatible avec vos imprimantes de table A4 standards et les imprimantes à rouleau thermique 80mm." : "Output beautifully formatted templates to raw thermal rolls, slip document printers, or A4 sheets."}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#FDFDFB] border border-[#E6E6E6] space-y-1">
+                <div className="flex items-center gap-2 text-[#5A5A40]">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <p className="text-xs font-bold text-[#1A1A19]">
+                    {i18n.language.startsWith('fr') ? "Mode Hors-ligne Autonome" : "Resilient Offline Core"}
+                  </p>
+                </div>
+                <p className="text-[11px] text-[#8E9299] leading-normal pl-6">
+                  {i18n.language.startsWith('fr') ? "Continuez à vendre même en cas de coupure Internet. L'application stocke et synchronise automatiquement." : "Keep finalizing cash operations securely without internet. Data auto-saves and syncs."}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4 pt-2">
+              <button 
+                type="button"
+                onClick={handleDownload}
+                className="inline-flex items-center justify-center gap-3 bg-[#5A5A40] text-white px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-[#5A5A40]/10 hover:bg-[#484833] transition-all hover:scale-[1.02] active:scale-95 text-center cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>{i18n.language.startsWith('fr') ? "TÉLÉCHARGER LE GUIDE DE COMPATIBILITÉ (PNG)" : "DOWNLOAD COMPATIBILITY SCHEMATICS (PNG)"}</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -13,6 +13,7 @@ import { useSyncQueue } from '../hooks/useSyncQueue';
 import { toast } from 'sonner';
 
 import { useTranslation } from 'react-i18next';
+import { playAddToCartSound, playSaleSuccessSound } from '../lib/sounds';
 
 export default function POS() {
   const { currentOrg } = useOrganization();
@@ -155,6 +156,7 @@ export default function POS() {
   }, [currentOrg, t]);
 
   const addToCart = useCallback((product: any) => {
+    let success = false;
     setCart(prev => {
       const existing = prev.find(item => item.id === product.id);
       if (existing) {
@@ -162,14 +164,20 @@ export default function POS() {
           alert(t('pos.insufficient_stock'));
           return prev;
         }
+        success = true;
         return prev.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
       }
       if (product.stock <= 0) {
         alert(t('pos.out_of_stock'));
         return prev;
       }
+      success = true;
       return [...prev, { ...product, quantity: 1 }];
     });
+    
+    if (success) {
+      playAddToCartSound();
+    }
   }, [t]);
 
   const handleBarcodeScan = (barcode: string) => {
@@ -188,6 +196,9 @@ export default function POS() {
     setCart(prev => prev.map(item => {
       if (item.id === id) {
         const newQty = Math.max(0, item.quantity + delta);
+        if (delta > 0 && newQty > item.quantity) {
+          playAddToCartSound();
+        }
         return { ...item, quantity: newQty };
       }
       return item;
@@ -273,6 +284,7 @@ export default function POS() {
         }
         setCustomerName('');
         setSuccess(true);
+        playSaleSuccessSound();
         setTimeout(() => setSuccess(false), 2000);
       };
 
@@ -395,6 +407,7 @@ export default function POS() {
         }
         setCustomerName('');
         setSuccess(true);
+        playSaleSuccessSound();
         setTimeout(() => setSuccess(false), 2000);
       } catch (txnError: any) {
         const isNetworkError = txnError?.code === 'unavailable' || 
