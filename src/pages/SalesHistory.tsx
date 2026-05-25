@@ -200,7 +200,9 @@ export default function SalesHistory() {
       link.style.visibility = 'hidden';
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      if (document.body.contains(link)) {
+        document.body.removeChild(link);
+      }
       URL.revokeObjectURL(url);
       
       toast.success(t('sales.export_success') || 'Exportation réussie');

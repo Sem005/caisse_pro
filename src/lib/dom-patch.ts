@@ -1,7 +1,10 @@
 if (typeof window !== 'undefined') {
+  // 1. Safe removeChild patch
   const originalRemoveChild = Node.prototype.removeChild;
   Node.prototype.removeChild = function <T extends Node>(child: T): T {
-    if (child && child.parentNode !== this) {
+    if (!child) return child;
+    
+    if (child.parentNode !== this) {
       console.warn(
         "[DOM Patch] Prevented removeChild crash: child is not a child of this node.",
         child,
@@ -9,9 +12,15 @@ if (typeof window !== 'undefined') {
       );
       return child;
     }
-    return originalRemoveChild.call(this, child) as T;
+    try {
+      return originalRemoveChild.call(this, child) as T;
+    } catch (error) {
+      console.warn("[DOM Patch] Handled error in removeChild:", error);
+      return child;
+    }
   };
 
+  // 2. Safe insertBefore patch
   const originalInsertBefore = Node.prototype.insertBefore;
   Node.prototype.insertBefore = function <T extends Node>(newChild: T, refChild: Node | null): T {
     if (refChild && refChild.parentNode !== this) {
@@ -20,8 +29,49 @@ if (typeof window !== 'undefined') {
         refChild,
         this
       );
-      return this.appendChild(newChild);
+      try {
+        return this.appendChild(newChild);
+      } catch (error) {
+        console.warn("[DOM Patch] Handled error in insertBefore appendChild fallback:", error);
+        return newChild;
+      }
     }
-    return originalInsertBefore.call(this, newChild, refChild) as T;
+    try {
+      return originalInsertBefore.call(this, newChild, refChild) as T;
+    } catch (error) {
+      console.warn("[DOM Patch] Handled error in insertBefore:", error);
+      try {
+        return this.appendChild(newChild);
+      } catch (e) {
+        return newChild;
+      }
+    }
   };
+
+  // 3. Safe replaceChild patch
+  if (Node.prototype.replaceChild) {
+    const originalReplaceChild = Node.prototype.replaceChild;
+    Node.prototype.replaceChild = function <T extends Node>(newChild: Node, oldChild: T): T {
+      if (oldChild && oldChild.parentNode !== this) {
+        console.warn(
+          "[DOM Patch] Prevented replaceChild crash: oldChild is not a child of this node.",
+          oldChild,
+          this
+        );
+        try {
+          this.appendChild(newChild);
+        } catch (e) {}
+        return oldChild;
+      }
+      try {
+        return originalReplaceChild.call(this, newChild, oldChild) as T;
+      } catch (error) {
+        console.warn("[DOM Patch] Handled error in replaceChild:", error);
+        try {
+          this.appendChild(newChild);
+        } catch (e) {}
+        return oldChild;
+      }
+    };
+  }
 }

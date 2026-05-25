@@ -158,7 +158,9 @@ export default function Inventory() {
       link.style.visibility = 'hidden';
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      if (document.body.contains(link)) {
+        document.body.removeChild(link);
+      }
       URL.revokeObjectURL(url);
       
       toast.success(t('inventory.export_success') || 'Inventaire exporté avec succès');

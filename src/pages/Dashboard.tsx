@@ -31,7 +31,9 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
       link.download = "fiche_compatibilite_caisse_pro.png";
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      if (document.body.contains(link)) {
+        document.body.removeChild(link);
+      }
       URL.revokeObjectURL(blobUrl);
     } catch (error) {
       console.error("Failed to download via blob helper, falling back:", error);

@@ -41,14 +41,14 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       canEditPrices: true,
       canDeleteProducts: true,
       canManageCategories: true,
-      canViewReports: false
+      canViewReports: true
     },
     cashier: {
       canEditProducts: false,
       canEditPrices: false,
       canDeleteProducts: false,
       canManageCategories: false,
-      canViewReports: false
+      canViewReports: true
     },
     analyst: {
       canEditProducts: false,
@@ -192,6 +192,23 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       setUserRole(membership.role);
     }
   }, [memberships, profile?.currentOrgId, userRole]);
+
+  // Auto-select or fallback organization if currentOrgId is empty or invalid
+  useEffect(() => {
+    if (!user || memberships.length === 0 || !profile) return;
+    
+    const hasOrg = profile.currentOrgId && memberships.some(m => m.id === profile.currentOrgId);
+    if (!hasOrg) {
+      if (memberships.length === 1) {
+        console.log("[useOrganization] Auto-selecting active organization to:", memberships[0].id);
+        setOrgId(memberships[0].id);
+      } else if (profile.currentOrgId) {
+        // If they had an invalid/deleted org ID, clear it so they can pick one
+        console.log("[useOrganization] Clearing invalid organization ID:", profile.currentOrgId);
+        setOrgId('');
+      }
+    }
+  }, [user, profile, memberships]);
 
   // Load role permissions whenever current organization or user role changes
   useEffect(() => {

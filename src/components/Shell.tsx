@@ -192,12 +192,12 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
 
   const tabs = [
-    { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'analyst'] },
-    { id: 'pos', label: t('nav.pos'), icon: ShoppingCart, roles: ['owner', 'cashier', 'inventory_manager'] },
+    { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
+    { id: 'pos', label: t('nav.pos'), icon: ShoppingCart, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
     { id: 'inventory', label: t('nav.inventory'), icon: Package, roles: ['owner', 'inventory_manager', 'cashier', 'analyst'] },
-    { id: 'expenses', label: t('nav.expenses'), icon: Wallet, roles: ['owner', 'inventory_manager', 'analyst'] },
-    { id: 'sales', label: t('nav.sales'), icon: CreditCard, roles: ['owner', 'cashier', 'analyst'] },
-    { id: 'credits', label: t('nav.credits'), icon: User, roles: ['owner', 'cashier'] },
+    { id: 'expenses', label: t('nav.expenses'), icon: Wallet, roles: ['owner', 'inventory_manager', 'cashier', 'analyst'] },
+    { id: 'sales', label: t('nav.sales'), icon: CreditCard, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
+    { id: 'credits', label: t('nav.credits'), icon: User, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
     { id: 'subscription', label: t('nav.subscription'), icon: Zap, roles: ['owner'] },
     { id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
   ].filter(tab => tab.roles.includes(userRole || ''));
