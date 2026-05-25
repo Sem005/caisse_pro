@@ -178,7 +178,7 @@ export default function TeamManagement() {
           orgName: currentOrg.name,
           name: memberName,
           roleName: ROLES.find(r => r.id === memberRole)?.label || memberRole,
-          inviteLink: `${window.location.origin}?invite=${code}`,
+          inviteLink: `https://caissepro-6c7e1.web.app/?invite=${code}`,
         }),
       })
         .then(async (res) => {
@@ -215,7 +215,7 @@ export default function TeamManagement() {
   };
 
   const getInviteLink = (code?: string) => {
-    const baseUrl = window.location.origin;
+    const baseUrl = 'https://caissepro-6c7e1.web.app';
     const activeCode = code || lastInviteCode;
     return activeCode ? `${baseUrl}?invite=${activeCode}` : baseUrl;
   };
