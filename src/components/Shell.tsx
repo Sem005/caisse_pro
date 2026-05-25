@@ -71,7 +71,7 @@ function LogoutConfirmModal({ isOpen, onClose, onConfirm, t }: any) {
   );
 }
 
-function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentOrg, profile, userRole, setShowLogoutConfirm, t }: any) {
+function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentOrg, profile, userRole, setShowLogoutConfirm, t, memberships = [], setOrgId }: any) {
   if (typeof document === 'undefined') return null;
   return createPortal(
     <AnimatePresence mode="wait">
@@ -109,12 +109,34 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
 
             <nav className="flex-1 overflow-y-auto p-4 space-y-2">
               <div className="px-4 py-4 mb-4 bg-[#F5F5F0] rounded-3xl border border-[#E6E6E6]">
-                <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1">
+                <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1.5 flex items-center justify-between">
                   <span>{t('common.organization')}</span>
+                  {memberships.length > 1 && (
+                    <span className="text-[8px] bg-[#5A5A40]/10 text-[#5A5A40] px-1.5 py-0.5 rounded font-black uppercase tracking-normal">
+                      {memberships.length} Shops
+                    </span>
+                  )}
                 </p>
-                <p className="text-sm font-serif font-bold text-[#5A5A40]">
-                  <span>{currentOrg?.name || t('common.my_shop')}</span>
-                </p>
+                {memberships.length > 1 ? (
+                  <select
+                    value={currentOrg?.id || ''}
+                    onChange={(e) => {
+                      setOrgId(e.target.value);
+                      onClose();
+                    }}
+                    className="w-full bg-transparent text-xs sm:text-sm font-sans font-bold text-[#5A5A40] border border-[#E6E6E6] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#5A5A40] p-2 bg-white"
+                  >
+                    {memberships.map((m: any) => (
+                      <option key={m.id} value={m.id} className="font-sans font-medium text-black">
+                        {m.name} ({t(`team.roles.${m.role}.title`)})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <p className="text-sm font-serif font-bold text-[#5A5A40]">
+                    <span>{currentOrg?.name || t('common.my_shop')}</span>
+                  </p>
+                )}
                 <div className="mt-4">
                   <ConnectivityStatus />
                 </div>
@@ -184,7 +206,7 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
 
 export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
   const { logout, isAdmin, profile } = useAuth();
-  const { currentOrg, userRole } = useOrganization();
+  const { currentOrg, userRole, memberships, setOrgId } = useOrganization();
   const { notifications, unreadCount, markAsRead, deleteNotification } = useNotifications();
   const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -224,12 +246,31 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
             )}
           </div>
           <div className="p-3 bg-[#F5F5F0] rounded-2xl border border-[#E6E6E6]">
-            <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1">
-              {t('common.organization')}
+            <p className="text-[10px] text-[#8E9299] font-bold uppercase tracking-widest mb-1.5 flex items-center justify-between">
+              <span>{t('common.organization')}</span>
+              {memberships.length > 1 && (
+                <span className="text-[8px] bg-[#5A5A40]/10 text-[#5A5A40] px-1.5 py-0.5 rounded font-black uppercase tracking-normal">
+                  {memberships.length} Shops
+                </span>
+              )}
             </p>
-            <p className="text-xs font-serif font-bold text-[#5A5A40] truncate">
-              {currentOrg?.name || t('common.my_shop')}
-            </p>
+            {memberships.length > 1 ? (
+              <select
+                value={currentOrg?.id || ''}
+                onChange={(e) => setOrgId(e.target.value)}
+                className="w-full bg-transparent text-xs font-sans font-bold text-[#5A5A40] border border-[#E6E6E6] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#5A5A40] p-1.5 bg-white"
+              >
+                {memberships.map((m) => (
+                  <option key={m.id} value={m.id} className="font-sans font-medium text-black">
+                    {m.name} ({t(`team.roles.${m.role}.title`)})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className="text-xs font-serif font-bold text-[#5A5A40] truncate">
+                {currentOrg?.name || t('common.my_shop')}
+              </p>
+            )}
           </div>
         </div>
 
@@ -369,6 +410,8 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           userRole={userRole}
           setShowLogoutConfirm={setShowLogoutConfirm}
           t={t}
+          memberships={memberships}
+          setOrgId={setOrgId}
         />
 
         {/* Main Content Area */}

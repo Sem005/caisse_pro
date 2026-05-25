@@ -76,6 +76,8 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         const memberOrgs = prev.filter(p => !ownedOrgs.some(o => o.id === p.id));
         return [...ownedOrgs, ...memberOrgs];
       });
+    }, (error) => {
+      console.error("Owned organizations listener error:", error);
     });
 
     // Organizations where the user is a member (using collectionGroup)
@@ -84,8 +86,13 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       const memberOrgsPromises = snapshot.docs.map(async (memberDoc) => {
         const orgId = memberDoc.data().orgId || memberDoc.ref.parent.parent?.id;
         if (!orgId) return null;
-        const orgSnap = await getDoc(doc(db, 'organizations', orgId));
-        return orgSnap.exists() ? { id: orgSnap.id, ...orgSnap.data(), role: memberDoc.data().role } : null;
+        try {
+          const orgSnap = await getDoc(doc(db, 'organizations', orgId));
+          return orgSnap.exists() ? { id: orgSnap.id, ...orgSnap.data(), role: memberDoc.data().role } : null;
+        } catch (err) {
+          console.error(`Error fetching organization ${orgId} for member:`, err);
+          return null;
+        }
       });
       
       const results = await Promise.all(memberOrgsPromises);
@@ -97,6 +104,8 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         const uniqueMemberOrgs = memberOrgs.filter(m => !ownedOrgs.some(o => o.id === m.id));
         return [...ownedOrgs, ...uniqueMemberOrgs];
       });
+    }, (error) => {
+      console.error("Member organizations listener error:", error);
     });
 
     return () => {
@@ -104,6 +113,27 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       unsubscribeMember();
     };
   }, [user]);
+
+  const handlePermissionError = (error: any, source: string) => {
+    console.error(`${source} listener error (gracefully handled):`, error);
+    if (error?.message?.includes('permission') || error?.code === 'permission-denied') {
+      const currentId = profile?.currentOrgId;
+      if (!currentId) return;
+      
+      const availableOrgs = membershipsRef.current;
+      const fallbackOrg = availableOrgs.find(m => m.id !== currentId);
+      if (fallbackOrg && fallbackOrg.id !== currentId) {
+        console.warn("[useOrganization] Switching to different organization due to permission error:", fallbackOrg.id);
+        setOrgId(fallbackOrg.id).catch(err => {
+          console.error("Failed to set fallback organization:", err);
+          setOrgId('');
+        });
+      } else {
+        console.warn("[useOrganization] Clearing currentOrgId due to permission error and no fallback organization available");
+        setOrgId('').catch(err => console.error("Failed to clear organization ID:", err));
+      }
+    }
+  };
 
   // Load current selected organization and user role
   useEffect(() => {
@@ -140,7 +170,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         setCurrentOrg(null);
       }
     }, (error) => {
-      console.error("Organization listener error:", error);
+      handlePermissionError(error, "Organization");
     });
 
     // 2. Listen to User's Member Document
@@ -172,7 +202,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         }
       }
     }, (error) => {
-      console.error("Role listener error:", error);
+      handlePermissionError(error, "Role");
       const membership = membershipsRef.current.find(m => m.id === profile.currentOrgId);
       if (membership && membership.role) {
         setUserRole(membership.role);
