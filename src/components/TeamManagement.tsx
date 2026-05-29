@@ -182,13 +182,31 @@ export default function TeamManagement() {
         }),
       })
         .then(async (res) => {
-          if (res.ok) {
-            setDirectMailStatus('success');
-          } else {
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('application/json')) {
             const data = await res.json().catch(() => ({}));
-            if (data.error === 'SMTP_NOT_CONFIGURED') {
+            if (data.success) {
+              setDirectMailStatus('success');
+            } else if (data.error === 'SMTP_NOT_CONFIGURED') {
               setDirectMailStatus('failed_not_configured');
             } else {
+              setDirectMailStatus('failed_error');
+            }
+          } else {
+            // It returned HTML (unconfigured hosting route), 404, or an error
+            let isSmtpNotConfigured = false;
+            try {
+              if (contentType.includes('application/json')) {
+                const data = await res.json();
+                isSmtpNotConfigured = data.error === 'SMTP_NOT_CONFIGURED';
+              }
+            } catch (e) {}
+
+            if (isSmtpNotConfigured) {
+              setDirectMailStatus('failed_not_configured');
+            } else {
+              // If it's HTML or 404, the API route is not accessible/deployed
+              console.warn('[TeamManagement] Response is not JSON. Likely backend api is not mapped or deployed on hosting domain.');
               setDirectMailStatus('failed_error');
             }
           }

@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  caisse_pro:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: caisse_pro_app
+    restart: always
+    ports:
+      - "3000:3000"  # Lie le port 3000 du conteneur au port 3000 de votre machine
+    # Vous pouvez modifier les ports ci-dessus pour correspondre à vos besoins, par exemple "80:3000" pour le web standard.
+    env_file:
+      - .env  # Charge automatiquement toutes les variables de votre fichier .env local (SMTP, GEMINI, etc.)
+    environment:
+      - NODE_ENV=production
+      - PORT=3000

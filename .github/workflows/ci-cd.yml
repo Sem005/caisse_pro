@@ -1,0 +1,74 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - dev
+  pull_request:
+    branches:
+      - main
+      - master
+      - dev
+
+jobs:
+  build_and_test:
+    name: Build & Verify Code
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Linter & Type Check
+        run: npm run lint
+
+      - name: Build Application
+        run: npm run build
+        env:
+          # Set mock/placeholder keys for build-time safety if needed
+          GEMINI_API_KEY: "dummy_key_for_ci"
+
+  deploy:
+    name: Deploy to Firebase (Optional)
+    needs: build_and_test
+    runs-on: ubuntu-latest
+    # Only deploy on direct pushes to primary production branches
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Application
+        run: npm run build
+        env:
+          GEMINI_API_KEY: "dummy_key_for_ci"
+
+      # Step to deploy to Firebase Hosting & Firestore rules
+      # Requires creating a FIREBASE_CLI_PREVIEW_TOKEN or service account in GitHub Secrets
+      - name: Deploy to Firebase
+        uses: w9jds/firebase-action@v13.4.0
+        with:
+          args: deploy --only hosting,firestore:rules
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
