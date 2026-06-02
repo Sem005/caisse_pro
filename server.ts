@@ -14,7 +14,7 @@ app.use(express.json());
 // API Routes
 app.post('/api/chat', async (req, res) => {
   try {
-    const { message, history } = req.body;
+    const { message, history, lowStockProducts } = req.body;
     
     // On Firebase Functions, we prioritize using the secret if defined, 
     // otherwise fallback to environment variables
@@ -36,16 +36,26 @@ app.post('/api/chat', async (req, res) => {
       },
     });
 
+    // Dynamically inject real-time low stock information to the systemInstructions context
+    let systemInstruction = `Tu es "ANA", un assistant expert pour la plateforme "Caisse Pro". 
+    Ton rôle est d'aider les commerçants d'Afrique de l'Ouest (Bénin, Togo, Côte d'Ivoire...) à gérer leur caisse, leur stock et leurs ventes.
+    Tu dois être poli, professionnel et chaleureux. 
+    Réponds en français. Utilise le markdown pour formater tes réponses si nécessaire.
+    Si l'utilisateur pose des questions sur l'utilisation de l'application, guide-le à travers les fonctionnalités de Dashboard (Tableau de bord), POS (Caisse), Inventaire (Inventaire) et Rapports (Historique).`;
+
+    if (lowStockProducts && lowStockProducts.length > 0) {
+      const formattedItems = lowStockProducts.map((p: any) => `- **${p.name}** : Stock actuel de **${p.stock}** restant (limite de stock bas: ${p.minStock}), Prix d'achat unitaire d'origine: ${p.buyPrice} F CFA, Prix de vente unitaire actuel: ${p.sellPrice} F CFA`).join('\n');
+      systemInstruction += `\n\nVoici la liste en temps réel des produits en stock critique ou faible dans le magasin actuel :\n${formattedItems}\n\nUtilise absolument ces informations réelles pour conseiller le commerçant de manière précise s'il te pose des questions sur ses stocks faibles, les opportunités de réapprovisionnement, ou s'il te demande de lui rédiger un message ou un mail pour commander chez un fournisseur. Calcule s'il te le demande les besoins budgétaires (multiplie la quantité manquante souhaitée par le prix d'achat d'origine) pour l'aider à anticiper ses dépenses de réapprovisionnement de manière concrète.`;
+    } else {
+      systemInstruction += `\n\nIl n'y a actuellement aucun produit en stock critique ou faible dans le magasin. Tout est parfaitement approvisionné ! Informes-en fièrement le commerçant s'il te pose la question.`;
+    }
+
     const modelName = 'gemini-3.5-flash';
     const chat = ai.chats.create({
       model: modelName,
       history: history || [],
       config: {
-        systemInstruction: `Tu es "ANA", un assistant expert pour la plateforme "Caisse Pro". 
-        Ton rôle est d'aider les commerçants d'Afrique de l'Ouest (Bénin, Togo, Côte d'Ivoire...) à gérer leur caisse, leur stock et leurs ventes.
-        Tu dois être poli, professionnel et chaleureux. 
-        Réponds en français. Utilise le markdown pour formater tes réponses si nécessaire.
-        Si l'utilisateur pose des questions sur l'utilisation de l'application, guide-le à travers les fonctionnalités de Dashboard (Tableau de bord), POS (Caisse), Inventaire (Inventaire) et Rapports (Historique).`,
+        systemInstruction,
       },
     });
 

@@ -524,16 +524,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4 pt-2">
-              <button 
-                type="button"
-                onClick={handleDownload}
-                className="inline-flex items-center justify-center gap-3 bg-[#5A5A40] text-white px-8 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] shadow-lg shadow-[#5A5A40]/10 hover:bg-[#484833] transition-all hover:scale-[1.02] active:scale-95 text-center cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>{i18n.language.startsWith('fr') ? "TÉLÉCHARGER LE GUIDE DE COMPATIBILITÉ (PNG)" : "DOWNLOAD COMPATIBILITY SCHEMATICS (PNG)"}</span>
-              </button>
-            </div>
+
           </div>
         </div>
       </div>
