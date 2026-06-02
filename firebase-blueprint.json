@@ -25,7 +25,7 @@
       "properties": {
         "userId": { "type": "string" },
         "orgId": { "type": "string" },
-        "role": { "type": "string", "enum": ["owner", "cashier", "inventory_manager", "analyst"] },
+        "role": { "type": "string", "enum": ["owner", "admin", "cashier", "inventory_manager", "analyst"] },
         "name": { "type": "string" },
         "email": { "type": "string" }
       },

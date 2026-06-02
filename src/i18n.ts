@@ -429,18 +429,6 @@ const resources = {
           admin: {
             title: 'Administrateur',
             desc: 'Gestion stocks & Ventes'
-          },
-          cashier: {
-            title: 'Caissier',
-            desc: 'Encaissement uniquement'
-          },
-          inventory_manager: {
-            title: 'Gestionnaire de Stock',
-            desc: 'Focus sur l\'inventaire et les prix'
-          },
-          analyst: {
-            title: 'Analyste',
-            desc: 'Vision sur les rapports financiers'
           }
         },
         status: {
@@ -1014,18 +1002,6 @@ const resources = {
           admin: {
             title: 'Administrator',
             desc: 'Stock management & Sales'
-          },
-          cashier: {
-            title: 'Cashier',
-            desc: 'Checkout only'
-          },
-          inventory_manager: {
-            title: 'Inventory Manager',
-            desc: 'Focus on inventory and pricing'
-          },
-          analyst: {
-            title: 'Analyst',
-            desc: 'Insights on financial reports'
           }
         },
         status: {

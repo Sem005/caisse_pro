@@ -56,11 +56,11 @@ service cloud.firestore {
     }
 
     function isInventoryManager(orgId) {
-      return isRole(orgId, 'inventory_manager') || isOwner(orgId);
+      return isRole(orgId, 'inventory_manager') || isRole(orgId, 'admin') || isOwner(orgId);
     }
 
     function isAnalyst(orgId) {
-      return isRole(orgId, 'analyst') || isOwner(orgId);
+      return isRole(orgId, 'analyst') || isRole(orgId, 'admin') || isOwner(orgId);
     }
 
     // -------------------------------------------------------------------------
@@ -148,14 +148,14 @@ service cloud.firestore {
     function isValidMember(data, orgId) {
       let d = data;
       return d.get('userId', '') is string 
-          && d.get('role', '') in ['owner', 'cashier', 'inventory_manager', 'analyst']
+          && d.get('role', '') in ['owner', 'admin', 'cashier', 'inventory_manager', 'analyst']
           && d.get('orgId', '') == orgId;
     }
 
     function isValidInvitation(data, orgId) {
       let d = data;
       return d.get('email', '') is string 
-          && d.get('role', '') in ['owner', 'cashier', 'inventory_manager', 'analyst']
+          && d.get('role', '') in ['owner', 'admin', 'cashier', 'inventory_manager', 'analyst']
           && (d.get('orgId', '') == orgId || orgId == null);
     }
 

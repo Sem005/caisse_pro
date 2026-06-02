@@ -36,25 +36,11 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       canManageCategories: true,
       canViewReports: true
     },
-    inventory_manager: {
+    admin: {
       canEditProducts: true,
       canEditPrices: true,
       canDeleteProducts: true,
       canManageCategories: true,
-      canViewReports: true
-    },
-    cashier: {
-      canEditProducts: false,
-      canEditPrices: false,
-      canDeleteProducts: false,
-      canManageCategories: false,
-      canViewReports: true
-    },
-    analyst: {
-      canEditProducts: false,
-      canEditPrices: false,
-      canDeleteProducts: false,
-      canManageCategories: false,
       canViewReports: true
     }
   };

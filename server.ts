@@ -14,7 +14,7 @@ app.use(express.json());
 // API Routes
 app.post('/api/chat', async (req, res) => {
   try {
-    const { message } = req.body;
+    const { message, history } = req.body;
     
     // On Firebase Functions, we prioritize using the secret if defined, 
     // otherwise fallback to environment variables
@@ -36,9 +36,10 @@ app.post('/api/chat', async (req, res) => {
       },
     });
 
-    const modelName = 'gemini-3-flash-preview';
+    const modelName = 'gemini-3.5-flash';
     const chat = ai.chats.create({
       model: modelName,
+      history: history || [],
       config: {
         systemInstruction: `Tu es "ANA", un assistant expert pour la plateforme "Caisse Pro". 
         Ton rôle est d'aider les commerçants d'Afrique de l'Ouest (Bénin, Togo, Côte d'Ivoire...) à gérer leur caisse, leur stock et leurs ventes.

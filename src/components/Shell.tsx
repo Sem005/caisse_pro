@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import NotificationPanel from './NotificationPanel';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
+import AnaAI from './AnaAI';
 
 
 import { createPortal } from 'react-dom';
@@ -214,14 +215,14 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
 
   const tabs = [
-    { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
-    { id: 'pos', label: t('nav.pos'), icon: ShoppingCart, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
-    { id: 'inventory', label: t('nav.inventory'), icon: Package, roles: ['owner', 'inventory_manager', 'cashier', 'analyst'] },
-    { id: 'expenses', label: t('nav.expenses'), icon: Wallet, roles: ['owner', 'inventory_manager', 'cashier', 'analyst'] },
-    { id: 'sales', label: t('nav.sales'), icon: CreditCard, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
-    { id: 'credits', label: t('nav.credits'), icon: User, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
+    { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'admin'] },
+    { id: 'pos', label: t('nav.pos'), icon: ShoppingCart, roles: ['owner', 'admin'] },
+    { id: 'inventory', label: t('nav.inventory'), icon: Package, roles: ['owner', 'admin'] },
+    { id: 'expenses', label: t('nav.expenses'), icon: Wallet, roles: ['owner', 'admin'] },
+    { id: 'sales', label: t('nav.sales'), icon: CreditCard, roles: ['owner', 'admin'] },
+    { id: 'credits', label: t('nav.credits'), icon: User, roles: ['owner', 'admin'] },
     { id: 'subscription', label: t('nav.subscription'), icon: Zap, roles: ['owner'] },
-    { id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings, roles: ['owner', 'cashier', 'inventory_manager', 'analyst'] },
+    { id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings, roles: ['owner', 'admin'] },
   ].filter(tab => tab.roles.includes(userRole || ''));
 
   return (
@@ -471,6 +472,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           </button>
         </nav>
       </div>
+      <AnaAI />
     </div>
   );
 }

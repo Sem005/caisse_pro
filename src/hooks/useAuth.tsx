@@ -14,8 +14,6 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp, onSnapshot, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 
-let pendingInviteCode: string | null = null;
-
 interface AuthContextType {
   user: User | null;
   profile: any | null;
@@ -23,7 +21,7 @@ interface AuthContextType {
   loading: boolean;
   signIn: () => Promise<void>;
   signInEmail: (email: string, pass: string) => Promise<void>;
-  signUpEmail: (email: string, pass: string, name: string, inviteCode?: string) => Promise<void>;
+  signUpEmail: (email: string, pass: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: any) => Promise<void>;
   sendVerification: () => Promise<void>;
@@ -69,86 +67,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             
             let profileData = docSnap.exists() ? docSnap.data() : null;
             
-            // Checks for pending invitations if the user doesn't have an active organization
-            if (!profileData || !profileData.currentOrgId) {
-              const email = user.email?.toLowerCase();
-              let initialOrgId = profileData ? profileData.currentOrgId || '' : '';
-              
-              const checkInviteByCode = async (code: string) => {
-                const q = query(collection(db, 'invitations'), where('code', '==', code.toUpperCase()));
-                const snap = await getDocs(q);
-                if (!snap.empty) {
-                  return { id: snap.docs[0].id, ...snap.docs[0].data() };
-                }
-                return null;
+            let initialOrgId = profileData ? profileData.currentOrgId || '' : '';
+
+            if (!profileData) {
+              const newProfile = {
+                email: user.email ? user.email.toLowerCase() : '',
+                name: user.displayName || 'Utilisateur',
+                currentOrgId: initialOrgId,
+                createdAt: serverTimestamp(),
               };
-
-              try {
-                let invite: any = null;
-                let inviteRef = null;
-
-                // Priority 1: Invite Code (explicit)
-                const storedInviteCode = sessionStorage.getItem('pendingInviteCode');
-                if (storedInviteCode) {
-                  console.log("Found stored invite code:", storedInviteCode);
-                  invite = await checkInviteByCode(storedInviteCode);
-                  if (invite) {
-                    inviteRef = doc(db, 'invitations', invite.id);
-                  }
-                  sessionStorage.removeItem('pendingInviteCode');
-                }
-
-                // Priority 2: Email (implicit)
-                if (!invite && email) {
-                  inviteRef = doc(db, 'invitations', email);
-                  const inviteSnap = await getDoc(inviteRef);
-                  if (inviteSnap.exists()) {
-                    invite = inviteSnap.data();
-                    console.log("Found invite by email:", email);
-                  }
-                }
-
-                if (invite && inviteRef) {
-                  initialOrgId = invite.orgId;
-                  console.log("Processing invite for org:", initialOrgId);
-                  
-                  // Add to organization members
-                  await setDoc(doc(db, 'organizations', initialOrgId, 'members', user.uid), {
-                    userId: user.uid,
-                    email: user.email?.toLowerCase() || '',
-                    name: user.displayName || invite.name || 'Utilisateur',
-                    role: invite.role,
-                    orgId: initialOrgId,
-                    createdAt: serverTimestamp()
-                  });
-                  
-                  // Clean up invitation
-                  try {
-                    await deleteDoc(inviteRef);
-                  } catch (delError) {
-                    console.warn("Failed to delete invitation record, but continuing:", delError);
-                  }
-                }
-              } catch (e) {
-                console.error("Error processing invitation:", e);
-              }
-
-              if (!profileData) {
-                const newProfile = {
-                  email: user.email ? user.email.toLowerCase() : '',
-                  name: user.displayName || 'Utilisateur',
-                  currentOrgId: initialOrgId,
-                  createdAt: serverTimestamp(),
-                };
-                await setDoc(docRef, newProfile);
-                if (isMounted) setProfile(newProfile);
-              } else if (initialOrgId && initialOrgId !== profileData.currentOrgId) {
-                const updatedProfile = { currentOrgId: initialOrgId };
-                await setDoc(docRef, updatedProfile, { merge: true });
-                if (isMounted) setProfile({ ...profileData, ...updatedProfile });
-              } else {
-                if (isMounted) setProfile(profileData);
-              }
+              await setDoc(docRef, newProfile);
+              if (isMounted) setProfile(newProfile);
+            } else if (initialOrgId && initialOrgId !== profileData.currentOrgId) {
+              const updatedProfile = { currentOrgId: initialOrgId };
+              await setDoc(docRef, updatedProfile, { merge: true });
+              if (isMounted) setProfile({ ...profileData, ...updatedProfile });
             } else {
               if (isMounted) setProfile(profileData);
             }
@@ -185,10 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await signInWithEmailAndPassword(auth, email, pass);
   };
 
-  const signUpEmail = async (email: string, pass: string, name: string, inviteCode?: string) => {
-    if (inviteCode) {
-      sessionStorage.setItem('pendingInviteCode', inviteCode);
-    }
+  const signUpEmail = async (email: string, pass: string, name: string) => {
     const res = await createUserWithEmailAndPassword(auth, email, pass);
     await firebaseUpdateProfile(res.user, { displayName: name });
     // Profile will be created by the useEffect hook

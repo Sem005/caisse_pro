@@ -15,25 +15,11 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-
-  React.useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const invite = params.get('invite') || params.get('code');
-      if (invite) {
-        setInviteCode(invite.toUpperCase());
-        setIsRegister(true);
-      }
-    } catch (e) {
-      console.error("Error reading invite query param:", e);
-    }
-  }, []);
 
   const handleResetPassword = async () => {
     if (!email) {
@@ -73,7 +59,7 @@ export default function Login() {
     try {
       if (isRegister) {
         if (password.length < 6) throw new Error(t('login.alerts.password_too_short'));
-        await signUpEmail(email, password, name, inviteCode);
+        await signUpEmail(email, password, name);
         try {
           await sendVerification();
           setSuccess(t('login.alerts.signup_success_with_verify', { email }));
@@ -164,30 +150,17 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-4 mb-6">
           {isRegister && (
-            <>
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1"><span>{t('login.form.full_name')}</span></label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5F5F0] border-none focus:ring-2 focus:ring-[#5A5A40]/20 outline-none"
-                  placeholder={t('login.form.full_name_placeholder')}
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1"><span>{t('login.form.invite_code')}</span></label>
-                <input
-                  type="text"
-                  value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                  className="w-full px-4 py-3 rounded-2xl bg-[#F5F5F0] border-none focus:ring-2 focus:ring-[#5A5A40]/20 outline-none uppercase tracking-widest font-mono"
-                  placeholder="EX: A1B2C3"
-                  maxLength={6}
-                />
-              </div>
-            </>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1"><span>{t('login.form.full_name')}</span></label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full px-4 py-3 rounded-2xl bg-[#F5F5F0] border-none focus:ring-2 focus:ring-[#5A5A40]/20 outline-none"
+                placeholder={t('login.form.full_name_placeholder')}
+              />
+            </div>
           )}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-widest text-[#8E9299] mb-1.5 ml-1"><span>{t('login.form.email')}</span></label>
