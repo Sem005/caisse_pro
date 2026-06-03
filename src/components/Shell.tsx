@@ -9,7 +9,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import NotificationPanel from './NotificationPanel';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from './LanguageSwitcher';
-import AnaAI from './AnaAI';
 
 
 import { createPortal } from 'react-dom';
@@ -472,7 +471,6 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           </button>
         </nav>
       </div>
-      <AnaAI />
     </div>
   );
 }
