@@ -1021,135 +1021,175 @@ export default function Inventory() {
                 <div className="absolute left-[36px] top-4 bottom-4 w-[2px] bg-[#E6E6E6]/60" />
               )}
 
-              <div className="space-y-8 relative">
-                {filteredLogs.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center text-center py-12 px-4 border border-dashed border-[#E6E6E6] rounded-2xl bg-[#FDFDFB]">
-                    <div className="w-12 h-12 rounded-full bg-[#5A5A40]/5 flex items-center justify-center text-[#5A5A40]/45 mb-4">
-                      <Clock className="w-6 h-6 stroke-[1.5]" />
-                    </div>
-                    <h5 className="font-serif font-bold text-[#1A1A19] text-sm">
-                      Aucune action enregistrée
-                    </h5>
-                    <p className="text-[#8E9299] text-xs leading-relaxed mt-2 max-w-[240px]">
-                      Créez des produits, ajustez les stocks ou effectuez des ventes et des crédits pour voir l'historique se constituer automatiquement sans donnée fictive.
-                    </p>
-                  </div>
-                ) : (
-                  filteredLogs.map((log, idx) => (
+              <motion.div 
+                className="space-y-8 relative"
+                variants={{
+                  hidden: { opacity: 0 },
+                  show: {
+                    opacity: 1,
+                    transition: {
+                      staggerChildren: 0.05
+                    }
+                  }
+                }}
+                initial="hidden"
+                animate="show"
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {filteredLogs.length === 0 ? (
                     <motion.div 
-                      key={log.id} 
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.25, delay: Math.min(idx * 0.04, 0.3) }}
-                      className="relative flex items-start gap-4 hover:bg-[#FDFDFB]/80 p-2 -m-2 rounded-xl transition-colors"
+                      key="empty-state"
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex flex-col items-center justify-center text-center py-12 px-4 border border-dashed border-[#E6E6E6] rounded-2xl bg-[#FDFDFB]"
                     >
-                      {/* Circle Anchor styling with nested matching colors */}
-                      <div className="relative z-10 shrink-0 w-6 h-6 flex items-center justify-center mt-1">
-                        {log.type === 'creation' && (
-                          <div className="w-6 h-6 rounded-full bg-white border-2 border-emerald-500 flex items-center justify-center text-emerald-500 shadow-sm">
-                            <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                          </div>
-                        )}
-                        {log.type === 'edit' && (
-                          <div className="w-6 h-6 rounded-full bg-white border-2 border-indigo-500 flex items-center justify-center text-indigo-500 shadow-sm">
-                            <Edit2 className="w-2.5 h-2.5 stroke-[2.5]" />
-                          </div>
-                        )}
-                        {log.type === 'stock_change' && (
-                          <div className="w-6 h-6 rounded-full bg-white border-2 border-[#5A5A40] flex items-center justify-center text-[#5A5A40] shadow-sm">
-                            <Package className="w-2.5 h-2.5 stroke-[2.5]" />
-                          </div>
-                        )}
-                        {log.type === 'delete' && (
-                          <div className="w-6 h-6 rounded-full bg-white border-2 border-red-500 flex items-center justify-center text-red-500 shadow-sm">
-                            <Trash2 className="w-2.5 h-2.5 stroke-[2.5]" />
-                          </div>
-                        )}
-                        {log.type === 'alert' && (
-                          <div className="w-6 h-6 rounded-full bg-white border-2 border-amber-500 flex items-center justify-center text-amber-500 shadow-sm">
-                            <AlertTriangle className="w-3 h-3 stroke-[2.5]" />
-                          </div>
-                        )}
-                        {log.type === 'sale' && (
-                          <div className="w-6 h-6 rounded-full bg-white border-2 border-blue-500 flex items-center justify-center text-blue-500 shadow-sm">
-                            <ShoppingBag className="w-2.5 h-2.5 stroke-[2.5]" />
-                          </div>
-                        )}
-                        {log.type === 'credit' && (
-                          <div className="w-6 h-6 rounded-full bg-white border-2 border-purple-500 flex items-center justify-center text-purple-500 shadow-sm">
-                            <HandCoins className="w-2.5 h-2.5 stroke-[2.5]" />
-                          </div>
-                        )}
+                      <div className="w-12 h-12 rounded-full bg-[#5A5A40]/5 flex items-center justify-center text-[#5A5A40]/45 mb-4">
+                        <Clock className="w-6 h-6 stroke-[1.5]" />
                       </div>
-
-                      {/* Timeline Content */}
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-sm font-serif font-black text-[#1A1A19]">
-                          {log.title}
-                        </h4>
-                        
-                        {log.details?.itemName && (
-                          <p className="text-[#5A5A40] font-bold text-[13px] mt-0.5 truncate leading-relaxed">
-                            {log.details.itemName}
-                          </p>
-                        )}
-
-                        {/* Info and timing elements */}
-                        <div className="flex flex-col text-[10px] text-[#8E9299] mt-2 font-medium space-y-0.5">
-                          <span className="flex items-center gap-1.5">
-                            <Clock className="w-3 h-3 stroke-[2] shrink-0 text-[#8E9299]/70" />
-                            <span>{(() => {
-                              const months = [
-                                'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-                                'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
-                              ];
-                              const day = log.timestamp.getDate();
-                              const month = months[log.timestamp.getMonth()];
-                              const year = log.timestamp.getFullYear();
-                              const hours = String(log.timestamp.getHours()).padStart(2, '0');
-                              const minutes = String(log.timestamp.getMinutes()).padStart(2, '0');
-                              return `Le ${day} ${month}, ${year} à ${hours}:${minutes}`;
-                            })()}</span>
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <User className="w-3 h-3 stroke-[2] shrink-0 text-[#8E9299]/70" />
-                            <span className="truncate">Par <strong className="text-stone-700 font-semibold">{log.userEmail}</strong></span>
-                          </span>
+                      <h5 className="font-serif font-bold text-[#1A1A19] text-sm">
+                        Aucune action enregistrée
+                      </h5>
+                      <p className="text-[#8E9299] text-xs leading-relaxed mt-2 max-w-[240px]">
+                        Créez des produits, ajustez les stocks ou effectuez des ventes et des crédits pour voir l'historique se constituer automatiquement sans donnée fictive.
+                      </p>
+                    </motion.div>
+                  ) : (
+                    filteredLogs.map((log) => (
+                      <motion.div 
+                        key={log.id} 
+                        variants={{
+                          hidden: { opacity: 0, y: 15, scale: 0.96 },
+                          show: { 
+                            opacity: 1, 
+                            y: 0, 
+                            scale: 1,
+                            transition: {
+                              type: 'spring',
+                              stiffness: 140,
+                              damping: 15,
+                              mass: 0.8
+                            }
+                          },
+                          exit: { 
+                            opacity: 0, 
+                            y: -15, 
+                            scale: 0.96,
+                            transition: { duration: 0.15 } 
+                          }
+                        }}
+                        layout="position"
+                        className="relative flex items-start gap-4 hover:bg-[#FDFDFB]/80 p-2 -m-2 rounded-xl transition-colors"
+                      >
+                        {/* Circle Anchor styling with nested matching colors */}
+                        <div className="relative z-10 shrink-0 w-6 h-6 flex items-center justify-center mt-1">
+                          {log.type === 'creation' && (
+                            <div className="w-6 h-6 rounded-full bg-white border-2 border-emerald-500 flex items-center justify-center text-emerald-500 shadow-sm">
+                              <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                            </div>
+                          )}
+                          {log.type === 'edit' && (
+                            <div className="w-6 h-6 rounded-full bg-white border-2 border-indigo-500 flex items-center justify-center text-indigo-500 shadow-sm">
+                              <Edit2 className="w-2.5 h-2.5 stroke-[2.5]" />
+                            </div>
+                          )}
+                          {log.type === 'stock_change' && (
+                            <div className="w-6 h-6 rounded-full bg-white border-2 border-[#5A5A40] flex items-center justify-center text-[#5A5A40] shadow-sm">
+                              <Package className="w-2.5 h-2.5 stroke-[2.5]" />
+                            </div>
+                          )}
+                          {log.type === 'delete' && (
+                            <div className="w-6 h-6 rounded-full bg-white border-2 border-red-500 flex items-center justify-center text-red-500 shadow-sm">
+                              <Trash2 className="w-2.5 h-2.5 stroke-[2.5]" />
+                            </div>
+                          )}
+                          {log.type === 'alert' && (
+                            <div className="w-6 h-6 rounded-full bg-white border-2 border-amber-500 flex items-center justify-center text-amber-500 shadow-sm">
+                              <AlertTriangle className="w-3 h-3 stroke-[2.5]" />
+                            </div>
+                          )}
+                          {log.type === 'sale' && (
+                            <div className="w-6 h-6 rounded-full bg-white border-2 border-blue-500 flex items-center justify-center text-blue-500 shadow-sm">
+                              <ShoppingBag className="w-2.5 h-2.5 stroke-[2.5]" />
+                            </div>
+                          )}
+                          {log.type === 'credit' && (
+                            <div className="w-6 h-6 rounded-full bg-white border-2 border-purple-500 flex items-center justify-center text-purple-500 shadow-sm">
+                              <HandCoins className="w-2.5 h-2.5 stroke-[2.5]" />
+                            </div>
+                          )}
                         </div>
 
-                        {/* Transaction slip badge details card */}
-                        {log.details?.amountString && (
-                          <div className="mt-3 bg-[#FDFDFB] border border-[#E6E6E6] rounded-xl p-3.5 max-w-full space-y-2 shadow-sm">
-                            <div className="flex flex-col gap-1">
-                              <span className="text-[9px] text-[#8E9299] font-mono font-black uppercase tracking-wider block">
-                                {log.details.modeLabel}
-                              </span>
-                              <span className="text-[#1A1A19] font-mono font-black text-[11px] leading-relaxed block break-words">
-                                {log.details.amountString}
-                              </span>
-                            </div>
-                            {log.details?.badgeStatus && (
-                              <div className="flex justify-between items-center pt-2 border-t border-[#F5F5F0]">
-                                <span className="text-[9px] text-[#8E9299] uppercase font-bold tracking-tight">Statut</span>
-                                <span className={cn(
-                                  "inline-flex items-center px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest leading-none shadow-sm",
-                                  log.details.badgeStatus === 'Alerte' || log.details.badgeStatus === 'Seuil critique' || log.details.badgeStatus === 'Non payé'
-                                    ? 'bg-amber-500 text-white animate-pulse'
-                                    : log.details.badgeStatus === 'Appliqué' || log.details.badgeStatus === 'À Crédit'
-                                    ? 'bg-indigo-500 text-white'
-                                    : 'bg-emerald-500 text-white'
-                                )}>
-                                  {log.details.badgeStatus}
+                        {/* Timeline Content */}
+                        <div className="flex-1 min-w-0">
+                          <h4 className="text-sm font-serif font-black text-[#1A1A19]">
+                            {log.title}
+                          </h4>
+                          
+                          {log.details?.itemName && (
+                            <p className="text-[#5A5A40] font-bold text-[13px] mt-0.5 truncate leading-relaxed">
+                              {log.details.itemName}
+                            </p>
+                          )}
+
+                          {/* Info and timing elements */}
+                          <div className="flex flex-col text-[10px] text-[#8E9299] mt-2 font-medium space-y-0.5">
+                            <span className="flex items-center gap-1.5">
+                              <Clock className="w-3 h-3 stroke-[2] shrink-0 text-[#8E9299]/70" />
+                              <span>{(() => {
+                                const months = [
+                                  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+                                  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
+                                ];
+                                const day = log.timestamp.getDate();
+                                const month = months[log.timestamp.getMonth()];
+                                const year = log.timestamp.getFullYear();
+                                const hours = String(log.timestamp.getHours()).padStart(2, '0');
+                                const minutes = String(log.timestamp.getMinutes()).padStart(2, '0');
+                                return `Le ${day} ${month}, ${year} à ${hours}:${minutes}`;
+                              })()}</span>
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                              <User className="w-3 h-3 stroke-[2] shrink-0 text-[#8E9299]/70" />
+                              <span className="truncate">Par <strong className="text-stone-700 font-semibold">{log.userEmail}</strong></span>
+                            </span>
+                          </div>
+
+                          {/* Transaction slip badge details card */}
+                          {log.details?.amountString && (
+                            <div className="mt-3 bg-[#FDFDFB] border border-[#E6E6E6] rounded-xl p-3.5 max-w-full space-y-2 shadow-sm">
+                              <div className="flex flex-col gap-1">
+                                <span className="text-[9px] text-[#8E9299] font-mono font-black uppercase tracking-wider block">
+                                  {log.details.modeLabel}
+                                </span>
+                                <span className="text-[#1A1A19] font-mono font-black text-[11px] leading-relaxed block break-words">
+                                  {log.details.amountString}
                                 </span>
                               </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  ))
-                )}
-              </div>
+                              {log.details?.badgeStatus && (
+                                <div className="flex justify-between items-center pt-2 border-t border-[#F5F5F0]">
+                                  <span className="text-[9px] text-[#8E9299] uppercase font-bold tracking-tight">Statut</span>
+                                  <span className={cn(
+                                    "inline-flex items-center px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest leading-none shadow-sm",
+                                    log.details.badgeStatus === 'Alerte' || log.details.badgeStatus === 'Seuil critique' || log.details.badgeStatus === 'Non payé'
+                                      ? 'bg-amber-500 text-white animate-pulse'
+                                      : log.details.badgeStatus === 'Appliqué' || log.details.badgeStatus === 'À Crédit'
+                                      ? 'bg-indigo-500 text-white'
+                                      : 'bg-emerald-500 text-white'
+                                  )}>
+                                    {log.details.badgeStatus}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    ))
+                  )}
+                </AnimatePresence>
+              </motion.div>
             </div>
           </div>
         </div>
