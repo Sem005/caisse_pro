@@ -5,7 +5,7 @@ import { uploadImageToImgBB } from '../lib/imgbb';
 import { useOrganization } from '../hooks/useOrganization';
 import { useAuth } from '../hooks/useAuth';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
-import { Plus, Minus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan, ChevronDown } from 'lucide-react';
+import { Plus, Minus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan, ChevronDown, Clock, User, AlertTriangle, RefreshCw, ShoppingBag, HandCoins } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import CategoryManager from '../components/CategoryManager';
@@ -17,11 +17,157 @@ import { useSyncQueue } from '../hooks/useSyncQueue';
 
 import { toast } from 'sonner';
 
+export interface TimelineLog {
+  id: string;
+  type: 'creation' | 'edit' | 'stock_change' | 'delete' | 'alert' | 'sale' | 'credit';
+  title: string;
+  timestamp: Date;
+  userEmail: string;
+  details?: {
+    itemName?: string;
+    amountString?: string;
+    modeLabel?: string;
+    badgeStatus?: string;
+  };
+}
+
 export default function Inventory() {
   const { currentOrg, userRole, rolePermissions } = useOrganization();
   const { user } = useAuth();
   const { addToQueue } = useSyncQueue();
   const { t } = useTranslation();
+
+  const [logs, setLogs] = useState<TimelineLog[]>([]);
+  const [salesLogs, setSalesLogs] = useState<TimelineLog[]>([]);
+  const [creditsLogs, setCreditsLogs] = useState<TimelineLog[]>([]);
+
+  // Load and sync local logs
+  useEffect(() => {
+    if (!currentOrg) return;
+    const key = `caisse_pro_inv_logs_${currentOrg.id}`;
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        setLogs(parsed.map((l: any) => ({
+          ...l,
+          timestamp: new Date(l.timestamp)
+        })));
+      } catch (e) {
+        console.error("Failed to parse inventory logs", e);
+        setLogs([]);
+        localStorage.setItem(key, JSON.stringify([]));
+      }
+    } else {
+      setLogs([]);
+      localStorage.setItem(key, JSON.stringify([]));
+    }
+  }, [currentOrg, user]);
+
+  // Load real-time sales for timeline
+  useEffect(() => {
+    if (!currentOrg) return;
+    const q = query(collection(db, 'organizations', currentOrg.id, 'sales'));
+    return onSnapshot(q, (snap) => {
+      const list: TimelineLog[] = [];
+      snap.forEach((d) => {
+        const data = d.data();
+        const date = data.createdAt ? (data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt)) : new Date();
+        list.push({
+          id: d.id,
+          type: 'sale',
+          title: data.isCredit ? 'Vente à crédit enregistrée' : 'Vente enregistrée',
+          timestamp: date,
+          userEmail: data.cashierName || 'Caisse Pro',
+          details: {
+            itemName: data.customerName ? `Client: ${data.customerName}` : 'Client de passage',
+            amountString: `Dépense : ${formatCurrency(data.total || 0, currentOrg.currency)}`,
+            modeLabel: `VENTE : ${String(data.paymentMode || 'cash').toUpperCase()}`,
+            badgeStatus: data.isCredit ? 'À Crédit' : 'Payé'
+          }
+        });
+      });
+      list.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+      setSalesLogs(list.slice(0, 20));
+    }, (error) => {
+      console.error("Error listening to sales for timeline:", error);
+    });
+  }, [currentOrg]);
+
+  // Load real-time credits for timeline
+  useEffect(() => {
+    if (!currentOrg) return;
+    const q = query(collection(db, 'organizations', currentOrg.id, 'credits'));
+    return onSnapshot(q, (snap) => {
+      const list: TimelineLog[] = [];
+      snap.forEach((d) => {
+        const data = d.data();
+        const date = data.updatedAt ? (data.updatedAt.toDate ? data.updatedAt.toDate() : new Date(data.updatedAt)) : new Date();
+        const rest = (data.totalAmount || 0) - (data.paidAmount || 0);
+        list.push({
+          id: d.id,
+          type: 'credit',
+          title: data.status === 'paid' ? 'Crédit entièrement remboursé' : 'Crédit client en cours',
+          timestamp: date,
+          userEmail: 'Gestionnaire Caisse',
+          details: {
+            itemName: `Client: ${data.customerName || 'Inconnu'}`,
+            amountString: `Reste : ${formatCurrency(rest, currentOrg.currency)} / ${formatCurrency(data.totalAmount || 0, currentOrg.currency)}`,
+            modeLabel: `CRÉDIT : ${String(data.status || 'En cours').toUpperCase()}`,
+            badgeStatus: data.status === 'paid' ? 'Soldé' : 'Non payé'
+          }
+        });
+      });
+      list.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+      setCreditsLogs(list.slice(0, 20));
+    }, (error) => {
+      console.error("Error listening to credits for timeline:", error);
+    });
+  }, [currentOrg]);
+
+  const addTimelineLog = (
+    type: 'creation' | 'edit' | 'stock_change' | 'delete' | 'alert',
+    title: string,
+    itemName?: string,
+    amountString?: string,
+    modeLabel?: string,
+    badgeStatus?: string
+  ) => {
+    if (!currentOrg) return;
+    const newLog: TimelineLog = {
+      id: `log-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+      type,
+      title,
+      timestamp: new Date(),
+      userEmail: user?.email || 'caissier@caissepro.com',
+      details: {
+        itemName,
+        amountString,
+        modeLabel,
+        badgeStatus
+      }
+    };
+    setLogs(prev => {
+      const next = [newLog, ...prev].slice(0, 30);
+      localStorage.setItem(`caisse_pro_inv_logs_${currentOrg.id}`, JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const [filterLogType, setFilterLogType] = useState<'all' | 'creation' | 'stock_change' | 'alert' | 'sale' | 'credit'>('all');
+
+  const combinedLogs = useMemo(() => {
+    const all = [...logs, ...salesLogs, ...creditsLogs];
+    return all.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+  }, [logs, salesLogs, creditsLogs]);
+
+  const filteredLogs = useMemo(() => {
+    return combinedLogs.filter(l => {
+      if (filterLogType === 'all') return true;
+      return l.type === filterLogType;
+    });
+  }, [combinedLogs, filterLogType]);
+
   const canEdit = userRole === 'owner' || rolePermissions?.canEditProducts === true;
   const canDelete = userRole === 'owner' || rolePermissions?.canDeleteProducts === true;
   const canEditPrices = userRole === 'owner' || rolePermissions?.canEditPrices === true;
@@ -300,6 +446,15 @@ export default function Inventory() {
         // Locally update state so changes display straight away
         setProducts(prev => prev.map(p => p.id === editingProduct.id ? { ...p, ...formData } : p));
         toast.info("Enregistrement de la modification de produit hors-ligne. Synchronisation automatique ultérieure.");
+        
+        addTimelineLog(
+          'edit',
+          'Produit mis à jour (Hors-ligne)',
+          formData.name,
+          `Prix: ${formData.sellPrice} ${currentOrg?.currency || 'FCFA'}`,
+          'MODIFICATION HORS-LIGNE',
+          'Appliqué'
+        );
       } else {
         const offId = `off_prod_${Date.now()}`;
         await addToQueue('INVENTORY_ADD', {
@@ -319,6 +474,15 @@ export default function Inventory() {
           ...prev
         ]);
         toast.info("Nouveau produit créé hors-ligne ! Il apparaîtra et sera synchronisé dès le retour du réseau.");
+        
+        addTimelineLog(
+          'creation',
+          'Nouveau produit créé (Hors-ligne)',
+          formData.name,
+          `${formData.stock} unités initiales`,
+          'CRÉATION HORS-LIGNE',
+          'Réussi'
+        );
       }
       setIsModalOpen(false);
     };
@@ -335,6 +499,15 @@ export default function Inventory() {
           ...formData,
           updatedAt: serverTimestamp()
         });
+        
+        addTimelineLog(
+          'edit',
+          'Produit mis à jour',
+          formData.name,
+          `Prix: ${formData.sellPrice} ${currentOrg?.currency || 'FCFA'}`,
+          'MODIFICATION',
+          'Appliqué'
+        );
       } else {
         await addDoc(collection(db, 'organizations', currentOrg.id, 'products'), {
           ...formData,
@@ -343,6 +516,15 @@ export default function Inventory() {
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
         });
+        
+        addTimelineLog(
+          'creation',
+          'Nouveau produit créé',
+          formData.name,
+          `${formData.stock} unités initiales`,
+          'CRÉATION',
+          'Réussi'
+        );
       }
       setIsModalOpen(false);
     } catch (error: any) {
@@ -376,8 +558,29 @@ export default function Inventory() {
         orgId: currentOrg.id
       });
       // Locally update state instantly
-      setProducts(prev => prev.map(prod => prod.id === id ? { ...prod, stock: Math.max(0, (prod.stock || 0) + delta) } : prod));
+      const newStock = Math.max(0, (p.stock || 0) + delta);
+      setProducts(prev => prev.map(prod => prod.id === id ? { ...prod, stock: newStock } : prod));
       toast.info("Ajustement de stock enregistré hors-ligne.");
+
+      addTimelineLog(
+        'stock_change',
+        delta > 0 ? 'Stock réapprovisionné' : 'Stock diminué',
+        p.name,
+        `${delta > 0 ? '+' : ''}${delta} unités (Nouveau : ${newStock})`,
+        delta > 0 ? 'RÉAPPROVISIONNEMENT HORS-LIGNE' : 'PRÉLÈVEMENT HORS-LIGNE',
+        'Réussi'
+      );
+
+      if (newStock <= (p.minStock || 5)) {
+        addTimelineLog(
+          'alert',
+          'Alerte : Stock minimal atteint',
+          p.name,
+          `${newStock} unités restantes`,
+          'SURVEILLANCE',
+          'Seuil critique'
+        );
+      }
     };
 
     if (useOfflineFallback) {
@@ -386,10 +589,31 @@ export default function Inventory() {
     }
 
     try {
+      const newStock = Math.max(0, (p.stock || 0) + delta);
       await updateDoc(doc(db, 'organizations', currentOrg.id, 'products', id), {
-        stock: Math.max(0, (p.stock || 0) + delta),
+        stock: newStock,
         updatedAt: serverTimestamp()
       });
+
+      addTimelineLog(
+        'stock_change',
+        delta > 0 ? 'Stock réapprovisionné' : 'Stock diminué',
+        p.name,
+        `${delta > 0 ? '+' : ''}${delta} unités (Nouveau : ${newStock})`,
+        delta > 0 ? 'RÉAPPROVISIONNEMENT' : 'PRÉLÈVEMENT',
+        'Réussi'
+      );
+
+      if (newStock <= (p.minStock || 5)) {
+        addTimelineLog(
+          'alert',
+          'Alerte : Stock minimal atteint',
+          p.name,
+          `${newStock} unités restantes`,
+          'SURVEILLANCE',
+          'Seuil critique'
+        );
+      }
     } catch (error: any) {
       const isNetworkError = error?.code === 'unavailable' || 
         error?.message?.toLowerCase().includes('offline') || 
@@ -407,6 +631,7 @@ export default function Inventory() {
 
   const handleDelete = async () => {
     if (!currentOrg || !productToDelete || !canDelete) return;
+    const prod = products.find(p => p.id === productToDelete);
     setLoading(true);
 
     const useOfflineFallback = !navigator.onLine;
@@ -417,9 +642,20 @@ export default function Inventory() {
         orgId: currentOrg.id
       });
       // Locally update state instantly
-      setProducts(prev => prev.map(prod => prod.id === productToDelete ? { ...prod, active: false } : prod));
+      setProducts(prev => prev.map(p => p.id === productToDelete ? { ...p, active: false } : p));
       setProductToDelete(null);
       toast.info("Suppression de produit enregistrée hors-ligne.");
+
+      if (prod) {
+        addTimelineLog(
+          'delete',
+          'Produit archivé (Hors-ligne)',
+          prod.name,
+          'Retiré de l\'inventaire d\'affichage',
+          'SUPPRESSION HORS-LIGNE',
+          'Suivi'
+        );
+      }
     };
 
     if (useOfflineFallback) {
@@ -430,6 +666,16 @@ export default function Inventory() {
 
     try {
       await updateDoc(doc(db, 'organizations', currentOrg.id, 'products', productToDelete), { active: false });
+      if (prod) {
+        addTimelineLog(
+          'delete',
+          'Produit archivé',
+          prod.name,
+          'Retiré de l\'inventaire actif',
+          'ARCHIVAGE',
+          'Réussi'
+        );
+      }
       setProductToDelete(null);
     } catch (error: any) {
       const isNetworkError = error?.code === 'unavailable' || 
@@ -475,7 +721,8 @@ export default function Inventory() {
         </div>
       </div>
 
-      <div className="space-y-4 sm:space-y-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+        <div className="xl:col-span-8 space-y-4 sm:space-y-6">
         <div className="flex flex-col md:flex-row gap-3 sm:gap-4 items-center">
           <div className="relative flex-1 w-full group">
             <Search className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 text-[#8E9299] w-4 h-4 sm:w-5 sm:h-5 group-focus-within:text-[#5A5A40] transition-colors" />
@@ -708,6 +955,204 @@ export default function Inventory() {
             </div>
           </div>
         )}
+        </div>
+
+        {/* Beautiful Connected Timeline Side-Panel */}
+        <div className="xl:col-span-4 bg-white rounded-[2rem] border border-[#E6E6E6] p-6 sm:p-8 shadow-sm flex flex-col h-[700px]">
+          <div className="border-b border-[#F5F5F0] pb-4 mb-5 flex justify-between items-start">
+            <div>
+              <span className="text-[10px] bg-[#5A5A40]/10 text-[#5A5A40] px-3 py-1 rounded-full font-black uppercase tracking-widest leading-none">
+                TRAÇABILITÉ DIRECTE
+              </span>
+              <h3 className="text-xl font-serif font-black text-[#1A1A19] mt-2">
+                Actions et Historique
+              </h3>
+              <p className="text-[#8E9299] text-[11px] mt-1 leading-normal">
+                Flux d'activité de vos stocks mis à jour en temps réel lors de vos opérations.
+              </p>
+            </div>
+            <button 
+              onClick={() => {
+                if (confirm("Voulez-vous supprimer tout l'historique local de vos actions d'inventaire ?")) {
+                  setLogs([]);
+                  if (currentOrg) {
+                    localStorage.setItem(`caisse_pro_inv_logs_${currentOrg.id}`, JSON.stringify([]));
+                  }
+                  toast.success("Historique d'activité réinitialisé.");
+                }
+              }}
+              className="p-2 hover:bg-red-50 hover:text-red-600 rounded-xl text-[#8E9299] transition-colors shrink-0"
+              title="Réinitialiser l'historique local"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Quick Filter Buttons for the Timeline logs */}
+          <div className="flex flex-wrap gap-1.5 mb-5 shrink-0">
+            {[
+              { key: 'all', label: 'Tout' },
+              { key: 'creation', label: 'Ajouts' },
+              { key: 'stock_change', label: 'Flux Stock' },
+              { key: 'alert', label: 'Alertes' },
+              { key: 'sale', label: 'Ventes' },
+              { key: 'credit', label: 'Crédits' }
+            ].map(tabMap => (
+              <button
+                key={tabMap.key}
+                onClick={() => setFilterLogType(tabMap.key as any)}
+                className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
+                  filterLogType === tabMap.key 
+                    ? 'bg-[#5A5A40] text-white font-black shadow-sm' 
+                    : 'bg-[#F5F5F0] text-[#8E9299] hover:text-[#1A1A19] hover:bg-[#E6E6E6]'
+                }`}
+              >
+                {tabMap.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Vertical connections line representation */}
+          <div className="flex-1 overflow-y-auto pr-1 -mr-2 scrollbar-thin scrollbar-thumb-stone-200 scrollbar-track-transparent">
+            <div className="relative pl-6 py-2">
+              
+              {/* Timeline Line conductor */}
+              {filteredLogs.length > 0 && (
+                <div className="absolute left-[36px] top-4 bottom-4 w-[2px] bg-[#E6E6E6]/60" />
+              )}
+
+              <div className="space-y-8 relative">
+                {filteredLogs.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center text-center py-12 px-4 border border-dashed border-[#E6E6E6] rounded-2xl bg-[#FDFDFB]">
+                    <div className="w-12 h-12 rounded-full bg-[#5A5A40]/5 flex items-center justify-center text-[#5A5A40]/45 mb-4">
+                      <Clock className="w-6 h-6 stroke-[1.5]" />
+                    </div>
+                    <h5 className="font-serif font-bold text-[#1A1A19] text-sm">
+                      Aucune action enregistrée
+                    </h5>
+                    <p className="text-[#8E9299] text-xs leading-relaxed mt-2 max-w-[240px]">
+                      Créez des produits, ajustez les stocks ou effectuez des ventes et des crédits pour voir l'historique se constituer automatiquement sans donnée fictive.
+                    </p>
+                  </div>
+                ) : (
+                  filteredLogs.map((log, idx) => (
+                    <motion.div 
+                      key={log.id} 
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.25, delay: Math.min(idx * 0.04, 0.3) }}
+                      className="relative flex items-start gap-4 hover:bg-[#FDFDFB]/80 p-2 -m-2 rounded-xl transition-colors"
+                    >
+                      {/* Circle Anchor styling with nested matching colors */}
+                      <div className="relative z-10 shrink-0 w-6 h-6 flex items-center justify-center mt-1">
+                        {log.type === 'creation' && (
+                          <div className="w-6 h-6 rounded-full bg-white border-2 border-emerald-500 flex items-center justify-center text-emerald-500 shadow-sm">
+                            <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                          </div>
+                        )}
+                        {log.type === 'edit' && (
+                          <div className="w-6 h-6 rounded-full bg-white border-2 border-indigo-500 flex items-center justify-center text-indigo-500 shadow-sm">
+                            <Edit2 className="w-2.5 h-2.5 stroke-[2.5]" />
+                          </div>
+                        )}
+                        {log.type === 'stock_change' && (
+                          <div className="w-6 h-6 rounded-full bg-white border-2 border-[#5A5A40] flex items-center justify-center text-[#5A5A40] shadow-sm">
+                            <Package className="w-2.5 h-2.5 stroke-[2.5]" />
+                          </div>
+                        )}
+                        {log.type === 'delete' && (
+                          <div className="w-6 h-6 rounded-full bg-white border-2 border-red-500 flex items-center justify-center text-red-500 shadow-sm">
+                            <Trash2 className="w-2.5 h-2.5 stroke-[2.5]" />
+                          </div>
+                        )}
+                        {log.type === 'alert' && (
+                          <div className="w-6 h-6 rounded-full bg-white border-2 border-amber-500 flex items-center justify-center text-amber-500 shadow-sm">
+                            <AlertTriangle className="w-3 h-3 stroke-[2.5]" />
+                          </div>
+                        )}
+                        {log.type === 'sale' && (
+                          <div className="w-6 h-6 rounded-full bg-white border-2 border-blue-500 flex items-center justify-center text-blue-500 shadow-sm">
+                            <ShoppingBag className="w-2.5 h-2.5 stroke-[2.5]" />
+                          </div>
+                        )}
+                        {log.type === 'credit' && (
+                          <div className="w-6 h-6 rounded-full bg-white border-2 border-purple-500 flex items-center justify-center text-purple-500 shadow-sm">
+                            <HandCoins className="w-2.5 h-2.5 stroke-[2.5]" />
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Timeline Content */}
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-sm font-serif font-black text-[#1A1A19]">
+                          {log.title}
+                        </h4>
+                        
+                        {log.details?.itemName && (
+                          <p className="text-[#5A5A40] font-bold text-[13px] mt-0.5 truncate leading-relaxed">
+                            {log.details.itemName}
+                          </p>
+                        )}
+
+                        {/* Info and timing elements */}
+                        <div className="flex flex-col text-[10px] text-[#8E9299] mt-2 font-medium space-y-0.5">
+                          <span className="flex items-center gap-1.5">
+                            <Clock className="w-3 h-3 stroke-[2] shrink-0 text-[#8E9299]/70" />
+                            <span>{(() => {
+                              const months = [
+                                'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+                                'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
+                              ];
+                              const day = log.timestamp.getDate();
+                              const month = months[log.timestamp.getMonth()];
+                              const year = log.timestamp.getFullYear();
+                              const hours = String(log.timestamp.getHours()).padStart(2, '0');
+                              const minutes = String(log.timestamp.getMinutes()).padStart(2, '0');
+                              return `Le ${day} ${month}, ${year} à ${hours}:${minutes}`;
+                            })()}</span>
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <User className="w-3 h-3 stroke-[2] shrink-0 text-[#8E9299]/70" />
+                            <span className="truncate">Par <strong className="text-stone-700 font-semibold">{log.userEmail}</strong></span>
+                          </span>
+                        </div>
+
+                        {/* Transaction slip badge details card */}
+                        {log.details?.amountString && (
+                          <div className="mt-3 bg-[#FDFDFB] border border-[#E6E6E6] rounded-xl p-3.5 max-w-full space-y-2 shadow-sm">
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[9px] text-[#8E9299] font-mono font-black uppercase tracking-wider block">
+                                {log.details.modeLabel}
+                              </span>
+                              <span className="text-[#1A1A19] font-mono font-black text-[11px] leading-relaxed block break-words">
+                                {log.details.amountString}
+                              </span>
+                            </div>
+                            {log.details?.badgeStatus && (
+                              <div className="flex justify-between items-center pt-2 border-t border-[#F5F5F0]">
+                                <span className="text-[9px] text-[#8E9299] uppercase font-bold tracking-tight">Statut</span>
+                                <span className={cn(
+                                  "inline-flex items-center px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest leading-none shadow-sm",
+                                  log.details.badgeStatus === 'Alerte' || log.details.badgeStatus === 'Seuil critique' || log.details.badgeStatus === 'Non payé'
+                                    ? 'bg-amber-500 text-white animate-pulse'
+                                    : log.details.badgeStatus === 'Appliqué' || log.details.badgeStatus === 'À Crédit'
+                                    ? 'bg-indigo-500 text-white'
+                                    : 'bg-emerald-500 text-white'
+                                )}>
+                                  {log.details.badgeStatus}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <ProductModal 
