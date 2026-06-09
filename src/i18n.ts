@@ -153,6 +153,7 @@ const resources = {
       },
       sales: {
         title: 'Historique des Ventes',
+        subtitle: 'Visualisez et analysez vos transactions passées',
         all_cashiers: 'Tous les caissiers',
         search_placeholder: 'Rechercher par référence...',
         search_customer_placeholder: 'Rechercher par nom de client...',
@@ -726,6 +727,7 @@ const resources = {
       },
       sales: {
         title: 'Sales History',
+        subtitle: 'View and analyze your past transactions',
         all_cashiers: 'All cashiers',
         search_placeholder: 'Search by reference...',
         search_customer_placeholder: 'Search by customer name...',
