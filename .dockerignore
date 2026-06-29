@@ -14,4 +14,3 @@ firebase.json
 firestore.rules
 storage.rules
 firebase-blueprint.json
-firebase-applet-config.json
