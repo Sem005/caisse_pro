@@ -72,6 +72,151 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
+// Predictive Analysis API for Dashboard
+app.post('/api/predictive-analysis', async (req, res) => {
+  try {
+    const { chartData, lowStockProducts, stats, currency, shopName } = req.body;
+    
+    const apiKey = process.env.GEMINI_API_KEY;
+    
+    if (!apiKey) {
+      console.error('GEMINI_API_KEY is missing');
+      return res.status(500).json({ 
+        error: 'La clé API Gemini n\'est pas configurée. Veuillez l\'ajouter dans vos Secrets ou variables d\'environnement.' 
+      });
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey: apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+
+    // We build the prompt using real statistics passed from the dashboard
+    let salesPromptInfo = "";
+    if (chartData && chartData.length > 0) {
+      salesPromptInfo = chartData.map((d: any) => `- ${d.name} : ${d.sales} ${currency || 'F CFA'}`).join('\n');
+    } else {
+      salesPromptInfo = "Aucune donnée de vente récente disponible pour cette période.";
+    }
+
+    let stockPromptInfo = "";
+    if (lowStockProducts && lowStockProducts.length > 0) {
+      stockPromptInfo = lowStockProducts.map((p: any) => `- **${p.name}** : Stock actuel de **${p.stock}** restant (limite de stock bas: ${p.minStock || 5}), Prix d'achat: ${p.buyPrice || 0} ${currency || 'F CFA'}, Prix de vente: ${p.sellPrice || 0} ${currency || 'F CFA'}`).join('\n');
+    } else {
+      stockPromptInfo = "Tous les produits sont parfaitement approvisionnés ! Aucun stock critique actuellement.";
+    }
+
+    const systemInstruction = `Tu es "ANA", l'assistante d'intelligence d'affaires et d'analyse prédictive intégrée de Caisse Pro.
+Ton rôle est de fournir des rapports d'analyses prédictives et d'optimisation de stock hautement pertinents pour une boutique ou un magasin d'Afrique de l'Ouest.
+Tu dois analyser les ventes récentes et les niveaux de stock actuels pour en déduire des prévisions stratégiques concrètes pour les semaines à venir.
+
+Fournis ta réponse sous forme de rapport clair, structuré et rédigé en français, divisé en 3 parties distinctes à l'aide de titres clairs :
+1. **📉 Prévisions des Ventes & Tendances** : Analyse l'évolution des ventes récentes reçues, prédis la tendance à venir (stagnation, hausse, saisonnalité), et donne une estimation réaliste du chiffre d'affaires prévisionnel à court terme.
+2. **📦 Planification & Recommandations Stocks** : Analyse les produits en stock faible/critique reçus. S'il y en a, propose une liste de réapprovisionnement prioritaire avec des quantités conseillées et un budget d'achat estimé (multiplie la quantité suggérée par le prix d'achat d'origine pour estimer le budget de réapprovisionnement nécessaire). S'il n'y en a pas, suggère des stratégies de rotation de stock.
+3. **💡 Opportunités Stratégiques** : Donne 2 ou 3 conseils d'affaires hyper-locaux, adaptés au contexte d'un commerce d'Afrique de l'Ouest (gestion du crédit client, adaptation aux heures de forte affluence, promotions ciblées) pour maximiser les profits.
+
+Sois professionnelle, concise, très concrète, et utilise un ton chaleureux de conseillère experte. Utilise un formatage Markdown élégant avec des puces et du texte en gras pour une lisibilité maximale dans un composant UI.`;
+
+    const message = `Voici les données en temps réel de ma boutique "${shopName || 'Ma Boutique'}" :
+- Chiffre d'affaires aujourd'hui : ${stats?.todayRevenue || 0} ${currency || 'F CFA'}
+- Nombre de transactions aujourd'hui : ${stats?.todaySales || 0}
+- Crédits clients en cours : ${stats?.activeCredits || 0}
+
+--- TENDANCE DES VENTES RÉCENTES ---
+${salesPromptInfo}
+
+--- ÉTAT DES STOCKS FAIBLES / CRITIQUES ---
+${stockPromptInfo}
+
+Analyse ces informations et génère mon rapport d'analyse prédictive personnalisé pour ma boutique.`;
+
+    const modelsToTry = ['gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+    let finalResponseText = '';
+    let lastError = null;
+
+    for (const model of modelsToTry) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          console.log(`[Predictive API] Trying model ${model}, attempt ${attempt}...`);
+          const response = await ai.models.generateContent({
+            model: model,
+            contents: message,
+            config: {
+              systemInstruction,
+              temperature: 0.7,
+            }
+          });
+          
+          if (response && response.text) {
+            finalResponseText = response.text;
+            break;
+          }
+        } catch (err: any) {
+          console.error(`[Predictive API] Failed model ${model} on attempt ${attempt}:`, err?.message || err);
+          lastError = err;
+          // Short sleep delay
+          await new Promise(resolve => setTimeout(resolve, attempt * 150));
+        }
+      }
+      if (finalResponseText) break;
+    }
+
+    if (!finalResponseText) {
+      console.warn('[Predictive API] All Gemini API models failed. Activating local deterministic analytical engine as fallback.');
+      
+      const currencyStr = currency || 'F CFA';
+      
+      // 1. Prévisions des Ventes & Tendances
+      let forecastSection = `### 1. **📉 Prévisions des Ventes & Tendances**\n\n`;
+      if (chartData && chartData.length > 0) {
+        const totalSales = chartData.reduce((acc: number, d: any) => acc + (d.sales || 0), 0);
+        const avgSales = Math.round(totalSales / chartData.length);
+        forecastSection += `* **Analyse de tendance** : Sur la base des données récentes reçues (${chartData.length} périodes), votre boutique enregistre un volume de ventes total estimé à **${totalSales.toLocaleString('fr-FR')} ${currencyStr}**. Votre moyenne d'activité se stabilise autour de **${avgSales.toLocaleString('fr-FR')} ${currencyStr}** par période.\n`;
+        forecastSection += `* **Prédictions à court terme** : Nous anticipons une stabilité de l'affluence pour la semaine à venir. Les transactions d'aujourd'hui s'élèvent à **${(stats?.todaySales || 0)} ventes** pour un chiffre d'affaires de **${(stats?.todayRevenue || 0).toLocaleString('fr-FR')} ${currencyStr}**.\n`;
+      } else {
+        forecastSection += `* **Données limitées** : Aucune transaction récente n'a été enregistrée pour affiner l'analyse de saisonnalité. Cependant, l'activité d'aujourd'hui montre un chiffre d'affaires de **${(stats?.todayRevenue || 0).toLocaleString('fr-FR')} ${currencyStr}** réparti sur **${stats?.todaySales || 0} transactions**.\n`;
+      }
+
+      // 2. Planification & Recommandations Stocks
+      let stockSection = `### 2. **📦 Planification & Recommandations Stocks**\n\n`;
+      if (lowStockProducts && lowStockProducts.length > 0) {
+        stockSection += `* **Alerte réapprovisionnement** : Nous avons détecté **${lowStockProducts.length} produits** à un niveau de stock critique ou bas :\n`;
+        let totalBudget = 0;
+        lowStockProducts.forEach((p: any) => {
+          const suggestQty = Math.max(10, (p.minStock || 5) * 3 - p.stock);
+          const itemBudget = suggestQty * (p.buyPrice || 0);
+          totalBudget += itemBudget;
+          stockSection += `  - **${p.name}** : Stock actuel de **${p.stock}** restant (seuil d'alerte : ${p.minStock || 5}). Nous vous conseillons de commander **+${suggestQty} unités** (coût unitaire estimé : ${(p.buyPrice || 0).toLocaleString('fr-FR')} ${currencyStr}, soit un investissement de **${itemBudget.toLocaleString('fr-FR')} ${currencyStr}**).\n`;
+        });
+        stockSection += `\n* **Budget d'achat estimé** : Un investissement global de **${totalBudget.toLocaleString('fr-FR')} ${currencyStr}** est recommandé pour reconstituer un niveau de stock de sécurité optimal.\n`;
+      } else {
+        stockSection += `* **Santé de l'inventaire** : Excellent ! Aucun produit n'a atteint le seuil d'alerte critique de stock faible. Pensez toutefois à vérifier régulièrement la date limite d'utilisation de vos articles et assurez la rotation des premiers entrés, premiers sortis (PEPS / FIFO).\n`;
+      }
+
+      // 3. Opportunités Stratégiques
+      let tipsSection = `### 3. **💡 Opportunités Stratégiques**\n\n`;
+      if (stats?.activeCredits && stats.activeCredits > 0) {
+        tipsSection += `* **Gestion active du crédit** : Vous avez actuellement **${stats.activeCredits} crédits clients en cours**. Nous vous recommandons d'initier un suivi rigoureux des remboursements cette semaine pour optimiser votre trésorerie liquide avant d'engager de nouvelles dépenses de réapprovisionnement.\n`;
+      } else {
+        tipsSection += `* **Optimisation de Trésorerie** : Votre niveau de crédit client est nul ou faible, ce qui est excellent pour votre santé financière de trésorerie nette immédiate. Profitez de cette liquidité pour négocier des remises quantitatives auprès de vos fournisseurs majeurs.\n`;
+      }
+      tipsSection += `* **Heures d'affluence** : Planifiez une présence accrue en caisse pendant les pics horaires habituels (généralement en fin de matinée et fin d'après-midi) pour limiter l'attente en rayon.\n`;
+      tipsSection += `* **Fidélisation** : Proposez des ventes croisées ou des offres groupées pour stimuler l'achat d'impulsion sur les produits de petite valeur.\n`;
+
+      finalResponseText = `${forecastSection}\n\n${stockSection}\n\n${tipsSection}\n\n*Note : Ce rapport d'intelligence d'affaires a été généré localement par le moteur analytique de secours Caisse Pro en raison d'une indisponibilité temporaire des services de calcul distants.*`;
+    }
+
+    res.json({ text: finalResponseText });
+  } catch (error: any) {
+    console.error('Predictive Analysis Error:', error);
+    res.status(500).json({ error: error.message || 'Une erreur est survenue lors de la génération de l\'analyse.' });
+  }
+});
+
 // Direct email invitation sending using SMTP
 app.post('/api/send-invite', async (req, res) => {
   try {

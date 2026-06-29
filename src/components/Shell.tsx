@@ -13,6 +13,7 @@ import LanguageSwitcher from './LanguageSwitcher';
 
 import { createPortal } from 'react-dom';
 import Logo from './Logo';
+import AnaAI from './AnaAI';
 
 function LogoutConfirmModal({ isOpen, onClose, onConfirm, t }: any) {
   if (typeof document === 'undefined') return null;
@@ -234,6 +235,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
         markAsRead={markAsRead}
         deleteNotification={deleteNotification}
       />
+      <AnaAI />
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 bg-white border-right border-[#E6E6E6] py-8 px-4">
         <div className="px-4 mb-8">

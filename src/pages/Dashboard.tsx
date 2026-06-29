@@ -8,6 +8,7 @@ import { TrendingUp, ShoppingBag, Users, Package, ArrowUpRight, ArrowDownRight, 
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import DashboardPredictions from '../components/DashboardPredictions';
 
 import compatibilityImage from '../assets/images/multidevice_pos_sync_1779716189277.png';
 
@@ -412,6 +413,16 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
           </button>
         </div>
       </div>
+
+      {/* ANA IA Predictive Analysis Section */}
+      <DashboardPredictions 
+        chartData={chartData}
+        lowStockProducts={lowStockProducts}
+        stats={stats}
+        currency={currentOrg?.currency}
+        shopName={currentOrg?.name}
+        orgId={currentOrg?.id}
+      />
 
       {/* Hardware Compatibility Section */}
       <div className="bg-white rounded-[32px] sm:rounded-[40px] border border-[#E6E6E6] shadow-sm relative overflow-hidden p-6 sm:p-10 transition-all duration-300">
