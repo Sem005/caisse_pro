@@ -36,37 +36,26 @@ jobs:
       - name: Build Application
         run: npm run build
         env:
-          # Set mock/placeholder keys for build-time safety if needed
           GEMINI_API_KEY: "dummy_key_for_ci"
 
-  deploy:
-    name: Deploy to Firebase (Optional)
+  deploy_render:
+    name: Deploy to Render
     needs: build_and_test
     runs-on: ubuntu-latest
-    # Only deploy on direct pushes to primary production branches
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
-    
+
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Trigger Render Deployment
+        run: |
+          if [ -n "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" ]; then
+            echo "Triggering Render deploy hook..."
+            curl -s -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+            echo "Render deployment triggered successfully!"
+          else
+            echo "::warning ::RENDER_DEPLOY_HOOK_URL secret is not configured in GitHub repository secrets."
+            echo "To enable automatic deployments on Render:"
+            echo "1. Go to your Render Dashboard -> Service -> Settings -> Deploy Hook"
+            echo "2. Copy the Deploy Hook URL"
+            echo "3. Add it as a secret named RENDER_DEPLOY_HOOK_URL in GitHub (Settings -> Secrets and variables -> Actions)"
+          fi
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Application
-        run: npm run build
-        env:
-          GEMINI_API_KEY: "dummy_key_for_ci"
-
-      # Step to deploy to Firebase Hosting & Firestore rules
-      # Requires creating a FIREBASE_CLI_PREVIEW_TOKEN or service account in GitHub Secrets
-      - name: Deploy to Firebase
-        run: npx --yes firebase-tools deploy --only hosting,firestore:rules --non-interactive
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}

@@ -75,7 +75,7 @@ export default function Credits() {
     <div className="space-y-6 sm:space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4 sm:gap-6 border-b border-[#E6E6E6] pb-6 sm:pb-10">
         <div className="space-y-1">
-          <h2 className="text-2xl sm:text-4xl font-serif font-bold text-[#1A1A19] tracking-tight">{t('credits.title')}</h2>
+          <h2 className="text-2xl sm:text-4xl font-sans font-bold text-[#1A1A19] tracking-tight">{t('credits.title')}</h2>
           <p className="text-xs sm:text-base text-[#8E9299] font-medium leading-relaxed">{t('credits.subtitle')}</p>
         </div>
         <div className="w-full lg:w-auto bg-white px-6 sm:px-8 py-4 sm:py-5 rounded-[24px] sm:rounded-[32px] border border-[#E6E6E6] shadow-xl shadow-black/[0.02] flex lg:flex-col items-center lg:items-end justify-between relative overflow-hidden group min-w-[200px]">

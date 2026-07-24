@@ -369,8 +369,8 @@ export default function SalesHistory() {
   return (
     <div className="space-y-6 sm:space-y-8">
       <div>
-        <h2 className="text-2xl sm:text-3xl font-serif font-medium">{t('sales.title')}</h2>
-        <p className="text-xs sm:text-base text-[#8E9299]">{t('sales.subtitle')}</p>
+        <h2 className="text-2xl sm:text-4xl font-sans font-bold text-[#1A1A19] tracking-tight"><span>{t('sales.title')}</span></h2>
+        <p className="text-xs sm:text-base text-[#8E9299] font-medium leading-relaxed mt-1"><span>{t('sales.subtitle')}</span></p>
       </div>
 
       <div className="flex flex-wrap gap-2">
