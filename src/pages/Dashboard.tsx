@@ -521,18 +521,6 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
                   {i18n.language.startsWith('fr') ? "Compatible avec vos imprimantes de table A4 standards et les imprimantes à rouleau thermique 80mm." : "Output beautifully formatted templates to raw thermal rolls, slip document printers, or A4 sheets."}
                 </p>
               </div>
-
-              <div className="p-4 rounded-2xl bg-[#FDFDFB] border border-[#E6E6E6] space-y-1">
-                <div className="flex items-center gap-2 text-[#5A5A40]">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <p className="text-xs font-bold text-[#1A1A19]">
-                    {i18n.language.startsWith('fr') ? "Mode Hors-ligne Autonome" : "Resilient Offline Core"}
-                  </p>
-                </div>
-                <p className="text-[11px] text-[#8E9299] leading-normal pl-6">
-                  {i18n.language.startsWith('fr') ? "Continuez à vendre même en cas de coupure Internet. L'application stocke et synchronise automatiquement." : "Keep finalizing cash operations securely without internet. Data auto-saves and syncs."}
-                </p>
-              </div>
             </div>
 
 

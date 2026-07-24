@@ -138,9 +138,6 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
                     <span>{currentOrg?.name || t('common.my_shop')}</span>
                   </p>
                 )}
-                <div className="mt-4">
-                  <ConnectivityStatus />
-                </div>
               </div>
 
               {tabs.map((tab: any) => (
@@ -312,8 +309,6 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
               </span>
             )}
           </button>
-          
-          <ConnectivityStatus />
           
           <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
             <div className="flex items-center gap-3 mb-3">

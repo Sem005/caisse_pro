@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, X, Send, Loader2, RefreshCw, Minimize2, Maximize2, Trash2, HelpCircle } from 'lucide-react';
+import { Bot, BotMessageSquare, Sparkles, X, Send, Loader2, RefreshCw, Minimize2, Maximize2, Trash2, HelpCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useOrganization } from '../hooks/useOrganization';
 import { db } from '../lib/firebase';
@@ -201,7 +201,7 @@ export default function AnaAI() {
             <div className="bg-[#5A5A40] text-white p-4 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center border border-white/20">
-                  <Sparkles className="w-4 h-4 text-amber-300" />
+                  <Bot className="w-4.5 h-4.5 text-amber-300" />
                 </div>
                 <div>
                   <h3 className="font-bold text-sm tracking-wide">ANA — Assistante IA</h3>
@@ -346,9 +346,9 @@ export default function AnaAI() {
             }}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-4.5 py-3.5 bg-[#5A5A40] text-white rounded-full shadow-2xl hover:bg-[#484833] transition-all cursor-pointer z-[9999]"
+            className="flex items-center gap-2.5 px-4.5 py-3.5 bg-[#5A5A40] text-white rounded-full shadow-2xl hover:bg-[#484833] transition-all cursor-pointer z-[9999]"
           >
-            <Sparkles className="w-5 h-5 text-amber-300 animate-pulse shrink-0" />
+            <BotMessageSquare className="w-5 h-5 text-amber-300 shrink-0" />
             <span className="text-xs font-bold uppercase tracking-wider">ANA IA</span>
             {lowStockProducts.length > 0 && (
               <span className="w-5 h-5 bg-[#D14D45] text-white text-[9px] font-black rounded-full flex items-center justify-center border-2 border-[#5A5A40] animate-bounce shrink-0">
