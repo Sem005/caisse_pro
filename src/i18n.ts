@@ -222,13 +222,13 @@ const resources = {
         current_plan: 'Forfait Actuel',
         premium_choice: 'Premium Choice',
         per_month: '/ mois',
-        active_protected: 'Actif & Protégé',
+        active_protected: 'Actif et Protégé',
         upgrade_to: 'Passer au Plan {{name}}',
         custom_deployment: {
-          title: 'Besoin d\'un déploiement personnalisé ?',
-          description: 'Pour les réseaux multi-boutiques ou les besoins de logistique avancée, notre équipe vous accompagne sur le terrain.',
-          button: 'Contacter le support expert',
-          hint: 'Réponse sous 2h ouvrées'
+          title: 'Call Center et Support Téléphonique',
+          description: 'Besoin d\'aide immédiate, d\'une assistance guidée ou d\'un déploiement personnalisé ? Nos conseillers sont à votre écoute au téléphone.',
+          button: 'Contacter le Call Center',
+          hint: 'Assistance directe 7j/7 • Réponse immédiate'
         },
         plans: {
           free: {
@@ -237,7 +237,7 @@ const resources = {
             features: [
               '1 utilisateur unique',
               'Jusqu\'à 50 produits',
-              'Ventes & Inventaire de base',
+              'Ventes et Inventaire de base',
               'Notifications quotidiennes',
               'Mode hors-ligne'
             ]
@@ -256,7 +256,7 @@ const resources = {
           },
           premium: {
             name: 'Premium',
-            description: 'Contrôle total & Analytique',
+            description: 'Contrôle total et Analytique',
             features: [
               'Utilisateurs illimités',
               'Produits illimités',
@@ -799,10 +799,10 @@ const resources = {
         active_protected: 'Active & Protected',
         upgrade_to: 'Upgrade to {{name}} Plan',
         custom_deployment: {
-          title: 'Need a custom deployment?',
-          description: 'For multi-shop networks or advanced logistics needs, our team supports you in the field.',
-          button: 'Contact expert support',
-          hint: 'Response within 2 business hours'
+          title: 'Call Center & Phone Support',
+          description: 'Need immediate help, guided setup, or custom multi-store deployment? Our phone advisors are ready to assist you.',
+          button: 'Contact Call Center',
+          hint: 'Direct 7/7 Support • Immediate Response'
         },
         plans: {
           free: {

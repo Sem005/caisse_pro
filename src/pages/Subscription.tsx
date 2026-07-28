@@ -3,7 +3,7 @@ import { useOrganization } from '../hooks/useOrganization';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatCurrency, cn } from '../lib/utils';
-import { Check, Zap, Crown, Loader2, CreditCard, Mail, BadgeCheck } from 'lucide-react';
+import { Check, Zap, Crown, Loader2, CreditCard, Mail, BadgeCheck, Headphones, PhoneCall, AlertCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,7 +20,21 @@ export default function Subscription() {
   const { currentOrg } = useOrganization();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
+
   const publicKey = (import.meta as any).env.VITE_KKIAPAY_PUBLIC_KEY || "YOUR_KKIAPAY_PUBLIC_KEY";
+  const envSandbox = (import.meta as any).env.VITE_KKIAPAY_SANDBOX;
+
+  // Auto-detect sandbox status:
+  // 1. If VITE_KKIAPAY_SANDBOX is explicitly "false", set sandbox to false
+  // 2. If public key contains "live" or starts with "live_" / "pk_live_", set sandbox to false
+  // 3. Otherwise default to true (sandbox mode)
+  const isSandbox = (() => {
+    if (envSandbox === "false") return false;
+    if (envSandbox === "true") return true;
+    if (typeof publicKey === 'string' && (publicKey.toLowerCase().includes('live'))) return false;
+    return true;
+  })();
 
   const PLANS = [
     {
@@ -56,19 +70,19 @@ export default function Subscription() {
     }
   ];
 
-  const [emailCopied, setEmailCopied] = useState(false);
+  const [phoneCopied, setPhoneCopied] = useState(false);
 
-  const handleContactSupport = () => {
-    const email = 'sem.globalorderpoint@gmail.com';
-    const subject = 'Demande de déploiement personnalisé - Caisse Pro';
+  const handleCallSupport = () => {
+    const rawPhone = '002290169457621';
+    const formattedPhone = '+229 01 69 45 76 21';
     
-    // Try to open mailto
-    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+    // Trigger tel link
+    window.location.href = `tel:+2290169457621`;
     
-    // Also copy to clipboard as fallback
-    navigator.clipboard.writeText(email);
-    setEmailCopied(true);
-    setTimeout(() => setEmailCopied(false), 3000);
+    // Copy to clipboard
+    navigator.clipboard.writeText(formattedPhone);
+    setPhoneCopied(true);
+    setTimeout(() => setPhoneCopied(false), 3000);
   };
 
   useEffect(() => {
@@ -124,6 +138,12 @@ export default function Subscription() {
 
   const handleSubscribe = (plan: any) => {
     if (plan.id === 'free') return;
+    setKeyError(null);
+
+    if (!publicKey || publicKey === "YOUR_KKIAPAY_PUBLIC_KEY") {
+      setKeyError("Clé API KKiaPay non configurée. Veuillez ajouter la variable VITE_KKIAPAY_PUBLIC_KEY dans les variables d'environnement sur Render.");
+      return;
+    }
     
     setLoading(true);
     
@@ -133,20 +153,25 @@ export default function Subscription() {
     }, 60000);
 
     try {
+      if (typeof window.openKkiapayWidget !== 'function') {
+        throw new Error("Le SDK KKiaPay n'a pas pu être chargé.");
+      }
+
       window.openKkiapayWidget({
         amount: plan.price,
         position: 'center',
         callback: '',
         data: plan.id,
         key: publicKey,
-        sandbox: true, // À passer en false pour la prod
+        sandbox: isSandbox,
         name: "Caisse Pro - " + plan.name,
         planId: plan.id
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to open Kkiapay:", err);
       setLoading(false);
       clearTimeout(timeout);
+      setKeyError(err.message || "Erreur lors de l'ouverture du module de paiement.");
     }
   };
 
@@ -161,6 +186,16 @@ export default function Subscription() {
         <p className="text-[#8E9299] text-sm sm:text-lg lg:text-xl font-medium leading-relaxed max-w-2xl mx-auto italic transition-all">
           {t('subscription.subtitle')}
         </p>
+
+        {keyError && (
+          <div className="max-w-xl mx-auto p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl flex items-start gap-3 text-left text-xs sm:text-sm animate-in fade-in slide-in-from-top-2">
+            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-bold">Problème de configuration KKiaPay</p>
+              <p className="text-amber-800 leading-normal">{keyError}</p>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8 lg:gap-10 pb-8 sm:pb-12 max-w-7xl mx-auto">
@@ -247,7 +282,7 @@ export default function Subscription() {
       <div className="bg-[#1A1A19] rounded-[32px] sm:rounded-[48px] lg:rounded-[60px] p-8 sm:p-12 lg:p-16 text-center text-white relative overflow-hidden shadow-2xl shadow-black/30">
         <div className="relative z-10 space-y-6 sm:space-y-8">
           <div className="w-12 h-12 sm:w-16 sm:h-16 bg-white/5 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-2 border border-white/10 backdrop-blur-xl">
-             <Crown className="w-6 h-6 sm:w-8 sm:h-8 text-[#5A5A40]" />
+             <Headphones className="w-6 h-6 sm:w-8 sm:h-8 text-amber-300 animate-pulse" />
           </div>
           <h3 className="text-2xl sm:text-3xl font-serif font-bold tracking-tight">{t('subscription.custom_deployment.title')}</h3>
           <p className="text-[#8E9299] text-sm sm:text-lg max-w-2xl mx-auto leading-relaxed">
@@ -255,23 +290,23 @@ export default function Subscription() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 pt-2">
             <button 
-              onClick={handleContactSupport}
-              className="w-full sm:w-auto bg-white text-[#1A1A19] px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.2em] text-[10px] sm:text-[11px] hover:bg-emerald-50 hover:scale-105 transition-all shadow-xl shadow-black/20 flex items-center justify-center gap-3"
+              onClick={handleCallSupport}
+              className="w-full sm:w-auto bg-white text-[#1A1A19] px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.15em] text-[11px] sm:text-xs hover:bg-amber-50 hover:scale-105 transition-all shadow-xl shadow-black/20 flex items-center justify-center gap-3 cursor-pointer"
             >
-              {emailCopied ? (
+              {phoneCopied ? (
                 <span className="flex items-center gap-2 text-emerald-600 animate-in zoom-in duration-300">
                   <BadgeCheck className="w-4 h-4" />
-                  Email copié !
+                  +229 01 69 45 76 21 copié !
                 </span>
               ) : (
                 <>
-                  <Mail className="w-4 h-4 opacity-40" />
-                  {t('subscription.custom_deployment.button')}
+                  <PhoneCall className="w-4 h-4 text-emerald-600 animate-bounce" />
+                  Appeler : +229 01 69 45 76 21
                 </>
               )}
             </button>
-            <p className="text-[9px] sm:text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-60">
-              {emailCopied ? "Collez-le dans votre mail" : t('subscription.custom_deployment.hint')}
+            <p className="text-[9px] sm:text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-80">
+              {phoneCopied ? "Appel en cours..." : "Ligne directe : +229 01 69 45 76 21 (7j/7)"}
             </p>
           </div>
         </div>
