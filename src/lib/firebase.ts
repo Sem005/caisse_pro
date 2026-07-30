@@ -12,9 +12,6 @@ export const db = initializeFirestore(app, {
   experimentalForceLongPolling: true
 }, firebaseConfig.firestoreDatabaseId || '(default)');
 
-console.log('Firebase initialized with Project:', firebaseConfig.projectId);
-console.log('Firestore Database ID:', firebaseConfig.firestoreDatabaseId || '(default)');
-
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Languages, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -26,7 +26,6 @@ export default function LanguageSwitcher({ className, align = 'right' }: { class
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#F5F5F0] border border-[#E6E6E6] hover:bg-white transition-all text-[#5A5A40] group shadow-sm"
       >
-        <Languages className="w-4 h-4 text-[#8E9299] group-hover:text-[#5A5A40]" />
         <span className="text-[10px] font-black uppercase tracking-widest">{currentLanguage.code}</span>
         <ChevronDown className={cn("w-3 h-3 text-[#8E9299] transition-transform", isOpen && "rotate-180")} />
       </button>
