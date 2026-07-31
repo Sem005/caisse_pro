@@ -30,7 +30,7 @@ service cloud.firestore {
     // 2. Relational Helpers (Pillar 1)
     // -------------------------------------------------------------------------
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isSignedIn() && request.auth.token.email == "sem.globalorderpoint@gmail.com";
     }
 
     function isMember(orgId) {
@@ -163,13 +163,25 @@ service cloud.firestore {
     // 4. Collection Matches
     // -------------------------------------------------------------------------
 
+    // Admin Protected Collection
+    match /admin/{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // System Audit Logs
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
     // Global User Profiles
     match /users/{userId} {
-      allow get: if isSignedIn() && (request.auth.uid == userId || isMember(existing().get('currentOrgId', '')));
-      allow list: if isSignedIn();
-      allow create: if isSignedIn() && request.auth.uid == userId && isNewUser(incoming());
-      allow update: if isSignedIn() && request.auth.uid == userId && isValidUser(incoming())
-                    && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'currentOrgId']);
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin() || isMember(existing().get('currentOrgId', '')));
+      allow list: if isSignedIn() && (isAdmin() || request.auth.uid == userId);
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAdmin();
     }
 
     // Support collectionGroup queries for memberships

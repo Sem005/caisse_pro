@@ -11,8 +11,9 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp, onSnapshot, collection, query, where, getDocs, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
+import { ADMIN_EMAIL, isAdminEmail } from '../config/admin';
 
 interface AuthContextType {
   user: User | null;
@@ -57,33 +58,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(user);
           setLoading(true);
           
-          const adminRef = doc(db, 'admins', user.uid);
-          const adminSnap = await getDoc(adminRef);
-          if (isMounted) setIsAdmin(adminSnap.exists());
+          const isUserAdmin = isAdminEmail(user.email);
+          if (isMounted) setIsAdmin(isUserAdmin);
           
           const docRef = doc(db, 'users', user.uid);
           unsubscribeProfile = onSnapshot(docRef, async (docSnap) => {
             if (!isMounted) return;
             
             let profileData = docSnap.exists() ? docSnap.data() : null;
+            let userRole = isUserAdmin ? 'admin' : (profileData?.role || 'user');
             
             let initialOrgId = profileData ? profileData.currentOrgId || '' : '';
 
             if (!profileData) {
               const newProfile = {
+                uid: user.uid,
                 email: user.email ? user.email.toLowerCase() : '',
+                displayName: user.displayName || 'Utilisateur',
                 name: user.displayName || 'Utilisateur',
+                role: userRole,
+                status: 'active',
                 currentOrgId: initialOrgId,
                 createdAt: serverTimestamp(),
+                lastLogin: serverTimestamp(),
               };
               await setDoc(docRef, newProfile);
               if (isMounted) setProfile(newProfile);
-            } else if (initialOrgId && initialOrgId !== profileData.currentOrgId) {
-              const updatedProfile = { currentOrgId: initialOrgId };
-              await setDoc(docRef, updatedProfile, { merge: true });
-              if (isMounted) setProfile({ ...profileData, ...updatedProfile });
             } else {
-              if (isMounted) setProfile(profileData);
+              // Refresh lastLogin and ensure role is synced if admin email
+              const updates: any = { lastLogin: serverTimestamp() };
+              if (profileData.role !== userRole) {
+                updates.role = userRole;
+              }
+              if (profileData.email !== (user.email ? user.email.toLowerCase() : '')) {
+                updates.email = user.email ? user.email.toLowerCase() : '';
+              }
+              if (!profileData.uid) {
+                updates.uid = user.uid;
+              }
+              if (!profileData.displayName && (user.displayName || profileData.name)) {
+                updates.displayName = user.displayName || profileData.name;
+              }
+
+              if (Object.keys(updates).length > 0) {
+                await setDoc(docRef, updates, { merge: true });
+              }
+              if (isMounted) setProfile({ ...profileData, ...updates, role: userRole });
             }
             if (isMounted) setLoading(false);
           }, (err) => {

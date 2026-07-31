@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, Power, User, Menu, X, Zap, ArrowLeft, Wallet, Bell, BadgeCheck } from 'lucide-react';
+import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, Power, User, Menu, X, Zap, ArrowLeft, Wallet, Bell, BadgeCheck, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
 import { useNotifications } from '../hooks/useNotifications';
@@ -211,7 +211,7 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
 
-  const tabs = [
+  const baseTabs = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'admin'] },
     { id: 'pos', label: t('nav.pos'), icon: ShoppingCart, roles: ['owner', 'admin'] },
     { id: 'inventory', label: t('nav.inventory'), icon: Package, roles: ['owner', 'admin'] },
@@ -221,6 +221,12 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
     { id: 'subscription', label: t('nav.subscription'), icon: Zap, roles: ['owner'] },
     { id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings, roles: ['owner', 'admin'] },
   ].filter(tab => tab.roles.includes(userRole || ''));
+
+  if (isAdmin) {
+    baseTabs.push({ id: 'admin', label: t('nav.admin', 'Administration'), icon: ShieldCheck, roles: ['owner', 'admin'] });
+  }
+
+  const tabs = baseTabs;
 
   return (
     <div className="flex h-screen bg-[#F5F5F0] overflow-hidden">

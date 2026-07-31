@@ -128,12 +128,30 @@
       "description": "Global user profile",
       "type": "object",
       "properties": {
+        "uid": { "type": "string" },
         "name": { "type": "string" },
+        "displayName": { "type": "string" },
         "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "status": { "type": "string", "enum": ["active", "suspended", "disabled"] },
         "currentOrgId": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLogin": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "name"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "System security and activity log",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "userEmail", "createdAt"]
     },
     "RoleConfig": {
       "title": "RoleConfig",
@@ -243,6 +261,10 @@
     "/users/{userId}": {
       "schema": "User",
       "description": "Core user information"
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Security audit logs"
     }
   }
 }

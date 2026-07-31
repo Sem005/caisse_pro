@@ -13,6 +13,8 @@ import Credits from './pages/Credits';
 import Expenses from './pages/Expenses';
 import Subscription from './pages/Subscription';
 import Login from './pages/Login';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminRoute from './components/AdminRoute';
 import OrganizationSettings from './components/OrganizationSettings';
 import VerificationBanner from './components/VerificationBanner';
 import { Loader2, Zap, ShoppingBag, ArrowRight, Settings } from 'lucide-react';
@@ -54,6 +56,11 @@ function AppContent() {
       case 'sales': return <SalesHistory />;
       case 'credits': return <Credits />;
       case 'subscription': return <Subscription />;
+      case 'admin': return (
+        <AdminRoute onGoHome={() => setActiveTab('dashboard')}>
+          <AdminDashboard />
+        </AdminRoute>
+      );
       case 'settings': {
         return (
           <div className="max-w-3xl mx-auto space-y-12 pb-24">
@@ -61,15 +68,6 @@ function AppContent() {
               <div>
                 <h2 className="text-4xl font-serif font-bold text-[#1A1A19]"><span>{t('settings.title')}</span></h2>
                 <p className="text-[#8E9299] mt-2 font-medium"><span>{t('settings.subtitle')}</span></p>
-              </div>
-              <div className="flex items-center gap-3 bg-white p-2 rounded-2xl border border text-stone-300 shadow-sm">
-                <div className="w-10 h-10 rounded-xl bg-[#F5F5F0] flex items-center justify-center">
-                  <Settings className="w-5 h-5 text-[#5A5A40]" />
-                </div>
-                <div className="pr-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-[#8E9299]"><span>{t('common.details')}</span></p>
-                  <p className="text-xs font-bold text-[#1A1A19]"><span>v1.0.4 Platinum</span></p>
-                </div>
               </div>
             </div>
             

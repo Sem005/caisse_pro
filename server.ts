@@ -11,6 +11,79 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 
+const ADMIN_EMAIL = "sem.globalorderpoint@gmail.com";
+
+// Admin Security Middleware for all /api/admin/* routes
+const requireAdminAuth = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const authHeader = req.headers.authorization;
+  const adminEmailHeader = req.headers['x-admin-email'] as string;
+  let userEmail = adminEmailHeader || '';
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.split('Bearer ')[1];
+    try {
+      const parts = token.split('.');
+      if (parts.length === 3) {
+        const payloadBuf = Buffer.from(parts[1], 'base64').toString('utf8');
+        const payload = JSON.parse(payloadBuf);
+        if (payload && payload.email) {
+          userEmail = payload.email;
+        }
+      }
+    } catch (e) {
+      console.warn("Could not parse bearer token:", e);
+    }
+  }
+
+  if (!userEmail || userEmail.trim().toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+    return res.status(403).json({ error: "Access denied" });
+  }
+
+  (req as any).user = { email: ADMIN_EMAIL, role: "admin" };
+  next();
+};
+
+// Apply admin security guard
+app.use('/api/admin', requireAdminAuth);
+
+app.get('/api/admin/check', (req, res) => {
+  res.json({ status: "ok", isAdmin: true, email: ADMIN_EMAIL });
+});
+
+// In-memory or activity audit log store for admin security events
+const systemAuditLogs: Array<{ id: string; action: string; userEmail: string; ip: string; timestamp: string; details?: string }> = [
+  { id: '1', action: 'SYSTEM_BOOT', userEmail: ADMIN_EMAIL, ip: '127.0.0.1', timestamp: new Date().toISOString(), details: 'Système d\'administration démarré et sécurisé' }
+];
+
+app.get('/api/admin/logs', (req, res) => {
+  res.json({ logs: systemAuditLogs });
+});
+
+app.post('/api/admin/logs', (req, res) => {
+  const { action, userEmail, details } = req.body;
+  const log = {
+    id: Date.now().toString(),
+    action: action || 'ADMIN_ACTION',
+    userEmail: userEmail || ADMIN_EMAIL,
+    ip: req.ip || '127.0.0.1',
+    timestamp: new Date().toISOString(),
+    details: details || ''
+  };
+  systemAuditLogs.unshift(log);
+  if (systemAuditLogs.length > 500) systemAuditLogs.pop();
+  res.json({ success: true, log });
+});
+
+app.get('/api/admin/backup', (req, res) => {
+  res.json({
+    timestamp: new Date().toISOString(),
+    version: '1.0.4',
+    adminEmail: ADMIN_EMAIL,
+    system: "Caisse Pro Enterprise Backup",
+    status: "healthy"
+  });
+});
+
 // API Routes
 app.post('/api/chat', async (req, res) => {
   try {

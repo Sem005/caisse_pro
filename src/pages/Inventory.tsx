@@ -35,7 +35,7 @@ export default function Inventory() {
   const { currentOrg, userRole, rolePermissions } = useOrganization();
   const { user } = useAuth();
   const { addToQueue } = useSyncQueue();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [logs, setLogs] = useState<TimelineLog[]>([]);
   const [salesLogs, setSalesLogs] = useState<TimelineLog[]>([]);
@@ -962,27 +962,27 @@ export default function Inventory() {
           <div className="border-b border-[#F5F5F0] pb-4 mb-5 flex justify-between items-start">
             <div>
               <span className="text-[10px] bg-[#5A5A40]/10 text-[#5A5A40] px-3 py-1 rounded-full font-black uppercase tracking-widest leading-none">
-                TRAÇABILITÉ DIRECTE
+                {t('inventory.timeline.direct_traceability')}
               </span>
-              <h3 className="text-xl font-serif font-black text-[#1A1A19] mt-2">
-                Actions et Historique
+              <h3 className="text-xl font-sans font-bold text-[#1A1A19] mt-2">
+                {t('inventory.timeline.title')}
               </h3>
               <p className="text-[#8E9299] text-[11px] mt-1 leading-normal">
-                Flux d'activité de vos stocks mis à jour en temps réel lors de vos opérations.
+                {t('inventory.timeline.subtitle')}
               </p>
             </div>
             <button 
               onClick={() => {
-                if (confirm("Voulez-vous supprimer tout l'historique local de vos actions d'inventaire ?")) {
+                if (confirm(t('inventory.timeline.reset_confirm'))) {
                   setLogs([]);
                   if (currentOrg) {
                     localStorage.setItem(`caisse_pro_inv_logs_${currentOrg.id}`, JSON.stringify([]));
                   }
-                  toast.success("Historique d'activité réinitialisé.");
+                  toast.success(t('inventory.timeline.reset_success'));
                 }
               }}
               className="p-2 hover:bg-red-50 hover:text-red-600 rounded-xl text-[#8E9299] transition-colors shrink-0"
-              title="Réinitialiser l'historique local"
+              title={t('inventory.timeline.reset_tooltip')}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -991,12 +991,12 @@ export default function Inventory() {
           {/* Quick Filter Buttons for the Timeline logs */}
           <div className="flex flex-wrap gap-1.5 mb-5 shrink-0">
             {[
-              { key: 'all', label: 'Tout' },
-              { key: 'creation', label: 'Ajouts' },
-              { key: 'stock_change', label: 'Flux Stock' },
-              { key: 'alert', label: 'Alertes' },
-              { key: 'sale', label: 'Ventes' },
-              { key: 'credit', label: 'Crédits' }
+              { key: 'all', label: t('inventory.timeline.filters.all') },
+              { key: 'creation', label: t('inventory.timeline.filters.creation') },
+              { key: 'stock_change', label: t('inventory.timeline.filters.stock_change') },
+              { key: 'alert', label: t('inventory.timeline.filters.alert') },
+              { key: 'sale', label: t('inventory.timeline.filters.sale') },
+              { key: 'credit', label: t('inventory.timeline.filters.credit') }
             ].map(tabMap => (
               <button
                 key={tabMap.key}
@@ -1048,15 +1048,105 @@ export default function Inventory() {
                       <div className="w-12 h-12 rounded-full bg-[#5A5A40]/5 flex items-center justify-center text-[#5A5A40]/45 mb-4">
                         <Clock className="w-6 h-6 stroke-[1.5]" />
                       </div>
-                      <h5 className="font-serif font-bold text-[#1A1A19] text-sm">
-                        Aucune action enregistrée
+                      <h5 className="font-sans font-bold text-[#1A1A19] text-sm">
+                        {t('inventory.timeline.no_actions')}
                       </h5>
                       <p className="text-[#8E9299] text-xs leading-relaxed mt-2 max-w-[240px]">
-                        Créez des produits, ajustez les stocks ou effectuez des ventes et des crédits pour voir l'historique se constituer automatiquement sans donnée fictive.
+                        {t('inventory.timeline.no_actions_desc')}
                       </p>
                     </motion.div>
                   ) : (
-                    filteredLogs.map((log) => (
+                    filteredLogs.map((log) => {
+                      const getTranslatedTitle = (title: string) => {
+                        if (title === 'Vente à crédit enregistrée') return t('inventory.timeline.titles.sale_credit');
+                        if (title === 'Vente enregistrée') return t('inventory.timeline.titles.sale_normal');
+                        if (title === 'Crédit entièrement remboursé') return t('inventory.timeline.titles.credit_paid');
+                        if (title === 'Crédit client en cours') return t('inventory.timeline.titles.credit_pending');
+                        if (title === 'Produit mis à jour (Hors-ligne)') return t('inventory.timeline.titles.product_updated_offline');
+                        if (title === 'Produit mis à jour') return t('inventory.timeline.titles.product_updated');
+                        if (title === 'Nouveau produit créé (Hors-ligne)') return t('inventory.timeline.titles.product_created_offline');
+                        if (title === 'Nouveau produit créé') return t('inventory.timeline.titles.product_created');
+                        if (title === 'Stock réapprovisionné') return t('inventory.timeline.titles.stock_replenished');
+                        if (title === 'Stock diminué') return t('inventory.timeline.titles.stock_decreased');
+                        if (title === 'Alerte : Stock minimal atteint') return t('inventory.timeline.titles.stock_min_alert');
+                        if (title === 'Produit archivé (Hors-ligne)') return t('inventory.timeline.titles.product_archived_offline');
+                        if (title === 'Produit archivé') return t('inventory.timeline.titles.product_archived');
+                        return title;
+                      };
+
+                      const getTranslatedBadgeStatus = (status?: string) => {
+                        if (!status) return '';
+                        if (status === 'Appliqué') return t('inventory.timeline.statuses.applied');
+                        if (status === 'Réussi') return t('inventory.timeline.statuses.success');
+                        if (status === 'Seuil critique') return t('inventory.timeline.statuses.critical');
+                        if (status === 'Payé') return t('inventory.timeline.statuses.paid');
+                        if (status === 'Soldé') return t('inventory.timeline.statuses.settled');
+                        if (status === 'Non payé') return t('inventory.timeline.statuses.unpaid');
+                        if (status === 'À Crédit') return t('inventory.timeline.statuses.credit');
+                        if (status === 'Alerte') return t('inventory.timeline.statuses.alert');
+                        if (status === 'Suivi') return t('inventory.timeline.statuses.tracked');
+                        return status;
+                      };
+
+                      const getTranslatedModeLabel = (label?: string) => {
+                        if (!label) return '';
+                        if (label === 'MODIFICATION HORS-LIGNE') return t('inventory.timeline.modes.offline_edit');
+                        if (label === 'CRÉATION HORS-LIGNE') return t('inventory.timeline.modes.offline_create');
+                        if (label === 'MODIFICATION') return t('inventory.timeline.modes.edit');
+                        if (label === 'CRÉATION') return t('inventory.timeline.modes.create');
+                        if (label === 'RÉAPPROVISIONNEMENT HORS-LIGNE') return t('inventory.timeline.modes.offline_replenishment');
+                        if (label === 'PRÉLÈVEMENT HORS-LIGNE') return t('inventory.timeline.modes.offline_withdrawal');
+                        if (label === 'RÉAPPROVISIONNEMENT') return t('inventory.timeline.modes.replenishment');
+                        if (label === 'PRÉLÈVEMENT') return t('inventory.timeline.modes.withdrawal');
+                        if (label === 'SURVEILLANCE') return t('inventory.timeline.modes.monitoring');
+                        if (label === 'SUPPRESSION HORS-LIGNE') return t('inventory.timeline.modes.offline_delete');
+                        if (label === 'ARCHIVAGE') return t('inventory.timeline.modes.archiving');
+                        if (label.startsWith('VENTE : ')) return `${t('inventory.timeline.modes.sale')} : ${label.replace('VENTE : ', '')}`;
+                        if (label.startsWith('CRÉDIT : ')) return `${t('inventory.timeline.modes.credit')} : ${label.replace('CRÉDIT : ', '')}`;
+                        return label;
+                      };
+
+                      const getTranslatedItemName = (name?: string) => {
+                        if (!name) return '';
+                        if (name === 'Client de passage') return t('inventory.timeline.walk_in_customer');
+                        if (name.startsWith('Client: ')) return `${t('inventory.timeline.client')}: ${name.replace('Client: ', '')}`;
+                        return name;
+                      };
+
+                      const getTranslatedAmountString = (str?: string) => {
+                        if (!str) return '';
+                        let res = str;
+                        if (res.startsWith('Dépense : ')) res = res.replace('Dépense : ', `${t('inventory.timeline.labels.expense')} : `);
+                        if (res.startsWith('Reste : ')) res = res.replace('Reste : ', `${t('inventory.timeline.labels.remaining')} : `);
+                        if (res.includes('unités initiales')) res = res.replace('unités initiales', t('inventory.timeline.labels.initial_units'));
+                        if (res.includes('Nouveau :')) res = res.replace('Nouveau :', `${t('inventory.timeline.labels.new_stock')} :`);
+                        if (res.includes('unités restantes')) res = res.replace('unités restantes', t('inventory.timeline.labels.units_remaining'));
+                        if (res.includes('unités') && !res.includes('unités initiales') && !res.includes('unités restantes')) {
+                          res = res.replace('unités', t('inventory.timeline.labels.units'));
+                        }
+                        if (res.startsWith('Prix: ')) res = res.replace('Prix: ', `${t('inventory.timeline.labels.price_prefix')}: `);
+                        return res;
+                      };
+
+                      const getTranslatedUserEmail = (email: string) => {
+                        if (email === 'Caisse Pro') return t('inventory.timeline.cashier_default');
+                        if (email === 'Gestionnaire Caisse') return t('inventory.timeline.manager_default');
+                        return email;
+                      };
+
+                      const formattedTimestamp = (() => {
+                        const lang = i18n.language === 'en' ? 'en-US' : 'fr-FR';
+                        const dateStr = log.timestamp.toLocaleDateString(lang, {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric'
+                        });
+                        const hours = String(log.timestamp.getHours()).padStart(2, '0');
+                        const minutes = String(log.timestamp.getMinutes()).padStart(2, '0');
+                        return `${t('inventory.timeline.on_date')} ${dateStr} ${t('inventory.timeline.at_time')} ${hours}:${minutes}`;
+                      })();
+
+                      return (
                       <motion.div 
                         key={log.id} 
                         variants={{
@@ -1123,13 +1213,13 @@ export default function Inventory() {
 
                         {/* Timeline Content */}
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-sm font-serif font-black text-[#1A1A19]">
-                            {log.title}
+                          <h4 className="text-sm font-sans font-bold text-[#1A1A19]">
+                            {getTranslatedTitle(log.title)}
                           </h4>
                           
                           {log.details?.itemName && (
                             <p className="text-[#5A5A40] font-bold text-[13px] mt-0.5 truncate leading-relaxed">
-                              {log.details.itemName}
+                              {getTranslatedItemName(log.details.itemName)}
                             </p>
                           )}
 
@@ -1137,22 +1227,11 @@ export default function Inventory() {
                           <div className="flex flex-col text-[10px] text-[#8E9299] mt-2 font-medium space-y-0.5">
                             <span className="flex items-center gap-1.5">
                               <Clock className="w-3 h-3 stroke-[2] shrink-0 text-[#8E9299]/70" />
-                              <span>{(() => {
-                                const months = [
-                                  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-                                  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
-                                ];
-                                const day = log.timestamp.getDate();
-                                const month = months[log.timestamp.getMonth()];
-                                const year = log.timestamp.getFullYear();
-                                const hours = String(log.timestamp.getHours()).padStart(2, '0');
-                                const minutes = String(log.timestamp.getMinutes()).padStart(2, '0');
-                                return `Le ${day} ${month}, ${year} à ${hours}:${minutes}`;
-                              })()}</span>
+                              <span>{formattedTimestamp}</span>
                             </span>
                             <span className="flex items-center gap-1.5">
                               <User className="w-3 h-3 stroke-[2] shrink-0 text-[#8E9299]/70" />
-                              <span className="truncate">Par <strong className="text-stone-700 font-semibold">{log.userEmail}</strong></span>
+                              <span className="truncate">{t('inventory.timeline.by_user')} <strong className="text-stone-700 font-semibold">{getTranslatedUserEmail(log.userEmail)}</strong></span>
                             </span>
                           </div>
 
@@ -1161,15 +1240,15 @@ export default function Inventory() {
                             <div className="mt-3 bg-[#FDFDFB] border border-[#E6E6E6] rounded-xl p-3.5 max-w-full space-y-2 shadow-sm">
                               <div className="flex flex-col gap-1">
                                 <span className="text-[9px] text-[#8E9299] font-mono font-black uppercase tracking-wider block">
-                                  {log.details.modeLabel}
+                                  {getTranslatedModeLabel(log.details.modeLabel)}
                                 </span>
                                 <span className="text-[#1A1A19] font-mono font-black text-[11px] leading-relaxed block break-words">
-                                  {log.details.amountString}
+                                  {getTranslatedAmountString(log.details.amountString)}
                                 </span>
                               </div>
                               {log.details?.badgeStatus && (
                                 <div className="flex justify-between items-center pt-2 border-t border-[#F5F5F0]">
-                                  <span className="text-[9px] text-[#8E9299] uppercase font-bold tracking-tight">Statut</span>
+                                  <span className="text-[9px] text-[#8E9299] uppercase font-bold tracking-tight">{t('inventory.timeline.status')}</span>
                                   <span className={cn(
                                     "inline-flex items-center px-1.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-widest leading-none shadow-sm",
                                     log.details.badgeStatus === 'Alerte' || log.details.badgeStatus === 'Seuil critique' || log.details.badgeStatus === 'Non payé'
@@ -1178,7 +1257,7 @@ export default function Inventory() {
                                       ? 'bg-indigo-500 text-white'
                                       : 'bg-emerald-500 text-white'
                                   )}>
-                                    {log.details.badgeStatus}
+                                    {getTranslatedBadgeStatus(log.details.badgeStatus)}
                                   </span>
                                 </div>
                               )}
@@ -1186,7 +1265,8 @@ export default function Inventory() {
                           )}
                         </div>
                       </motion.div>
-                    ))
+                    );
+                  })
                   )}
                 </AnimatePresence>
               </motion.div>
