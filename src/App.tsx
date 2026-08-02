@@ -44,7 +44,12 @@ function AppContent() {
   }
 
   if (!currentOrg) {
-    return <OrgOnboarding />;
+    return (
+      <>
+        <VerificationBanner />
+        <OrgOnboarding />
+      </>
+    );
   }
 
   const renderContent = () => {

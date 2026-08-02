@@ -14,7 +14,7 @@ const db = getFirestore();
 /**
  * Generates a 6-digit verification OTP and sends it via Brevo API
  */
-export async function sendVerificationCode(userId: string, email: string): Promise<{ success: boolean; message: string }> {
+export async function sendVerificationCode(userId: string, email: string): Promise<{ success: boolean; message: string; devCode?: string }> {
   if (!userId || !email) {
     throw new Error('L\'identifiant utilisateur et l\'adresse email sont requis.');
   }
@@ -41,10 +41,12 @@ export async function sendVerificationCode(userId: string, email: string): Promi
     createdAt: new Date().toISOString(),
   });
 
-  // 5. Send Email via Brevo API
+  // 5. Send Email via Brevo API or SMTP
   const brevoApiKey = process.env.BREVO_API_KEY;
+  const smtpHost = process.env.SMTP_HOST;
 
   if (brevoApiKey) {
+    console.log(`[Brevo API] Sending OTP verification code to ${cleanEmail}...`);
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
@@ -86,15 +88,60 @@ export async function sendVerificationCode(userId: string, email: string): Promi
     if (!response.ok) {
       const errorBody = await response.text();
       console.error('[Brevo Error]', errorBody);
-      throw new Error('Échec de l\'envoi de l\'email via Brevo.');
+      throw new Error(`Échec de l'envoi de l'email via Brevo: ${errorBody}`);
     }
+  } else if (smtpHost && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    console.log(`[SMTP] Sending OTP verification code via SMTP to ${cleanEmail}...`);
+    const nodemailer = await import('nodemailer');
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+      tls: { rejectUnauthorized: false }
+    });
+
+    await transporter.sendMail({
+      from: `"CaissePro" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
+      to: cleanEmail,
+      subject: 'Votre code de vérification CaissePro',
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 24px; background-color: #F5F5F0; color: #1A1A19;">
+          <div style="max-width: 480px; margin: 0 auto; background: #FFFFFF; padding: 36px; border-radius: 32px; border: 1px solid #E6E6E6; text-align: center;">
+            <h1 style="color: #5A5A40; margin-bottom: 8px; font-size: 24px; font-weight: bold;">CaissePro</h1>
+            <p style="font-size: 13px; color: #8E9299; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px; font-weight: bold;">Vérification de sécurité</p>
+            
+            <p style="font-size: 14px; color: #1A1A19; margin-bottom: 16px;">
+              Voici votre code de vérification à 6 chiffres pour valider votre compte :
+            </p>
+            
+            <div style="background-color: #F8F8F6; border: 1px solid #E6E6E6; border-radius: 20px; padding: 20px; margin: 24px 0; font-size: 36px; font-weight: 800; letter-spacing: 10px; color: #1A1A19;">
+              ${code}
+            </div>
+            
+            <p style="font-size: 12px; color: #8E9299; margin-top: 20px; line-height: 1.5;">
+              Ce code est valable pendant <strong>10 minutes</strong>.<br>
+              Si vous n'avez pas demandé ce code, vous pouvez ignorer cet email.
+            </p>
+          </div>
+        </div>
+      `,
+    });
   } else {
     console.log(`\n==============================================`);
     console.log(`[DEV OTP CODE] Code pour ${cleanEmail} (${userId}): ${code}`);
     console.log(`==============================================\n`);
+    return {
+      success: true,
+      message: 'Code de vérification généré (clés email non configurées dans .env).',
+      devCode: code
+    };
   }
 
-  return { success: true, message: 'Code de vérification envoyé avec succès.' };
+  return { success: true, message: 'Code de vérification envoyé par e-mail avec succès.' };
 }
 
 /**

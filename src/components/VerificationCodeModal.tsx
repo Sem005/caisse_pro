@@ -139,7 +139,11 @@ export default function VerificationCodeModal({
         throw new Error(data.error || 'Erreur lors de l\'envoi du code.');
       }
 
-      setSuccess('Un nouveau code de 6 chiffres a été envoyé à votre email.');
+      if (data.devCode) {
+        setSuccess(`[Mode Test] Votre code à 6 chiffres est : ${data.devCode}`);
+      } else {
+        setSuccess('Un nouveau code de 6 chiffres a été envoyé à votre e-mail.');
+      }
       setCooldown(60);
       setDigits(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
