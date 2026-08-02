@@ -61,6 +61,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (isMounted) setIsAdmin(isUserAdmin);
           
           const docRef = doc(db, 'users', user.uid);
+          // One-time update of lastLogin when auth state changes
+          setDoc(docRef, { lastLogin: serverTimestamp() }, { merge: true }).catch(() => {});
+
           unsubscribeProfile = onSnapshot(docRef, async (docSnap) => {
             if (!isMounted) return;
             
@@ -84,8 +87,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               await setDoc(docRef, newProfile);
               if (isMounted) setProfile(newProfile);
             } else {
-              // Refresh lastLogin and ensure role is synced if admin email
-              const updates: any = { lastLogin: serverTimestamp() };
+              // Only apply updates if properties actually differ or are missing
+              const updates: any = {};
               if (profileData.role !== userRole) {
                 updates.role = userRole;
               }
