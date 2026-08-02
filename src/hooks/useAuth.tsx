@@ -8,7 +8,6 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile as firebaseUpdateProfile,
-  sendEmailVerification,
   sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from 'firebase/firestore';
@@ -141,14 +140,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signUpEmail = async (email: string, pass: string, name: string) => {
     const res = await createUserWithEmailAndPassword(auth, email, pass);
     await firebaseUpdateProfile(res.user, { displayName: name });
-    // Profile will be created by the useEffect hook
+    
+    try {
+      await fetch('/api/auth/send-verification-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: res.user.uid, email: res.user.email }),
+      });
+    } catch (e) {
+      console.error('Erreur lors de l\'envoi du code OTP Brevo:', e);
+    }
   };
 
   const logout = () => signOut(auth);
 
   const sendVerification = async () => {
     if (auth.currentUser) {
-      await sendEmailVerification(auth.currentUser);
+      const res = await fetch('/api/auth/send-verification-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: auth.currentUser.uid, email: auth.currentUser.email }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Échec de l\'envoi du code de vérification.');
+      }
     }
   };
 

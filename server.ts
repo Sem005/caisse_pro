@@ -5,8 +5,13 @@ import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import * as functions from 'firebase-functions';
 import nodemailer from 'nodemailer';
+import { sendVerificationCode, verifyCode } from './server/services/emailVerificationService';
 
 dotenv.config();
+
+function logBackendError(action: string, error: any) {
+  console.error(`[Backend Error - ${action}]:`, error?.message || error);
+}
 
 const app = express();
 app.use(express.json());
@@ -82,6 +87,35 @@ app.get('/api/admin/backup', (req, res) => {
     system: "Caisse Pro Enterprise Backup",
     status: "healthy"
   });
+});
+
+// Authentication OTP Verification Routes
+app.post('/api/auth/send-verification-code', async (req, res) => {
+  try {
+    const { userId, email } = req.body;
+    if (!userId || !email) {
+      return res.status(400).json({ error: "L'identifiant utilisateur (userId) et l'email sont requis." });
+    }
+    const result = await sendVerificationCode(userId, email);
+    res.json(result);
+  } catch (error: any) {
+    logBackendError('send-verification-code', error);
+    res.status(500).json({ error: error.message || "Erreur lors de l'envoi du code de vérification." });
+  }
+});
+
+app.post('/api/auth/verify-code', async (req, res) => {
+  try {
+    const { userId, code } = req.body;
+    if (!userId || !code) {
+      return res.status(400).json({ error: "L'identifiant utilisateur (userId) et le code sont requis." });
+    }
+    const result = await verifyCode(userId, code);
+    res.json(result);
+  } catch (error: any) {
+    logBackendError('verify-code', error);
+    res.status(400).json({ error: error.message || "Code de vérification invalide ou expiré." });
+  }
 });
 
 // API Routes
