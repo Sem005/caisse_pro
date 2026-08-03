@@ -3,7 +3,7 @@ import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
-import { Building2, Plus, ArrowRight, Loader2, Store, ChevronRight } from 'lucide-react';
+import { Building2, Plus, ArrowRight, ArrowLeft, Loader2, Store, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 import { useTranslation } from 'react-i18next';
@@ -74,7 +74,6 @@ export default function OrgOnboarding() {
   const handleSelect = async (orgId: string) => {
     setLoading(true);
     await setOrgId(orgId);
-    // Reload will be triggered by setOrgId if it uses window.location.reload logic or we just let App re-render
   };
 
   // Decide what to show
@@ -86,14 +85,51 @@ export default function OrgOnboarding() {
         layout
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-w-md w-full bg-white rounded-[32px] p-8 shadow-sm border border-[#E6E6E6]"
+        className="max-w-md w-full bg-white rounded-[32px] p-8 shadow-sm border border-[#E6E6E6] relative"
       >
+        {memberships.length > 0 && (
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-[#F5F5F0]">
+            <button
+              type="button"
+              onClick={() => {
+                if (showCreate) {
+                  setShowCreate(false);
+                } else if (memberships[0]?.id) {
+                  setOrgId(memberships[0].id);
+                }
+              }}
+              className="flex items-center gap-2 text-[#8E9299] hover:text-[#1A1A19] transition-colors group text-xs font-bold uppercase tracking-wider"
+            >
+              <div className="w-8 h-8 rounded-full bg-[#F5F5F0] flex items-center justify-center group-hover:bg-[#5A5A40] group-hover:text-white transition-all shadow-sm">
+                <ArrowLeft className="w-4 h-4" />
+              </div>
+              <span>
+                {showCreate 
+                  ? (t('onboarding.your_shops') || 'Vos boutiques')
+                  : (t('onboarding.back_to_app') || 'Retour à l\'application')}
+              </span>
+            </button>
+
+            {memberships[0]?.id && (
+              <button
+                type="button"
+                onClick={() => setOrgId(memberships[0].id)}
+                className="text-[10px] font-black uppercase tracking-widest text-[#8E9299] hover:text-[#5A5A40] transition-colors"
+              >
+                {t('common.cancel') || 'Annuler'}
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-col items-center text-center mb-8">
           <div className="w-16 h-16 bg-[#5A5A40] rounded-full flex items-center justify-center mb-4">
             <Building2 className="text-white w-8 h-8" />
           </div>
           <h1 className="text-2xl font-serif font-medium text-[#1A1A1A]">
-            {showList ? t('onboarding.your_shops') : t('onboarding.welcome')}
+            {showList 
+              ? t('onboarding.your_shops') 
+              : (memberships.length > 0 ? (t('onboarding.create_new_shop') || 'Créer une nouvelle boutique') : t('onboarding.welcome'))}
           </h1>
           <p className="text-[#8E9299] mt-2">
             {showList 
@@ -160,10 +196,10 @@ export default function OrgOnboarding() {
                 <button 
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="mb-8 flex items-center gap-2 group"
+                  className="mb-2 flex items-center gap-2 group"
                 >
-                  <div className="w-9 h-9 rounded-full bg-[#F5F5F0] flex items-center justify-center text-[#8E9299] group-hover:bg-[#5A5A40] group-hover:text-white transition-all shadow-sm">
-                    <ArrowRight className="w-4 h-4 rotate-180" />
+                  <div className="w-8 h-8 rounded-full bg-[#F5F5F0] flex items-center justify-center text-[#8E9299] group-hover:bg-[#5A5A40] group-hover:text-white transition-all shadow-sm">
+                    <ArrowLeft className="w-4 h-4" />
                   </div>
                   <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] group-hover:text-[#1A1A19] transition-colors">{t('onboarding.your_shops')}</span>
                 </button>

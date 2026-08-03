@@ -289,6 +289,7 @@ const resources = {
         choose_shop: 'Choisissez une boutique pour continuer.',
         create_new_shop: 'Créer une nouvelle boutique',
         create_button: 'Créer ma boutique',
+        back_to_app: 'Retour à l\'application',
         form: {
           shop_name: 'Nom de la boutique',
           shop_name_placeholder: 'Ex: Épicerie du Quartier',
@@ -952,6 +953,7 @@ const resources = {
         choose_shop: 'Choose a shop to continue.',
         create_new_shop: 'Create a new shop',
         create_button: 'Create my shop',
+        back_to_app: 'Back to application',
         form: {
           shop_name: 'Shop Name',
           shop_name_placeholder: 'Ex: Corner Grocery Store',

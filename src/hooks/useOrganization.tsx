@@ -212,22 +212,25 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
     }
   }, [memberships, profile?.currentOrgId]);
 
-  // Auto-select or fallback organization if currentOrgId is empty or invalid
+  // Auto-select or fallback organization if currentOrgId is unassigned or invalid
   useEffect(() => {
     if (!user || memberships.length === 0 || !profile) return;
     
-    const hasOrg = profile.currentOrgId && memberships.some(m => m.id === profile.currentOrgId);
-    if (!hasOrg) {
-      if (memberships.length === 1) {
-        console.log("[useOrganization] Auto-selecting active organization to:", memberships[0].id);
+    // Initial auto-select if profile.currentOrgId is completely unassigned (undefined)
+    if (profile.currentOrgId === undefined) {
+      if (memberships.length > 0) {
+        console.log("[useOrganization] Initializing default organization to:", memberships[0].id);
         setOrgId(memberships[0].id);
-      } else if (profile.currentOrgId) {
-        // If they had an invalid/deleted org ID, clear it so they can pick one
-        console.log("[useOrganization] Clearing invalid organization ID:", profile.currentOrgId);
-        setOrgId('');
       }
+      return;
     }
-  }, [user, profile, memberships]);
+
+    // If currentOrgId points to a non-existent / deleted organization, clear it to ''
+    if (profile.currentOrgId && !memberships.some(m => m.id === profile.currentOrgId)) {
+      console.log("[useOrganization] Clearing invalid organization ID:", profile.currentOrgId);
+      setOrgId('');
+    }
+  }, [user, profile?.currentOrgId, memberships]);
 
   // Load role permissions whenever current organization or user role changes
   useEffect(() => {

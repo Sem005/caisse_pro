@@ -118,26 +118,23 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
                     </span>
                   )}
                 </p>
-                {memberships.length > 1 ? (
-                  <select
-                    value={currentOrg?.id || ''}
-                    onChange={(e) => {
-                      setOrgId(e.target.value);
-                      onClose();
-                    }}
-                    className="w-full bg-transparent text-xs sm:text-sm font-sans font-bold text-[#5A5A40] border border-[#E6E6E6] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#5A5A40] p-2 bg-white"
-                  >
-                    {memberships.map((m: any) => (
-                      <option key={m.id} value={m.id} className="font-sans font-medium text-black">
-                        {m.name} ({t(`team.roles.${m.role}.title`)})
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <p className="text-sm font-serif font-bold text-[#5A5A40]">
-                    <span>{currentOrg?.name || t('common.my_shop')}</span>
-                  </p>
-                )}
+                <select
+                  value={currentOrg?.id || ''}
+                  onChange={(e) => {
+                    setOrgId(e.target.value);
+                    onClose();
+                  }}
+                  className="w-full bg-transparent text-xs sm:text-sm font-sans font-bold text-[#5A5A40] border border-[#E6E6E6] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#5A5A40] p-2 bg-white cursor-pointer"
+                >
+                  {memberships.map((m: any) => (
+                    <option key={m.id} value={m.id} className="font-sans font-medium text-black">
+                      {m.name} ({t(`team.roles.${m.role}.title`)})
+                    </option>
+                  ))}
+                  <option value="" className="font-sans font-bold text-[#5A5A40]">
+                    + {t('onboarding.create_new_shop') || 'Créer une boutique'}
+                  </option>
+                </select>
               </div>
 
               {tabs.map((tab: any) => (
@@ -288,23 +285,20 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
                 </span>
               )}
             </p>
-            {memberships.length > 1 ? (
-              <select
-                value={currentOrg?.id || ''}
-                onChange={(e) => setOrgId(e.target.value)}
-                className="w-full bg-transparent text-xs font-sans font-bold text-[#5A5A40] border border-[#E6E6E6] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#5A5A40] p-1.5 bg-white"
-              >
-                {memberships.map((m) => (
-                  <option key={m.id} value={m.id} className="font-sans font-medium text-black">
-                    {m.name} ({t(`team.roles.${m.role}.title`)})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <p className="text-xs font-serif font-bold text-[#5A5A40] truncate">
-                {currentOrg?.name || t('common.my_shop')}
-              </p>
-            )}
+            <select
+              value={currentOrg?.id || ''}
+              onChange={(e) => setOrgId(e.target.value)}
+              className="w-full bg-transparent text-xs font-sans font-bold text-[#5A5A40] border border-[#E6E6E6] rounded-xl focus:outline-none focus:ring-1 focus:ring-[#5A5A40] p-1.5 bg-white cursor-pointer"
+            >
+              {memberships.map((m) => (
+                <option key={m.id} value={m.id} className="font-sans font-medium text-black">
+                  {m.name} ({t(`team.roles.${m.role}.title`)})
+                </option>
+              ))}
+              <option value="" className="font-sans font-bold text-[#5A5A40]">
+                + {t('onboarding.create_new_shop') || 'Créer une boutique'}
+              </option>
+            </select>
           </div>
         </div>
 
