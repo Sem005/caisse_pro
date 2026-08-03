@@ -90,7 +90,7 @@ export default function Inventory() {
       list.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
       setSalesLogs(list.slice(0, 20));
     }, (error) => {
-      console.error("Error listening to sales for timeline:", error);
+      console.warn("Notice listening to sales for timeline:", error?.message || error);
     });
   }, [currentOrg]);
 
@@ -121,7 +121,7 @@ export default function Inventory() {
       list.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
       setCreditsLogs(list.slice(0, 20));
     }, (error) => {
-      console.error("Error listening to credits for timeline:", error);
+      console.warn("Notice listening to credits for timeline:", error?.message || error);
     });
   }, [currentOrg]);
 

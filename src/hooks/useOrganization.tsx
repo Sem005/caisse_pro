@@ -75,8 +75,8 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         try {
           const orgSnap = await getDoc(doc(db, 'organizations', orgId));
           return orgSnap.exists() ? { id: orgSnap.id, ...orgSnap.data(), role: memberDoc.data().role } : null;
-        } catch (err) {
-          console.error(`Error fetching organization ${orgId} for member:`, err);
+        } catch (err: any) {
+          console.warn(`Notice fetching organization ${orgId} for member:`, err?.message || err);
           return null;
         }
       });
@@ -247,7 +247,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         setRolePermissions(DEFAULT_PERMISSIONS[userRole] || null);
       }
     }, (error) => {
-      console.error("Permissions listener error:", error);
+      console.warn("Permissions listener notice:", error?.message || error);
       setRolePermissions(DEFAULT_PERMISSIONS[userRole] || null);
     });
 
