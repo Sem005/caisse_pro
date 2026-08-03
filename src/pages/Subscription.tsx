@@ -3,7 +3,7 @@ import { useOrganization } from '../hooks/useOrganization';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { formatCurrency, cn } from '../lib/utils';
-import { Check, Zap, Crown, Loader2, CreditCard, Mail, BadgeCheck, Headphones, PhoneCall, AlertCircle } from 'lucide-react';
+import { Check, Zap, Crown, Loader2, CreditCard, Mail, BadgeCheck, Headphones, PhoneCall, AlertCircle, Copy } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,7 +19,7 @@ declare global {
 export default function Subscription() {
   const { currentOrg } = useOrganization();
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(false);
+  const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
   const [keyError, setKeyError] = useState<string | null>(null);
 
   const publicKey = (import.meta as any).env.VITE_KKIAPAY_PUBLIC_KEY || "YOUR_KKIAPAY_PUBLIC_KEY";
@@ -72,17 +72,11 @@ export default function Subscription() {
 
   const [phoneCopied, setPhoneCopied] = useState(false);
 
-  const handleCallSupport = () => {
-    const rawPhone = '002290169457621';
+  const handleCopyPhone = () => {
     const formattedPhone = '+229 01 69 45 76 21';
-    
-    // Trigger tel link
-    window.location.href = `tel:+2290169457621`;
-    
-    // Copy to clipboard
     navigator.clipboard.writeText(formattedPhone);
     setPhoneCopied(true);
-    setTimeout(() => setPhoneCopied(false), 3000);
+    setTimeout(() => setPhoneCopied(false), 2500);
   };
 
   useEffect(() => {
@@ -92,12 +86,12 @@ export default function Subscription() {
       const rawPlanId = response.data || response.planId;
       if (!currentOrg || !rawPlanId) {
         console.error("Missing org or planId in success handler", { currentOrg, planId: rawPlanId });
-        setLoading(false);
+        setLoadingPlanId(null);
         return;
       }
       
       const planId = String(rawPlanId).toLowerCase();
-      setLoading(true);
+      setLoadingPlanId(planId);
       try {
         const orgRef = doc(db, 'organizations', currentOrg.id);
         const expiresAt = new Date();
@@ -110,21 +104,18 @@ export default function Subscription() {
         });
         
         console.log("Subscription updated successfully to:", planId);
-        // Loading will resolve via the onSnapshot listener in useOrganization
-        setLoading(false);
-        // We can still reload to ensure everything is clean, but let's see if real-time works first
-        // If we reload, we might lose the "Success" state visibility if we had one
+        setLoadingPlanId(null);
         window.location.reload();
       } catch (error) {
         console.error("Error updating subscription:", error);
         handleFirestoreError(error, OperationType.WRITE, 'organizations');
-        setLoading(false);
+        setLoadingPlanId(null);
       }
     };
 
     const handleFailure = (error: any) => {
       console.error("Kkiapay Failure:", error);
-      setLoading(false);
+      setLoadingPlanId(null);
     };
 
     window.addKkiapayListener('success', handleSuccess);
@@ -145,11 +136,11 @@ export default function Subscription() {
       return;
     }
     
-    setLoading(true);
+    setLoadingPlanId(plan.id);
     
     // Safety timeout: reset loading if no response after 60s (widget closed or network issue)
     const timeout = setTimeout(() => {
-      setLoading(false);
+      setLoadingPlanId(null);
     }, 60000);
 
     try {
@@ -169,7 +160,7 @@ export default function Subscription() {
       });
     } catch (err: any) {
       console.error("Failed to open Kkiapay:", err);
-      setLoading(false);
+      setLoadingPlanId(null);
       clearTimeout(timeout);
       setKeyError(err.message || "Erreur lors de l'ouverture du module de paiement.");
     }
@@ -201,6 +192,8 @@ export default function Subscription() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 sm:gap-8 lg:gap-10 pb-8 sm:pb-12 max-w-7xl mx-auto">
         {PLANS.map((plan) => {
           const isCurrent = plan.id === (currentOrg?.plan?.toLowerCase() || 'free');
+          const isPlanLoading = loadingPlanId === plan.id;
+          const isAnyLoading = loadingPlanId !== null;
           return (
             <motion.div
               key={plan.id}
@@ -253,7 +246,7 @@ export default function Subscription() {
             </ul>
 
             <button
-              disabled={loading || isCurrent}
+              disabled={isAnyLoading || isCurrent}
               onClick={() => handleSubscribe(plan)}
               className={cn(
                 "w-full py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.2em] text-[9px] sm:text-[10px] transition-all flex items-center justify-center gap-2 sm:gap-3 relative z-10",
@@ -266,7 +259,7 @@ export default function Subscription() {
             >
               {isCurrent ? (
                 <> <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {t('subscription.active_protected')} </>
-              ) : loading ? (
+              ) : isPlanLoading ? (
                 <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
               ) : (
                 <> <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {t('subscription.upgrade_to', { name: plan.name })} </>
@@ -290,23 +283,24 @@ export default function Subscription() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 pt-2">
             <button 
-              onClick={handleCallSupport}
-              className="w-full sm:w-auto bg-white text-[#1A1A19] px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-black uppercase tracking-[0.15em] text-[11px] sm:text-xs hover:bg-amber-50 hover:scale-105 transition-all shadow-xl shadow-black/20 flex items-center justify-center gap-3 cursor-pointer"
+              type="button"
+              onClick={handleCopyPhone}
+              className="w-full sm:w-auto bg-white text-[#1A1A19] px-8 sm:px-10 py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-bold text-xs sm:text-sm hover:bg-amber-50 hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-black/20 flex items-center justify-center gap-3 cursor-pointer"
             >
               {phoneCopied ? (
-                <span className="flex items-center gap-2 text-emerald-600 animate-in zoom-in duration-300">
-                  <BadgeCheck className="w-4 h-4" />
+                <span className="flex items-center gap-2 text-emerald-600 font-bold">
+                  <Check className="w-4 h-4 text-emerald-600" />
                   +229 01 69 45 76 21 copié !
                 </span>
               ) : (
-                <>
-                  <PhoneCall className="w-4 h-4 text-emerald-600 animate-bounce" />
-                  Appeler : +229 01 69 45 76 21
-                </>
+                <span className="flex items-center gap-2 text-[#1A1A19] font-bold">
+                  <Copy className="w-4 h-4 text-[#5A5A40]" />
+                  Copier le numéro : +229 01 69 45 76 21
+                </span>
               )}
             </button>
-            <p className="text-[9px] sm:text-xs text-[#8E9299] font-bold uppercase tracking-widest opacity-80">
-              {phoneCopied ? "Appel en cours..." : "Ligne directe : +229 01 69 45 76 21 (7j/7)"}
+            <p className="text-[10px] sm:text-xs text-[#8E9299] font-medium tracking-wide opacity-80">
+              Ligne directe d'assistance (7j/7)
             </p>
           </div>
         </div>
