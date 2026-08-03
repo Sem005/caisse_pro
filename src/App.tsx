@@ -16,7 +16,6 @@ import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminRoute from './components/AdminRoute';
 import OrganizationSettings from './components/OrganizationSettings';
-import VerificationBanner from './components/VerificationBanner';
 import { Loader2, Zap, ShoppingBag, ArrowRight, Settings } from 'lucide-react';
 
 import { useTranslation } from 'react-i18next';
@@ -45,10 +44,7 @@ function AppContent() {
 
   if (!currentOrg) {
     return (
-      <>
-        <VerificationBanner />
-        <OrgOnboarding />
-      </>
+      <OrgOnboarding />
     );
   }
 
@@ -102,12 +98,9 @@ function AppContent() {
   };
 
   return (
-    <>
-      <VerificationBanner />
-      <Shell activeTab={activeTab} setActiveTab={setActiveTab}>
-        {renderContent()}
-      </Shell>
-    </>
+    <Shell activeTab={activeTab} setActiveTab={setActiveTab}>
+      {renderContent()}
+    </Shell>
   );
 }
 
