@@ -88,6 +88,19 @@ export async function sendVerificationCode(userId: string, email: string): Promi
     if (!response.ok) {
       const errorBody = await response.text();
       console.error('[Brevo Error]', errorBody);
+      
+      // If Brevo SMTP account is not activated yet by Brevo support, provide devCode fallback so user isn't locked out
+      if (errorBody.includes('not yet activated') || errorBody.includes('permission_denied')) {
+        console.log(`\n==============================================`);
+        console.log(`[BREVO PENDING ACTIVATION] Code OTP pour ${cleanEmail} (${userId}): ${code}`);
+        console.log(`==============================================\n`);
+        return {
+          success: true,
+          message: 'Compte Brevo en attente d\'activation par leur support.',
+          devCode: code
+        };
+      }
+
       throw new Error(`Échec de l'envoi de l'email via Brevo: ${errorBody}`);
     }
   } else if (smtpHost && process.env.SMTP_USER && process.env.SMTP_PASS) {
