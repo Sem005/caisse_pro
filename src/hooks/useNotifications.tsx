@@ -110,7 +110,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
       isFirstCallback = false;
     }, (error) => {
-      console.error("Notifications error:", error);
+      console.warn("Notifications listener notice:", error?.message || error);
     });
 
     return () => unsubscribe();

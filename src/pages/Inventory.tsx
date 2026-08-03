@@ -248,7 +248,7 @@ export default function Inventory() {
       snap.forEach(d => list.push({ id: d.id, ...d.data() }));
       setProducts(list);
     }, (error) => {
-      console.error("Products listener error:", error);
+      console.warn("Products listener notice:", error?.message || error);
     });
 
     const unsubCategories = onSnapshot(cq, (snap) => {

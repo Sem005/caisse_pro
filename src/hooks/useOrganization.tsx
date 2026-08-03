@@ -91,7 +91,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         return [...ownedOrgs, ...uniqueMemberOrgs];
       });
     }, (error) => {
-      console.error("Member organizations listener error:", error);
+      console.warn("Member organizations listener notice:", error?.message || error);
     });
 
     return () => {
@@ -101,7 +101,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
   }, [user]);
 
   const handlePermissionError = (error: any, source: string) => {
-    console.error(`${source} listener error (gracefully handled):`, error);
+    console.warn(`${source} listener notice (gracefully handled):`, error?.message || error);
     if (error?.message?.includes('permission') || error?.code === 'permission-denied') {
       const currentId = profile?.currentOrgId;
       if (!currentId) return;

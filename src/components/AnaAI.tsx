@@ -47,7 +47,7 @@ export default function AnaAI() {
       });
       setLowStockProducts(lowProducts);
     }, (error) => {
-      console.error('Error listening to products for ANA AI:', error);
+      console.warn('Notice listening to products for ANA AI:', error?.message || error);
     });
 
     return () => unsubscribe();

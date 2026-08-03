@@ -161,11 +161,28 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
               <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="w-9 h-9 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs shrink-0">
-                    <span>{(profile?.name || 'U').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}</span>
+                    <span>{
+                      (() => {
+                        const dName = (profile?.displayName && profile.displayName !== 'Utilisateur')
+                          ? profile.displayName
+                          : (profile?.name && profile.name !== 'Utilisateur')
+                            ? profile.name
+                            : (profile?.email || 'Utilisateur');
+                        return dName.includes('@')
+                          ? dName.slice(0, 2).toUpperCase()
+                          : dName.split(' ').map((n: string) => n[0]).filter(Boolean).join('').toUpperCase().slice(0, 2) || 'U';
+                      })()
+                    }</span>
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1">
-                      <p className="text-xs font-black text-[#1A1A19] truncate"><span>{profile?.name || 'Utilisateur'}</span></p>
+                      <p className="text-xs font-black text-[#1A1A19] truncate"><span>{
+                        (profile?.displayName && profile.displayName !== 'Utilisateur')
+                          ? profile.displayName
+                          : (profile?.name && profile.name !== 'Utilisateur')
+                            ? profile.name
+                            : (profile?.email || 'Utilisateur')
+                      }</span></p>
                       <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" />
                     </div>
                     <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-wider">
@@ -203,13 +220,25 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
 }
 
 export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
-  const { logout, isAdmin, profile } = useAuth();
+  const { user, logout, isAdmin, profile } = useAuth();
   const { currentOrg, userRole, memberships, setOrgId } = useOrganization();
   const { notifications, unreadCount, markAsRead, deleteNotification } = useNotifications();
   const { t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
+
+  const displayName = (profile?.displayName && profile.displayName !== 'Utilisateur')
+    ? profile.displayName
+    : (profile?.name && profile.name !== 'Utilisateur')
+      ? profile.name
+      : (user?.displayName && user.displayName !== 'Utilisateur')
+        ? user.displayName
+        : (user?.email || profile?.email || 'Utilisateur');
+
+  const initials = displayName.includes('@')
+    ? displayName.slice(0, 2).toUpperCase()
+    : displayName.split(' ').map((n: string) => n[0]).filter(Boolean).join('').toUpperCase().slice(0, 2) || 'U';
 
   const baseTabs = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'admin'] },
@@ -319,11 +348,11 @@ export default function Shell({ children, activeTab, setActiveTab }: { children:
           <div className="bg-[#F8F8F6] rounded-2xl p-3 border border-[#E6E6E6]">
             <div className="flex items-center gap-3 mb-3">
               <div className="w-9 h-9 rounded-xl bg-[#5A5A40]/10 flex items-center justify-center text-[#5A5A40] font-black text-xs shrink-0">
-                {(profile?.name || 'U').split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
+                {initials}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1">
-                  <p className="text-xs font-black text-[#1A1A19] truncate">{profile?.name || 'Utilisateur'}</p>
+                  <p className="text-xs font-black text-[#1A1A19] truncate">{displayName}</p>
                   <BadgeCheck className="w-3 h-3 text-blue-500 shrink-0" />
                 </div>
                 <p className="text-[9px] font-bold text-[#8E9299] uppercase tracking-wider">

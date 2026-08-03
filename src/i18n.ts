@@ -460,7 +460,9 @@ const resources = {
         },
         team_mgmt: 'Gestion de l\'Équipe',
         restricted_access: 'Accès Restreint',
-        owner_only_message: 'Seul le propriétaire de la boutique a accès aux paramètres et à la gestion de l\'équipe.'
+        owner_only_message: 'Seul le propriétaire de la boutique a accès aux paramètres et à la gestion de l\'équipe.',
+        admin_access: 'Accès Administrateur',
+        admin_message: 'Vous disposez des privilèges d\'administration système. Vous pouvez consulter et gérer la configuration globale de l\'application.'
       },
       team: {
         title: 'Gestion de l\'Équipe',
@@ -1121,7 +1123,9 @@ const resources = {
         },
         team_mgmt: 'Team Management',
         restricted_access: 'Restricted Access',
-        owner_only_message: 'Only the shop owner has access to settings and team management.'
+        owner_only_message: 'Only the shop owner has access to settings and team management.',
+        admin_access: 'Admin Access',
+        admin_message: 'You have system administrator privileges. You can view and manage the global application configuration.'
       },
       team: {
         title: 'Team Management',

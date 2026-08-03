@@ -81,7 +81,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
       setStats(prev => ({ ...prev, todayRevenue: revenue, todaySales: snap.size }));
       setRecentSales(sales.slice(0, 5));
     }, (error) => {
-      console.error("Sales listener error:", error);
+      console.warn("Sales listener notice:", error?.message || error);
     });
 
     // Check low stock
@@ -103,7 +103,7 @@ export default function Dashboard({ onViewHistory }: DashboardProps) {
       setStats(prev => ({ ...prev, lowStock: lowCount }));
       setLowStockProducts(lowProducts.sort((a, b) => (a.stock || 0) - (b.stock || 0)).slice(0, 6));
     }, (error) => {
-      console.error("Products listener error:", error);
+      console.warn("Products listener notice:", error?.message || error);
     });
 
     // Check active credits

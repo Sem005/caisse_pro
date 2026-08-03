@@ -73,11 +73,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             let initialOrgId = profileData ? profileData.currentOrgId || '' : '';
 
             if (!profileData) {
+              const defaultDisplayName = user.displayName || (user.email ? user.email.toLowerCase() : 'Utilisateur');
               const newProfile = {
                 uid: user.uid,
                 email: user.email ? user.email.toLowerCase() : '',
-                displayName: user.displayName || 'Utilisateur',
-                name: user.displayName || 'Utilisateur',
+                displayName: defaultDisplayName,
+                name: defaultDisplayName,
                 role: userRole,
                 status: 'active',
                 currentOrgId: initialOrgId,
@@ -98,8 +99,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               if (!profileData.uid) {
                 updates.uid = user.uid;
               }
-              if (!profileData.displayName && (user.displayName || profileData.name)) {
-                updates.displayName = user.displayName || profileData.name;
+              if ((!profileData.displayName || profileData.displayName === 'Utilisateur') && (user.displayName || user.email)) {
+                updates.displayName = user.displayName || user.email;
+              }
+              if ((!profileData.name || profileData.name === 'Utilisateur') && (user.displayName || user.email)) {
+                updates.name = user.displayName || user.email;
               }
 
               if (Object.keys(updates).length > 0) {
@@ -111,11 +115,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }, (err) => {
             console.warn("Profile listener warning (fallback profile loaded):", err?.message || err);
             if (isMounted) {
+              const defaultName = user.displayName || user.email || 'Utilisateur';
               setProfile(prev => prev || {
                 uid: user.uid,
                 email: user.email ? user.email.toLowerCase() : '',
-                displayName: user.displayName || 'Utilisateur',
-                name: user.displayName || 'Utilisateur',
+                displayName: defaultName,
+                name: defaultName,
                 role: isUserAdmin ? 'admin' : 'user',
                 status: 'active',
                 currentOrgId: '',

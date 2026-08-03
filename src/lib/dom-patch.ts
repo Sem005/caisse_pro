@@ -74,4 +74,32 @@ if (typeof window !== 'undefined') {
       }
     };
   }
+
+  // 4. Global error handler for Firestore internal assertions & quota issues
+  window.addEventListener('error', (event) => {
+    const msg = event.message || (event.error && event.error.message) || '';
+    if (
+      msg.includes('INTERNAL ASSERTION FAILED') ||
+      msg.includes('Quota exceeded') ||
+      msg.includes('resource-exhausted')
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      console.warn('[Global Handler] Caught internal Firestore/Quota notice:', msg);
+    }
+  }, true);
+
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason;
+    const msg = reason ? (reason.message || String(reason)) : '';
+    if (
+      msg.includes('INTERNAL ASSERTION FAILED') ||
+      msg.includes('Quota exceeded') ||
+      msg.includes('resource-exhausted')
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      console.warn('[Global Handler] Caught unhandled promise rejection notice:', msg);
+    }
+  });
 }
