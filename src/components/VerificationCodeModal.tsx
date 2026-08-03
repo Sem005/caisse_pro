@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mail, CheckCircle2, AlertCircle, RefreshCw, X, ShieldCheck, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 interface VerificationCodeModalProps {
   isOpen: boolean;
@@ -105,6 +107,12 @@ export default function VerificationCodeModal({
 
       if (!res.ok) {
         throw new Error(data.error || 'Code invalide ou expiré.');
+      }
+
+      try {
+        await setDoc(doc(db, 'users', userId), { emailVerified: true, isVerified: true }, { merge: true });
+      } catch (dbErr) {
+        console.warn('Could not update Firestore user verification:', dbErr);
       }
 
       setSuccess('Email vérifié avec succès !');

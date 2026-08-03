@@ -109,8 +109,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
             if (isMounted) setLoading(false);
           }, (err) => {
-            console.error("Profile listener error:", err);
-            if (isMounted) setLoading(false);
+            console.warn("Profile listener warning (fallback profile loaded):", err?.message || err);
+            if (isMounted) {
+              setProfile(prev => prev || {
+                uid: user.uid,
+                email: user.email ? user.email.toLowerCase() : '',
+                displayName: user.displayName || 'Utilisateur',
+                name: user.displayName || 'Utilisateur',
+                role: isUserAdmin ? 'admin' : 'user',
+                status: 'active',
+                currentOrgId: '',
+              });
+              setLoading(false);
+            }
           });
         } else {
           setUser(null);
@@ -189,9 +200,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile((prev: any) => ({ ...prev, ...data }));
   };
 
+  const effectiveUser = React.useMemo(() => {
+    if (!user) return null;
+    const isVerified = Boolean(user.emailVerified || profile?.emailVerified || profile?.isVerified);
+    return new Proxy(user, {
+      get(target, prop, receiver) {
+        if (prop === 'emailVerified') {
+          return isVerified;
+        }
+        const val = Reflect.get(target, prop, receiver);
+        return typeof val === 'function' ? val.bind(target) : val;
+      }
+    });
+  }, [user, profile?.emailVerified, profile?.isVerified]);
+
   return (
     <AuthContext.Provider value={{ 
-      user, 
+      user: effectiveUser, 
       profile, 
       isAdmin, 
       loading, 

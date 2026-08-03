@@ -1,18 +1,19 @@
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import { getAuth } from 'firebase-admin/auth';
 import crypto from 'crypto';
 
-if (getApps().length === 0) {
-  initializeApp({
-    projectId: process.env.FIREBASE_PROJECT_ID || 'ai-studio-07c6ef58-3310-49eb-946e-eeeb29cd4733',
-  });
+interface CodeRecord {
+  userId: string;
+  email: string;
+  codeHash: string;
+  expiresAt: number;
+  attempts: number;
+  createdAt: number;
 }
 
-const db = getFirestore();
+// In-memory store for verification codes (keyed by userId)
+const verificationCodesMap = new Map<string, CodeRecord>();
 
 /**
- * Generates a 6-digit verification OTP and sends it via Brevo API
+ * Generates a 6-digit verification OTP and sends it via Brevo API or SMTP
  */
 export async function sendVerificationCode(userId: string, email: string): Promise<{ success: boolean; message: string; devCode?: string }> {
   if (!userId || !email) {
@@ -28,17 +29,16 @@ export async function sendVerificationCode(userId: string, email: string): Promi
   const codeHash = crypto.createHash('sha256').update(code).digest('hex');
 
   // 3. Expiration: 10 minutes from now
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  const expiresAt = Date.now() + 10 * 60 * 1000;
 
-  // 4. Store in Firestore collection 'verificationCodes' (keyed by userId)
-  const docRef = db.collection('verificationCodes').doc(userId);
-  await docRef.set({
+  // 4. Store in memory map
+  verificationCodesMap.set(userId, {
     userId,
     email: cleanEmail,
     codeHash,
     expiresAt,
     attempts: 0,
-    createdAt: new Date().toISOString(),
+    createdAt: Date.now(),
   });
 
   // 5. Send Email via Brevo API or SMTP
@@ -152,46 +152,35 @@ export async function verifyCode(userId: string, code: string): Promise<{ succes
     throw new Error('L\'identifiant utilisateur et le code de vérification sont requis.');
   }
 
-  const docRef = db.collection('verificationCodes').doc(userId);
-  const docSnap = await docRef.get();
+  const record = verificationCodesMap.get(userId);
 
-  if (!docSnap.exists) {
+  if (!record) {
     throw new Error('Aucun code de vérification trouvé ou le code a déjà expiré.');
   }
 
-  const data = docSnap.data()!;
-
   // 1. Check max attempts
-  if ((data.attempts || 0) >= 5) {
-    await docRef.delete();
+  if (record.attempts >= 5) {
+    verificationCodesMap.delete(userId);
     throw new Error('Nombre maximal de tentatives (5) atteint. Veuillez demander un nouveau code.');
   }
 
   // 2. Check expiration (10 min)
-  if (new Date(data.expiresAt).getTime() < Date.now()) {
-    await docRef.delete();
+  if (record.expiresAt < Date.now()) {
+    verificationCodesMap.delete(userId);
     throw new Error('Le code de vérification a expiré (10 min). Veuillez en demander un nouveau.');
   }
 
   // 3. Hash input code and compare
   const inputHash = crypto.createHash('sha256').update(code.trim()).digest('hex');
 
-  if (inputHash !== data.codeHash) {
-    const newAttempts = (data.attempts || 0) + 1;
-    await docRef.update({ attempts: newAttempts });
-    const remaining = 5 - newAttempts;
-    throw new Error(`Code incorrect. Tentative ${newAttempts}/5 (Reste ${remaining} essai${remaining > 1 ? 's' : ''}).`);
+  if (inputHash !== record.codeHash) {
+    record.attempts += 1;
+    const remaining = 5 - record.attempts;
+    throw new Error(`Code incorrect. Tentative ${record.attempts}/5 (Reste ${remaining} essai${remaining > 1 ? 's' : ''}).`);
   }
 
   // 4. Code is valid! Delete verification record
-  await docRef.delete();
-
-  // 5. Update Firebase Auth user's emailVerified status
-  try {
-    await getAuth().updateUser(userId, { emailVerified: true });
-  } catch (err) {
-    console.warn('[Firebase Auth] Note: Could not update emailVerified via Admin Auth:', err);
-  }
+  verificationCodesMap.delete(userId);
 
   return { success: true, message: 'Code de vérification validé avec succès.' };
 }

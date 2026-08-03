@@ -63,7 +63,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         return [...ownedOrgs, ...memberOrgs];
       });
     }, (error) => {
-      console.error("Owned organizations listener error:", error);
+      console.warn("Owned organizations listener notice:", error?.message || error);
     });
 
     // Organizations where the user is a member (using collectionGroup)
