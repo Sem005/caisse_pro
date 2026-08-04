@@ -160,6 +160,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await createUserWithEmailAndPassword(auth, email, pass);
     await firebaseUpdateProfile(res.user, { displayName: name });
     
+    // Explicitly set unverified state in Firestore for newly registered accounts
+    try {
+      const docRef = doc(db, 'users', res.user.uid);
+      await setDoc(docRef, {
+        emailVerified: false,
+        isVerified: false,
+      }, { merge: true });
+    } catch (e) {
+      console.warn('Could not set initial unverified status:', e);
+    }
+
     try {
       await fetch('/api/auth/send-verification-code', {
         method: 'POST',
@@ -207,7 +218,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const effectiveUser = React.useMemo(() => {
     if (!user) return null;
-    const isVerified = Boolean(user.emailVerified || profile?.emailVerified || profile?.isVerified);
+    
+    const isGoogle = user.providerData?.some(p => p.providerId === 'google.com');
+    const isExplicitlyUnverified = profile?.emailVerified === false || profile?.isVerified === false;
+
+    // The user is considered verified if:
+    // 1. Firebase Auth says emailVerified is true (e.g. Google login or native verified)
+    // 2. Or user signed in with Google OAuth
+    // 3. Or user is an Admin
+    // 4. Or Firestore profile explicitly has emailVerified === true or isVerified === true
+    // 5. Or it's an existing account that isn't explicitly set to unverified
+    const isVerified = Boolean(
+      user.emailVerified || 
+      isGoogle || 
+      isAdmin || 
+      profile?.emailVerified === true || 
+      profile?.isVerified === true ||
+      (!isExplicitlyUnverified && Boolean(profile))
+    );
+
     return new Proxy(user, {
       get(target, prop, receiver) {
         if (prop === 'emailVerified') {
@@ -217,7 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return typeof val === 'function' ? val.bind(target) : val;
       }
     });
-  }, [user, profile?.emailVerified, profile?.isVerified]);
+  }, [user, profile, isAdmin]);
 
   return (
     <AuthContext.Provider value={{ 
