@@ -22,6 +22,7 @@ import { Loader2, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ErrorBoundary from './components/ErrorBoundary';
 import { Toaster } from 'sonner';
+import InstallPWA from './components/InstallPWA';
 
 function SettingsView() {
   const { t } = useTranslation();
@@ -119,6 +120,7 @@ export default function App() {
             <SyncQueueProvider>
               <NotificationProvider>
                 <AppContent />
+                <InstallPWA />
                 <Toaster position="top-center" expand={true} richColors />
               </NotificationProvider>
             </SyncQueueProvider>

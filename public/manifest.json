@@ -1,0 +1,48 @@
+{
+  "name": "Caisse Pro - Gestion & Caisse",
+  "short_name": "CaissePro",
+  "description": "Application de caisse enregistreuse et gestion de stock hors-ligne.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF9F6",
+  "theme_color": "#5A5A40",
+  "categories": ["business", "finance", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nouvelle Vente (POS)",
+      "short_name": "Vente",
+      "description": "Accéder directement à l'écran de caisse",
+      "url": "/pos",
+      "icons": [{ "src": "/icon.svg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Inventaire & Stock",
+      "short_name": "Stock",
+      "description": "Consulter les stocks",
+      "url": "/inventory",
+      "icons": [{ "src": "/icon.svg", "sizes": "96x96" }]
+    }
+  ]
+}

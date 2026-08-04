@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#5A5A40" />
+  <g transform="translate(96, 96)">
+    <!-- Cash Register / Box Graphic -->
+    <rect x="32" y="192" width="256" height="120" rx="20" fill="#FFFFFF" opacity="0.95" />
+    <path d="M64 120 L256 120 L288 192 L32 192 Z" fill="#FFFFFF" opacity="0.85" />
+    <circle cx="160" cy="252" r="28" fill="#5A5A40" />
+    <path d="M160 236 V268 M148 248 H172" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    <rect x="112" y="48" width="96" height="56" rx="12" fill="#FAF9F6" />
+    <line x1="132" y1="76" x2="188" y2="76" stroke="#5A5A40" stroke-width="8" stroke-linecap="round" />
+  </g>
+</svg>
