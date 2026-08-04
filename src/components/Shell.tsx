@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, Power, User, Menu, X, Zap, ArrowLeft, Wallet, Bell, BadgeCheck, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
@@ -216,7 +217,25 @@ function MobileDrawer({ isOpen, onClose, activeTab, setActiveTab, tabs, currentO
   );
 }
 
-export default function Shell({ children, activeTab, setActiveTab }: { children: React.ReactNode, activeTab: string, setActiveTab: (tab: string) => void }) {
+export default function Shell({
+  children,
+  activeTab: customActiveTab,
+  setActiveTab: customSetActiveTab
+}: {
+  children: React.ReactNode;
+  activeTab?: string;
+  setActiveTab?: (tab: string) => void;
+}) {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const currentTab = location.pathname.replace(/^\//, '').split('/')[0] || 'dashboard';
+  const activeTab = customActiveTab || currentTab;
+
+  const setActiveTab = customSetActiveTab || ((tab: string) => {
+    navigate(`/${tab}`);
+  });
+
   const { user, logout, isAdmin, profile } = useAuth();
   const { currentOrg, userRole, memberships, setOrgId } = useOrganization();
   const { notifications, unreadCount, markAsRead, deleteNotification } = useNotifications();
