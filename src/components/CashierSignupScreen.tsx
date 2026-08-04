@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { collection, query, where, getDocs, doc, setDoc, serverTimestamp, addDoc } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { auth } from '../lib/firebase';
 import { Lock, Mail, User, Key, Building2, ArrowRight, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -34,95 +33,38 @@ export default function CashierSignupScreen({ onBackToLogin }: CashierSignupScre
     }
 
     setLoading(true);
+    let createdUser: any = null;
+
     try {
-      // 1. Verify Store Code in Firestore
-      const storesRef = collection(db, 'stores');
-      const q = query(storesRef, where('joinCode', '==', cleanCode));
-      const querySnap = await getDocs(q);
-
-      if (querySnap.empty) {
-        throw new Error("Code boutique invalide. Veuillez vérifier le code avec votre gérant.");
-      }
-
-      const storeDoc = querySnap.docs[0];
-      const storeData = storeDoc.data();
-      const storeId = storeDoc.id;
-
-      // Check expiration if set
-      if (storeData.joinCodeExpiresAt) {
-        const expiresMs = typeof storeData.joinCodeExpiresAt === 'number' 
-          ? storeData.joinCodeExpiresAt 
-          : (storeData.joinCodeExpiresAt.toMillis ? storeData.joinCodeExpiresAt.toMillis() : 0);
-        
-        if (expiresMs > 0 && Date.now() > expiresMs) {
-          throw new Error("Ce code boutique a expiré. Demandez à votre gérant de générer un nouveau code.");
-        }
-      }
-
-      // 2. Call server backend check for rate-limiting
-      try {
-        await fetch('/api/store/join-with-code', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ joinCode: cleanCode, uid: 'pending_register', email, name })
-        });
-      } catch (apiErr) {
-        console.warn("Backend rate check notice:", apiErr);
-      }
-
-      // 3. Create Firebase Auth user
-      const userCredential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
-      const user = userCredential.user;
+      // 1. Create Firebase Auth user
+      const cleanEmail = email.trim().toLowerCase();
+      const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+      createdUser = userCredential.user;
 
       if (name.trim()) {
-        await updateProfile(user, { displayName: name.trim() });
+        await updateProfile(createdUser, { displayName: name.trim() });
       }
 
-      // 4. Create User document in Firestore with status: 'pending'
-      const cleanEmail = email.trim().toLowerCase();
-      const userRef = doc(db, 'users', user.uid);
-      await setDoc(userRef, {
-        uid: user.uid,
-        email: cleanEmail,
-        displayName: name.trim() || cleanEmail,
-        role: 'CASHIER',
-        storeId,
-        storeName: storeData.name || 'Boutique',
-        currentOrgId: storeId,
-        status: 'pending',
-        pinCode: pinCode.trim() || null,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+      // 2. Call server backend endpoint join-with-code which verifies joinCode securely & sets up user documents in Firestore
+      const res = await fetch('/api/store/join-with-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          joinCode: cleanCode,
+          uid: createdUser.uid,
+          email: cleanEmail,
+          name: name.trim(),
+          pinCode: pinCode.trim()
+        })
+      });
 
-      // 5. Create Member document in Store Organization subcollection with status: 'pending'
-      const memberRef = doc(db, 'organizations', storeId, 'members', user.uid);
-      await setDoc(memberRef, {
-        orgId: storeId,
-        storeId,
-        userId: user.uid,
-        email: cleanEmail,
-        name: name.trim() || cleanEmail,
-        role: 'cashier',
-        status: 'pending',
-        pinCode: pinCode.trim() || null,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+      const data = await res.json();
 
-      // Audit Log for pending join request
-      await addDoc(collection(db, 'organizations', storeId, 'audit_logs'), {
-        orgId: storeId,
-        storeId,
-        action: 'CASHIER_JOIN_REQUEST',
-        userId: user.uid,
-        userEmail: cleanEmail,
-        userName: name.trim() || cleanEmail,
-        details: `Nouvelle demande de rattachement caissier en attente (Code: ${cleanCode})`,
-        createdAt: serverTimestamp()
-      }).catch(() => {});
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Impossible de rattacher votre compte à la boutique. Vérifiez le code.");
+      }
 
-      toast.success("Inscription réussie ! Votre compte est en attente de validation par le gérant.");
+      toast.success(`Inscription réussie ! Votre compte est rattaché à ${data.storeName || 'la boutique'} et est en attente de validation par le gérant.`);
     } catch (err: any) {
       console.error("Cashier signup error:", err);
       if (err.code === 'auth/email-already-in-use') {

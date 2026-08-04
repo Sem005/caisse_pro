@@ -1,13 +1,34 @@
 import express from 'express';
 import path from 'path';
+import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import * as functions from 'firebase-functions';
 import nodemailer from 'nodemailer';
 import { sendVerificationCode, verifyCode } from './server/services/emailVerificationService';
+import { initializeApp as initAdminApp, getApps } from 'firebase-admin/app';
+import { getFirestore as getAdminFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 
 dotenv.config();
+
+let firebaseConfig: any = {};
+try {
+  const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
+  if (fs.existsSync(configPath)) {
+    firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  }
+} catch (e) {
+  console.warn('Failed to load firebase-applet-config.json:', e);
+}
+
+const adminApp = getApps().length === 0 ? initAdminApp({
+  projectId: firebaseConfig.projectId || 'caissepro-6c7e1'
+}) : getApps()[0];
+
+const dbAdmin = getAdminFirestore(adminApp, firebaseConfig.firestoreDatabaseId || '(default)');
+const authAdmin = getAdminAuth(adminApp);
 
 function logBackendError(action: string, error: any) {
   console.error(`[Backend Error - ${action}]:`, error?.message || error);
@@ -485,9 +506,16 @@ app.post('/api/store/generate-join-code', async (req, res) => {
     for (let i = 0; i < 8; i++) {
       code += chars.charAt(Math.floor(Math.random() * chars.length));
     }
-    // Format e.g. "8K92-PX4A" or "8K92PX4A"
     const formattedCode = code.slice(0, 4) + '-' + code.slice(4);
     const expiresAt = Date.now() + durationDays * 24 * 60 * 60 * 1000;
+
+    // Save to store doc in Firestore
+    await dbAdmin.doc(`stores/${storeId}`).set({
+      storeId,
+      joinCode: formattedCode,
+      joinCodeExpiresAt: expiresAt,
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
 
     res.json({
       success: true,
@@ -505,7 +533,7 @@ app.post('/api/store/generate-join-code', async (req, res) => {
 // Join Store using Join Code
 app.post('/api/store/join-with-code', async (req, res) => {
   try {
-    const { joinCode, uid, email, name } = req.body;
+    const { joinCode, uid, email, name, pinCode } = req.body;
     const clientIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
 
     if (!checkRateLimit(`join_attempt_${clientIp}`, 10, 60000)) {
@@ -518,12 +546,90 @@ app.post('/api/store/join-with-code', async (req, res) => {
 
     const cleanCode = joinCode.trim().toUpperCase().replace(/\s+/g, '');
 
+    // 1. Query store by join code using Admin Firestore
+    const storesSnap = await dbAdmin.collection('stores')
+      .where('joinCode', '==', cleanCode)
+      .limit(1)
+      .get();
+
+    if (storesSnap.empty) {
+      return res.status(400).json({ error: "Code boutique invalide. Veuillez vérifier le code avec votre gérant." });
+    }
+
+    const storeDoc = storesSnap.docs[0];
+    const storeData = storeDoc.data();
+    const storeId = storeDoc.id;
+
+    // 2. Check Expiration
+    if (storeData.joinCodeExpiresAt) {
+      const expiresMs = typeof storeData.joinCodeExpiresAt === 'number' 
+        ? storeData.joinCodeExpiresAt 
+        : (storeData.joinCodeExpiresAt.toMillis ? storeData.joinCodeExpiresAt.toMillis() : 0);
+      
+      if (expiresMs > 0 && Date.now() > expiresMs) {
+        return res.status(400).json({ error: "Ce code boutique a expiré. Demandez à votre gérant de générer un nouveau code." });
+      }
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const displayName = (name || '').trim() || cleanEmail;
+
+    // 3. Create or update user profile document in Firestore with status 'pending'
+    await dbAdmin.doc(`users/${uid}`).set({
+      uid,
+      email: cleanEmail,
+      displayName,
+      role: 'CASHIER',
+      storeId,
+      storeName: storeData.name || 'Boutique',
+      currentOrgId: storeId,
+      status: 'pending',
+      pinCode: pinCode ? String(pinCode).trim() : null,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    // 4. Create member document in store organization subcollection with status 'pending'
+    await dbAdmin.doc(`organizations/${storeId}/members/${uid}`).set({
+      orgId: storeId,
+      storeId,
+      userId: uid,
+      email: cleanEmail,
+      name: displayName,
+      role: 'cashier',
+      status: 'pending',
+      pinCode: pinCode ? String(pinCode).trim() : null,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    // 5. Audit Log
+    await dbAdmin.collection(`organizations/${storeId}/audit_logs`).add({
+      orgId: storeId,
+      storeId,
+      action: 'CASHIER_JOIN_REQUEST',
+      userId: uid,
+      userEmail: cleanEmail,
+      userName: displayName,
+      details: `Demande de rattachement caissier via code boutique (${cleanCode})`,
+      createdAt: FieldValue.serverTimestamp()
+    }).catch(() => {});
+
+    // 6. Custom Claims (Role and Store ID)
+    try {
+      await authAdmin.setCustomUserClaims(uid, { role: 'CASHIER', storeId, status: 'pending' });
+    } catch (e) {
+      console.warn("Custom claims warning:", e);
+    }
+
     res.json({
       success: true,
+      storeId,
+      storeName: storeData.name || 'Boutique',
       cleanCode,
       uid,
-      email: email.trim().toLowerCase(),
-      name: name || email,
+      email: cleanEmail,
+      name: displayName,
       status: 'pending',
       role: 'CASHIER',
       message: "Demande de rattachement envoyée au gérant. Votre compte est en attente de validation."
@@ -541,6 +647,31 @@ app.post('/api/store/approve-cashier', async (req, res) => {
     if (!storeId || !memberId) {
       return res.status(400).json({ error: "storeId et memberId sont requis." });
     }
+
+    await dbAdmin.doc(`organizations/${storeId}/members/${memberId}`).update({
+      status: 'active',
+      updatedAt: FieldValue.serverTimestamp()
+    });
+
+    await dbAdmin.doc(`users/${memberId}`).update({
+      status: 'active',
+      emailVerified: true,
+      isVerified: true,
+      updatedAt: FieldValue.serverTimestamp()
+    }).catch(() => {});
+
+    try {
+      await authAdmin.setCustomUserClaims(memberId, { role: 'CASHIER', storeId, status: 'active' });
+    } catch (e) {}
+
+    await dbAdmin.collection(`organizations/${storeId}/audit_logs`).add({
+      orgId: storeId,
+      storeId,
+      action: 'CASHIER_APPROVAL',
+      userId: managerUid || 'manager',
+      details: `Demande caissier approuvée (${memberId})`,
+      createdAt: FieldValue.serverTimestamp()
+    }).catch(() => {});
 
     res.json({
       success: true,
@@ -562,6 +693,29 @@ app.post('/api/store/reject-cashier', async (req, res) => {
     if (!storeId || !memberId) {
       return res.status(400).json({ error: "storeId et memberId sont requis." });
     }
+
+    await dbAdmin.doc(`organizations/${storeId}/members/${memberId}`).update({
+      status: 'rejected',
+      updatedAt: FieldValue.serverTimestamp()
+    });
+
+    await dbAdmin.doc(`users/${memberId}`).update({
+      status: 'rejected',
+      updatedAt: FieldValue.serverTimestamp()
+    }).catch(() => {});
+
+    try {
+      await authAdmin.setCustomUserClaims(memberId, { status: 'rejected' });
+    } catch (e) {}
+
+    await dbAdmin.collection(`organizations/${storeId}/audit_logs`).add({
+      orgId: storeId,
+      storeId,
+      action: 'CASHIER_REJECTION',
+      userId: managerUid || 'manager',
+      details: `Demande caissier refusée (${memberId})`,
+      createdAt: FieldValue.serverTimestamp()
+    }).catch(() => {});
 
     res.json({
       success: true,
