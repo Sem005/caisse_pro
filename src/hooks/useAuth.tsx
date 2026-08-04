@@ -74,6 +74,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             if (!profileData) {
               const defaultDisplayName = user.displayName || (user.email ? user.email.toLowerCase() : 'Utilisateur');
+              const isGoogleUser = user.providerData?.some(p => p.providerId === 'google.com');
+              const isVerifiedInitial = isGoogleUser || isUserAdmin;
+
               const newProfile = {
                 uid: user.uid,
                 email: user.email ? user.email.toLowerCase() : '',
@@ -82,6 +85,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 role: userRole,
                 status: 'active',
                 currentOrgId: initialOrgId,
+                emailVerified: isVerifiedInitial,
+                isVerified: isVerifiedInitial,
                 createdAt: serverTimestamp(),
                 lastLogin: serverTimestamp(),
               };
@@ -220,21 +225,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!user) return null;
     
     const isGoogle = user.providerData?.some(p => p.providerId === 'google.com');
-    const isExplicitlyUnverified = profile?.emailVerified === false || profile?.isVerified === false;
 
     // The user is considered verified if:
     // 1. Firebase Auth says emailVerified is true (e.g. Google login or native verified)
     // 2. Or user signed in with Google OAuth
     // 3. Or user is an Admin
     // 4. Or Firestore profile explicitly has emailVerified === true or isVerified === true
-    // 5. Or it's an existing account that isn't explicitly set to unverified
     const isVerified = Boolean(
       user.emailVerified || 
       isGoogle || 
       isAdmin || 
       profile?.emailVerified === true || 
-      profile?.isVerified === true ||
-      (!isExplicitlyUnverified && Boolean(profile))
+      profile?.isVerified === true
     );
 
     return new Proxy(user, {

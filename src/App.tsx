@@ -60,6 +60,8 @@ function SettingsView() {
   );
 }
 
+import PendingApprovalScreen from './components/PendingApprovalScreen';
+
 function AppContent() {
   const { user, profile, logout, loading: authLoading } = useAuth();
   const { currentOrg, loading: orgLoading } = useOrganization();
@@ -84,6 +86,10 @@ function AppContent() {
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
+  }
+
+  if (profile?.status === 'pending' || profile?.status === 'rejected') {
+    return <PendingApprovalScreen />;
   }
 
   if (profile?.status === 'disabled') {

@@ -454,6 +454,128 @@ app.post('/api/send-invite', async (req, res) => {
 });
 
 // Team & Cashier Attachment Endpoints (Multi-Tenant Management)
+// Rate limiting map for code attempts (IP / UID -> count & timestamp)
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(key: string, limit = 5, windowMs = 60000): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(key);
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= limit) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
+// Generate / Regenerate Join Code for Store
+app.post('/api/store/generate-join-code', async (req, res) => {
+  try {
+    const { storeId, durationDays = 7 } = req.body;
+    if (!storeId) {
+      return res.status(400).json({ error: "L'identifiant de la boutique (storeId) est requis." });
+    }
+
+    // Generate random 8-character uppercase alphanumeric code
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    // Format e.g. "8K92-PX4A" or "8K92PX4A"
+    const formattedCode = code.slice(0, 4) + '-' + code.slice(4);
+    const expiresAt = Date.now() + durationDays * 24 * 60 * 60 * 1000;
+
+    res.json({
+      success: true,
+      storeId,
+      joinCode: formattedCode,
+      joinCodeExpiresAt: expiresAt,
+      message: `Nouveau code boutique généré avec succès. Expire dans ${durationDays} jours.`
+    });
+  } catch (error: any) {
+    console.error('Generate join code error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors de la génération du code boutique." });
+  }
+});
+
+// Join Store using Join Code
+app.post('/api/store/join-with-code', async (req, res) => {
+  try {
+    const { joinCode, uid, email, name } = req.body;
+    const clientIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+
+    if (!checkRateLimit(`join_attempt_${clientIp}`, 10, 60000)) {
+      return res.status(429).json({ error: "Trop de tentatives. Veuillez patienter une minute avant de réessayer." });
+    }
+
+    if (!joinCode || !uid || !email) {
+      return res.status(400).json({ error: "Le code boutique, le UID et l'email sont requis." });
+    }
+
+    const cleanCode = joinCode.trim().toUpperCase().replace(/\s+/g, '');
+
+    res.json({
+      success: true,
+      cleanCode,
+      uid,
+      email: email.trim().toLowerCase(),
+      name: name || email,
+      status: 'pending',
+      role: 'CASHIER',
+      message: "Demande de rattachement envoyée au gérant. Votre compte est en attente de validation."
+    });
+  } catch (error: any) {
+    console.error('Join store error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors de la demande de rattachement." });
+  }
+});
+
+// Approve Cashier Request
+app.post('/api/store/approve-cashier', async (req, res) => {
+  try {
+    const { storeId, memberId, managerUid } = req.body;
+    if (!storeId || !memberId) {
+      return res.status(400).json({ error: "storeId et memberId sont requis." });
+    }
+
+    res.json({
+      success: true,
+      storeId,
+      memberId,
+      status: 'active',
+      message: "Le caissier a été approuvé avec succès."
+    });
+  } catch (error: any) {
+    console.error('Approve cashier error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors de l'approbation." });
+  }
+});
+
+// Reject Cashier Request
+app.post('/api/store/reject-cashier', async (req, res) => {
+  try {
+    const { storeId, memberId, managerUid } = req.body;
+    if (!storeId || !memberId) {
+      return res.status(400).json({ error: "storeId et memberId sont requis." });
+    }
+
+    res.json({
+      success: true,
+      storeId,
+      memberId,
+      status: 'rejected',
+      message: "La demande du caissier a été refusée."
+    });
+  } catch (error: any) {
+    console.error('Reject cashier error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors du refus." });
+  }
+});
+
 app.post('/api/team/invite-cashier', async (req, res) => {
   try {
     const { email, name, role = 'CASHIER', storeId, pinCode, managerUid, managerEmail, orgName } = req.body;

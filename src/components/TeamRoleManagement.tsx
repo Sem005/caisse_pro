@@ -4,7 +4,7 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { useAuth } from '../hooks/useAuth';
 import { isManagerOrOwner } from '../lib/permissions';
-import { Users, UserPlus, Shield, Key, Trash2, Edit2, Check, X, Loader2, Mail, UserCheck, Lock, Power, RefreshCw, ShoppingBag, History } from 'lucide-react';
+import { Users, UserPlus, Shield, Key, Trash2, Edit2, Check, X, Loader2, Mail, UserCheck, Lock, Power, RefreshCw, ShoppingBag, History, Copy, Clock, CheckCircle2, XCircle, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 
@@ -16,6 +16,11 @@ export default function TeamRoleManagement() {
 
   const [members, setMembers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [storeDetails, setStoreDetails] = useState<any>(null);
+  const [generatingCode, setGeneratingCode] = useState(false);
+  const [durationDays, setDurationDays] = useState(7);
+  const [copied, setCopied] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<any | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -31,6 +36,18 @@ export default function TeamRoleManagement() {
     pinCode: '',
   });
   const [submitting, setSubmitting] = useState(false);
+
+  // Subscribe to store join code details
+  useEffect(() => {
+    if (!currentOrg?.id) return;
+    const storeRef = doc(db, 'stores', currentOrg.id);
+    const unsub = onSnapshot(storeRef, (snap) => {
+      if (snap.exists()) {
+        setStoreDetails(snap.data());
+      }
+    });
+    return () => unsub();
+  }, [currentOrg]);
 
   useEffect(() => {
     if (!currentOrg) return;
@@ -50,6 +67,127 @@ export default function TeamRoleManagement() {
 
     return () => unsubscribe();
   }, [currentOrg]);
+
+  const handleGenerateJoinCode = async (days: number = durationDays) => {
+    if (!currentOrg?.id) return;
+    setGeneratingCode(true);
+    try {
+      const res = await fetch('/api/store/generate-join-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storeId: currentOrg.id, durationDays: days })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Erreur lors de la génération du code.");
+      }
+
+      const expiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+      const storeRef = doc(db, 'stores', currentOrg.id);
+      await setDoc(storeRef, {
+        storeId: currentOrg.id,
+        name: currentOrg.name,
+        joinCode: data.joinCode,
+        joinCodeExpiresAt: expiresAt,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      toast.success(`Nouveau code boutique généré : ${data.joinCode}`);
+    } catch (err: any) {
+      console.error("Generate join code error:", err);
+      toast.error(err.message || "Erreur lors de la génération du code.");
+    } finally {
+      setGeneratingCode(false);
+    }
+  };
+
+  const handleCopyCode = () => {
+    if (!storeDetails?.joinCode) return;
+    navigator.clipboard.writeText(storeDetails.joinCode);
+    setCopied(true);
+    toast.success("Code boutique copié dans le presse-papier !");
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleApproveCashier = async (member: any) => {
+    if (!currentOrg?.id) return;
+    try {
+      const memberRef = doc(db, 'organizations', currentOrg.id, 'members', member.id);
+      await updateDoc(memberRef, {
+        status: 'active',
+        updatedAt: serverTimestamp()
+      });
+
+      const targetUid = member.userId || member.id;
+      const userRef = doc(db, 'users', targetUid);
+      await updateDoc(userRef, {
+        status: 'active',
+        emailVerified: true,
+        isVerified: true,
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+
+      await fetch('/api/store/approve-cashier', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storeId: currentOrg.id, memberId: member.id, managerUid: user?.uid })
+      }).catch(() => {});
+
+      await addDoc(collection(db, 'organizations', currentOrg.id, 'audit_logs'), {
+        orgId: currentOrg.id,
+        storeId: currentOrg.id,
+        action: 'CASHIER_APPROVAL',
+        userId: user?.uid || '',
+        userEmail: user?.email || '',
+        userName: user?.displayName || 'Gérant',
+        details: `Demande caissier approuvée pour ${member.name || member.email}`,
+        createdAt: serverTimestamp()
+      });
+
+      toast.success(`Caissier ${member.name || member.email} approuvé avec succès !`);
+    } catch (err: any) {
+      toast.error("Erreur lors de l'approbation du caissier.");
+    }
+  };
+
+  const handleRejectCashier = async (member: any) => {
+    if (!currentOrg?.id) return;
+    try {
+      const memberRef = doc(db, 'organizations', currentOrg.id, 'members', member.id);
+      await updateDoc(memberRef, {
+        status: 'rejected',
+        updatedAt: serverTimestamp()
+      });
+
+      const targetUid = member.userId || member.id;
+      const userRef = doc(db, 'users', targetUid);
+      await updateDoc(userRef, {
+        status: 'rejected',
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+
+      await fetch('/api/store/reject-cashier', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ storeId: currentOrg.id, memberId: member.id, managerUid: user?.uid })
+      }).catch(() => {});
+
+      await addDoc(collection(db, 'organizations', currentOrg.id, 'audit_logs'), {
+        orgId: currentOrg.id,
+        storeId: currentOrg.id,
+        action: 'CASHIER_REJECTION',
+        userId: user?.uid || '',
+        userEmail: user?.email || '',
+        userName: user?.displayName || 'Gérant',
+        details: `Demande caissier refusée pour ${member.name || member.email}`,
+        createdAt: serverTimestamp()
+      });
+
+      toast.info(`La demande de ${member.name || member.email} a été refusée.`);
+    } catch (err: any) {
+      toast.error("Erreur lors du refus de la demande.");
+    }
+  };
 
   const handleOpenAdd = () => {
     setEditingMember(null);
@@ -262,42 +400,184 @@ export default function TeamRoleManagement() {
 
   if (!isManager) return null;
 
+  const pendingMembers = members.filter(m => m.status === 'pending');
+  const activeOrDisabledMembers = members.filter(m => m.status !== 'pending');
+
+  const codeExpiresDate = storeDetails?.joinCodeExpiresAt 
+    ? new Date(typeof storeDetails.joinCodeExpiresAt === 'number' ? storeDetails.joinCodeExpiresAt : storeDetails.joinCodeExpiresAt.toMillis ? storeDetails.joinCodeExpiresAt.toMillis() : Date.now())
+    : null;
+
+  const isCodeExpired = codeExpiresDate ? Date.now() > codeExpiresDate.getTime() : false;
+
   return (
     <div className="bg-white p-8 sm:p-10 rounded-[40px] border border-[#E6E6E6] shadow-xl shadow-black/[0.02] space-y-8 relative overflow-hidden mt-8">
+      {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#F5F5F0]">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-[#5A5A40] flex items-center justify-center text-white shadow-lg shadow-[#5A5A40]/20">
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl font-serif font-bold text-[#1A1A19]">Gestion de l'Équipe & Caissiers</h3>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Rattachement Multi-Boutique (Multi-Tenant)</p>
+            <h3 className="text-xl font-serif font-bold text-[#1A1A19]">Gestion de l'Équipe & Code Boutique</h3>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[#8E9299]">Rattachement par Code & Validation Gérant</p>
           </div>
         </div>
 
         <button
           onClick={handleOpenAdd}
-          className="flex items-center gap-2 bg-[#5A5A40] text-white px-5 py-3 rounded-2xl text-[11px] font-bold uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-[#5A5A40]/20"
+          className="flex items-center gap-2 bg-stone-100 text-stone-700 px-4 py-2.5 rounded-2xl text-[10px] font-bold uppercase tracking-widest hover:bg-stone-200 transition-all border border-stone-200"
         >
           <UserPlus className="w-4 h-4" />
-          <span>Inviter / Créer Caissier</span>
+          <span>Ajout Manuel</span>
         </button>
       </div>
 
-      {/* Members List */}
-      {loading ? (
-        <div className="py-12 flex justify-center items-center">
-          <Loader2 className="w-6 h-6 text-[#5A5A40] animate-spin" />
+      {/* STORE JOIN CODE SECTION */}
+      <div className="p-6 bg-amber-50/60 rounded-3xl border border-amber-200/80 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-md">
+              <Key className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-base font-bold text-amber-950 font-serif">Code de Rattachement Boutique</h4>
+              <p className="text-xs text-amber-800">Donnez ce code unique aux futurs caissiers pour qu'ils s'inscrivent.</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select
+              value={durationDays}
+              onChange={(e) => setDurationDays(Number(e.target.value))}
+              className="px-3 py-2 bg-white rounded-xl text-xs font-bold text-amber-900 border border-amber-300 outline-none"
+            >
+              <option value={1}>Valide 24 Heures</option>
+              <option value={3}>Valide 3 Jours</option>
+              <option value={7}>Valide 7 Jours</option>
+              <option value={30}>Valide 30 Jours</option>
+            </select>
+
+            <button
+              onClick={() => handleGenerateJoinCode(durationDays)}
+              disabled={generatingCode}
+              className="px-4 py-2 bg-amber-900 hover:bg-black text-white rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 shadow-md disabled:opacity-50"
+            >
+              {generatingCode ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              <span>{storeDetails?.joinCode ? "Régénérer" : "Générer Code"}</span>
+            </button>
+          </div>
         </div>
-      ) : members.length === 0 ? (
-        <div className="p-8 text-center bg-[#F5F5F0]/50 rounded-2xl border border-dashed border-[#E6E6E6]">
-          <p className="text-sm text-[#8E9299] font-medium">
-            Aucun caissier rattaché à cette boutique. Vous êtes actuellement le seul gérant.
-          </p>
+
+        {storeDetails?.joinCode ? (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
+            <div className="flex items-center gap-4">
+              <span className="text-2xl font-mono font-black text-amber-950 tracking-wider bg-amber-100/60 px-4 py-2 rounded-xl border border-amber-300/60">
+                {storeDetails.joinCode}
+              </span>
+              <div>
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                  isCodeExpired ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'
+                }`}>
+                  <Clock className="w-3 h-3" />
+                  {isCodeExpired 
+                    ? 'Code Expiré - Régénérez-le' 
+                    : `Expire le ${codeExpiresDate?.toLocaleDateString('fr-FR')} à ${codeExpiresDate?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={handleCopyCode}
+              className="w-full sm:w-auto px-5 py-2.5 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2"
+            >
+              {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+              <span>{copied ? "Copié !" : "Copier le Code"}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="text-center py-4 bg-white/60 rounded-2xl border border-amber-200">
+            <p className="text-xs text-amber-800 font-medium">Aucun code boutique actif. Cliquez sur "Générer Code" pour autoriser de nouveaux caissiers à s'inscrire.</p>
+          </div>
+        )}
+      </div>
+
+      {/* PENDING APPROVAL REQUESTS SECTION */}
+      {pendingMembers.length > 0 && (
+        <div className="p-6 bg-amber-50/40 rounded-3xl border border-amber-200 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Clock className="w-5 h-5 text-amber-600" />
+              <h4 className="text-base font-bold text-stone-900 font-serif">
+                Demandes de Rattachement en Attente ({pendingMembers.length})
+              </h4>
+            </div>
+            <span className="px-3 py-1 bg-amber-200 text-amber-900 rounded-full text-[10px] font-bold uppercase tracking-wider">
+              Action requise
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {pendingMembers.map((m) => (
+              <div key={m.id} className="bg-white p-5 rounded-2xl border border-amber-300 shadow-sm space-y-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h5 className="text-sm font-bold text-stone-900">{m.name || 'Caissier'}</h5>
+                    <p className="text-xs text-stone-500">{m.email}</p>
+                    {m.createdAt && (
+                      <p className="text-[10px] text-stone-400 mt-1">
+                        Inscrit le {new Date(m.createdAt.toMillis ? m.createdAt.toMillis() : Date.now()).toLocaleDateString('fr-FR')}
+                      </p>
+                    )}
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider">
+                    En attente
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 pt-2 border-t border-stone-100">
+                  <button
+                    onClick={() => handleApproveCashier(m)}
+                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Approuver</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleRejectCashier(m)}
+                    className="flex-1 py-2.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-1.5"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    <span>Refuser</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {members.map((m) => {
+      )}
+
+      {/* ACTIVE TEAM MEMBERS LIST */}
+      <div className="space-y-4">
+        <h4 className="text-base font-bold text-stone-900 font-serif">Membres Actifs de l'Équipe</h4>
+
+        {loading ? (
+          <div className="py-12 flex justify-center items-center">
+            <Loader2 className="w-6 h-6 text-[#5A5A40] animate-spin" />
+          </div>
+        ) : activeOrDisabledMembers.length === 0 ? (
+          <div className="p-8 text-center bg-[#F5F5F0]/50 rounded-2xl border border-dashed border-[#E6E6E6]">
+            <p className="text-sm text-[#8E9299] font-medium">
+              Aucun autre membre actif pour le moment.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {activeOrDisabledMembers.map((m) => {
             const roleUpper = (m.role || 'CASHIER').toUpperCase();
             const isCashierRole = roleUpper === 'CASHIER' || roleUpper === 'VENDEUR';
             const isDisabled = m.status === 'disabled';
@@ -393,6 +673,7 @@ export default function TeamRoleManagement() {
           })}
         </div>
       )}
+      </div>
 
       {/* Modal Add/Edit Member */}
       {isModalOpen && (
