@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ShoppingCart, Package, BarChart2, CreditCard, Settings, LogOut, Power, User, Menu, X, Zap, ArrowLeft, Wallet, Bell, BadgeCheck, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOrganization } from '../hooks/useOrganization';
+import { isCashier } from '../lib/permissions';
 import { useNotifications } from '../hooks/useNotifications';
 import { cn } from '../lib/utils';
 import ConnectivityStatus from './ConnectivityStatus';
@@ -256,19 +257,21 @@ export default function Shell({
     ? displayName.slice(0, 2).toUpperCase()
     : displayName.split(' ').map((n: string) => n[0]).filter(Boolean).join('').toUpperCase().slice(0, 2) || 'U';
 
-  const baseTabs = [
-    { id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2, roles: ['owner', 'admin'] },
-    { id: 'pos', label: t('nav.pos'), icon: ShoppingCart, roles: ['owner', 'admin'] },
-    { id: 'inventory', label: t('nav.inventory'), icon: Package, roles: ['owner', 'admin'] },
-    { id: 'expenses', label: t('nav.expenses'), icon: Wallet, roles: ['owner', 'admin'] },
-    { id: 'sales', label: t('nav.sales'), icon: CreditCard, roles: ['owner', 'admin'] },
-    { id: 'credits', label: t('nav.credits'), icon: User, roles: ['owner', 'admin'] },
-    { id: 'subscription', label: t('nav.subscription'), icon: Zap, roles: ['owner'] },
-    { id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings, roles: ['owner', 'admin'] },
-  ].filter(tab => tab.roles.includes(userRole || ''));
+  const isUserCashier = isCashier(userRole);
+
+  const baseTabs: any[] = [
+    ...(!isUserCashier ? [{ id: 'dashboard', label: t('nav.dashboard'), icon: BarChart2 }] : []),
+    { id: 'pos', label: t('nav.pos'), icon: ShoppingCart },
+    ...(!isUserCashier ? [{ id: 'inventory', label: t('nav.inventory'), icon: Package }] : []),
+    ...(!isUserCashier ? [{ id: 'expenses', label: t('nav.expenses'), icon: Wallet }] : []),
+    { id: 'sales', label: t('nav.sales'), icon: CreditCard },
+    ...(!isUserCashier ? [{ id: 'credits', label: t('nav.credits'), icon: User }] : []),
+    ...(!isUserCashier ? [{ id: 'subscription', label: t('nav.subscription'), icon: Zap }] : []),
+    ...(!isUserCashier ? [{ id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings }] : []),
+  ];
 
   if (isAdmin) {
-    baseTabs.push({ id: 'admin', label: t('nav.admin', 'Administration'), icon: ShieldCheck, roles: ['owner', 'admin'] });
+    baseTabs.push({ id: 'admin', label: t('nav.admin', 'Administration'), icon: ShieldCheck });
   }
 
   const tabs = baseTabs;

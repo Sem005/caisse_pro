@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
-import { collection, query, where, onSnapshot, doc, getDoc, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, getDoc, updateDoc, collectionGroup } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from './useAuth';
 
@@ -66,15 +66,28 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
       console.warn("Owned organizations listener notice:", error?.message || error);
     });
 
-    // Organizations where the user is a member (using collectionGroup)
-    const qMember = query(collectionGroup(db, 'members'), where('userId', '==', user.uid));
-    const unsubscribeMember = onSnapshot(qMember, async (snapshot) => {
-      const memberOrgsPromises = snapshot.docs.map(async (memberDoc) => {
-        const orgId = memberDoc.data().orgId || memberDoc.ref.parent.parent?.id;
+    // Organizations where the user is a member (using collectionGroup by userId or email)
+    const qMemberUid = query(collectionGroup(db, 'members'), where('userId', '==', user.uid));
+    const qMemberEmail = user.email ? query(collectionGroup(db, 'members'), where('email', '==', user.email.toLowerCase())) : null;
+
+    const processMemberSnapshot = async (snapshot: any) => {
+      const memberOrgsPromises = snapshot.docs.map(async (memberDoc: any) => {
+        const data = memberDoc.data();
+        const orgId = data.orgId || memberDoc.ref.parent.parent?.id;
         if (!orgId) return null;
+
+        // Auto-link UID if matched by email
+        if (user.email && data.email === user.email.toLowerCase() && data.userId !== user.uid) {
+          try {
+            await updateDoc(memberDoc.ref, { userId: user.uid });
+          } catch (e) {
+            console.warn("Notice auto-linking member UID:", e);
+          }
+        }
+
         try {
           const orgSnap = await getDoc(doc(db, 'organizations', orgId));
-          return orgSnap.exists() ? { id: orgSnap.id, ...orgSnap.data(), role: memberDoc.data().role } : null;
+          return orgSnap.exists() ? { id: orgSnap.id, ...orgSnap.data(), role: data.role } : null;
         } catch (err: any) {
           console.warn(`Notice fetching organization ${orgId} for member:`, err?.message || err);
           return null;
@@ -86,17 +99,31 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
 
       setMemberships(prev => {
         const ownedOrgs = prev.filter(p => p.role === 'owner');
-        // Filter out any duplicates that might be in ownedOrgs already
-        const uniqueMemberOrgs = memberOrgs.filter(m => !ownedOrgs.some(o => o.id === m.id));
-        return [...ownedOrgs, ...uniqueMemberOrgs];
+        const existingIds = new Set(ownedOrgs.map(o => o.id));
+        const newMemberships = [...ownedOrgs];
+
+        for (const m of memberOrgs) {
+          if (!existingIds.has(m.id)) {
+            existingIds.add(m.id);
+            newMemberships.push(m);
+          }
+        }
+        return newMemberships;
       });
-    }, (error) => {
-      console.warn("Member organizations listener notice:", error?.message || error);
+    };
+
+    const unsubscribeMemberUid = onSnapshot(qMemberUid, processMemberSnapshot, (error) => {
+      console.warn("Member UID listener notice:", error?.message || error);
     });
+
+    const unsubscribeMemberEmail = qMemberEmail ? onSnapshot(qMemberEmail, processMemberSnapshot, (error) => {
+      console.warn("Member email listener notice:", error?.message || error);
+    }) : () => {};
 
     return () => {
       unsubscribeOwned();
-      unsubscribeMember();
+      unsubscribeMemberUid();
+      unsubscribeMemberEmail();
     };
   }, [user]);
 

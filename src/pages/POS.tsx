@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { playAddToCartSound, playSaleSuccessSound } from '../lib/sounds';
 
 export default function POS() {
-  const { currentOrg } = useOrganization();
+  const { currentOrg, userRole } = useOrganization();
   const { user } = useAuth();
   const { sendNotification } = useNotifications();
   const { addToQueue } = useSyncQueue();
@@ -297,7 +297,7 @@ export default function POS() {
       try {
         await runTransaction(db, async (transaction) => {
           // Validation 4: Stock validation inside transaction (Read before write)
-          const productUpdates: { ref: any, newStock: number, name: string, minStock: number }[] = [];
+          const productUpdates: { ref: any, id: string, currentStock: number, newStock: number, quantity: number, name: string, minStock: number }[] = [];
           
           for (const item of cart) {
             const prodRef = doc(db, 'organizations', currentOrg.id, 'products', item.id);
@@ -318,7 +318,10 @@ export default function POS() {
             const newStock = currentStock - item.quantity;
             productUpdates.push({
               ref: prodRef,
+              id: item.id,
+              currentStock,
               newStock,
+              quantity: item.quantity,
               name: item.name,
               minStock
             });
@@ -330,11 +333,29 @@ export default function POS() {
 
           const saleRef = doc(collection(db, 'organizations', currentOrg.id, 'sales'));
           
-          // Execute stock updates
+          // Execute stock updates and record audit stock_movements
           productUpdates.forEach(update => {
             transaction.update(update.ref, {
               stock: update.newStock,
               updatedAt: serverTimestamp()
+            });
+
+            const moveRef = doc(collection(db, 'organizations', currentOrg.id, 'stock_movements'));
+            transaction.set(moveRef, {
+              orgId: currentOrg.id,
+              productId: update.id,
+              productName: update.name,
+              quantityDelta: -update.quantity,
+              stockBefore: update.currentStock,
+              stockAfter: update.newStock,
+              type: 'VENTE_AUTO',
+              userId: user.uid,
+              userEmail: user.email || '',
+              userName: user.displayName || t('team.roles.cashier.title'),
+              userRole: userRole || 'CASHIER',
+              reason: `Vente POS Ticket #${saleRef.id.slice(0, 8)}`,
+              saleId: saleRef.id,
+              createdAt: serverTimestamp()
             });
           });
 

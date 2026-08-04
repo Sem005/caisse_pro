@@ -4,6 +4,7 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { uploadImageToImgBB } from '../lib/imgbb';
 import { useOrganization } from '../hooks/useOrganization';
 import { useAuth } from '../hooks/useAuth';
+import { isManagerOrOwner, isCashier } from '../lib/permissions';
 import { formatCurrency, formatDate, cn } from '../lib/utils';
 import { Plus, Minus, Search, Edit2, Trash2, Package, X, Loader2, Save, Download, Tags, Filter, Scan, ChevronDown, Clock, User, AlertTriangle, RefreshCw, ShoppingBag, HandCoins } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -168,10 +169,11 @@ export default function Inventory() {
     });
   }, [combinedLogs, filterLogType]);
 
-  const canEdit = userRole === 'owner' || rolePermissions?.canEditProducts === true;
-  const canDelete = userRole === 'owner' || rolePermissions?.canDeleteProducts === true;
-  const canEditPrices = userRole === 'owner' || rolePermissions?.canEditPrices === true;
-  const canManageCategories = userRole === 'owner' || rolePermissions?.canManageCategories === true;
+  const isManager = isManagerOrOwner(userRole);
+  const canEdit = isManager || rolePermissions?.canEditProducts === true;
+  const canDelete = isManager || rolePermissions?.canDeleteProducts === true;
+  const canEditPrices = isManager || rolePermissions?.canEditPrices === true;
+  const canManageCategories = isManager || rolePermissions?.canManageCategories === true;
 
   const [products, setProducts] = useState<any[]>([]);
   const [recentAdjustments, setRecentAdjustments] = useState<Record<string, { type: 'up' | 'down'; timestamp: number }>>({});
@@ -499,6 +501,42 @@ export default function Inventory() {
           ...formData,
           updatedAt: serverTimestamp()
         });
+
+        // Audit log price/product changes
+        if (editingProduct.sellPrice !== formData.sellPrice || editingProduct.buyPrice !== formData.buyPrice) {
+          await addDoc(collection(db, 'organizations', currentOrg.id, 'audit_logs'), {
+            orgId: currentOrg.id,
+            action: 'PRICE_CHANGE',
+            userId: user?.uid || '',
+            userEmail: user?.email || '',
+            userName: user?.displayName || 'Gérant',
+            userRole: userRole || 'MANAGER',
+            details: `Modif prix ${formData.name}: Vente (${editingProduct.sellPrice} -> ${formData.sellPrice}), Achat (${editingProduct.buyPrice} -> ${formData.buyPrice})`,
+            beforeValue: { sellPrice: editingProduct.sellPrice, buyPrice: editingProduct.buyPrice },
+            afterValue: { sellPrice: formData.sellPrice, buyPrice: formData.buyPrice },
+            createdAt: serverTimestamp()
+          });
+        }
+
+        // Audit log stock change if modified via form
+        if (editingProduct.stock !== formData.stock) {
+          const delta = formData.stock - editingProduct.stock;
+          await addDoc(collection(db, 'organizations', currentOrg.id, 'stock_movements'), {
+            orgId: currentOrg.id,
+            productId: editingProduct.id,
+            productName: formData.name,
+            quantityDelta: delta,
+            stockBefore: editingProduct.stock || 0,
+            stockAfter: formData.stock,
+            type: delta > 0 ? 'ENTREE_STOCK' : 'AJUSTEMENT_MANUEL',
+            userId: user?.uid || '',
+            userEmail: user?.email || '',
+            userName: user?.displayName || 'Gérant',
+            userRole: userRole || 'MANAGER',
+            reason: `Ajustement fiche produit (${editingProduct.stock} -> ${formData.stock})`,
+            createdAt: serverTimestamp()
+          });
+        }
         
         addTimelineLog(
           'edit',
@@ -509,13 +547,43 @@ export default function Inventory() {
           'Appliqué'
         );
       } else {
-        await addDoc(collection(db, 'organizations', currentOrg.id, 'products'), {
+        const prodDoc = await addDoc(collection(db, 'organizations', currentOrg.id, 'products'), {
           ...formData,
           orgId: currentOrg.id,
           active: true,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
         });
+
+        // Audit log product creation
+        await addDoc(collection(db, 'organizations', currentOrg.id, 'audit_logs'), {
+          orgId: currentOrg.id,
+          action: 'PRODUCT_CREATE',
+          userId: user?.uid || '',
+          userEmail: user?.email || '',
+          userName: user?.displayName || 'Gérant',
+          userRole: userRole || 'MANAGER',
+          details: `Création produit ${formData.name} (Prix vente: ${formData.sellPrice}, Stock: ${formData.stock})`,
+          createdAt: serverTimestamp()
+        });
+
+        if (formData.stock > 0) {
+          await addDoc(collection(db, 'organizations', currentOrg.id, 'stock_movements'), {
+            orgId: currentOrg.id,
+            productId: prodDoc.id,
+            productName: formData.name,
+            quantityDelta: formData.stock,
+            stockBefore: 0,
+            stockAfter: formData.stock,
+            type: 'ENTREE_STOCK',
+            userId: user?.uid || '',
+            userEmail: user?.email || '',
+            userName: user?.displayName || 'Gérant',
+            userRole: userRole || 'MANAGER',
+            reason: 'Création initiale du produit',
+            createdAt: serverTimestamp()
+          });
+        }
         
         addTimelineLog(
           'creation',
@@ -593,6 +661,23 @@ export default function Inventory() {
       await updateDoc(doc(db, 'organizations', currentOrg.id, 'products', id), {
         stock: newStock,
         updatedAt: serverTimestamp()
+      });
+
+      // Record stock movement audit log
+      await addDoc(collection(db, 'organizations', currentOrg.id, 'stock_movements'), {
+        orgId: currentOrg.id,
+        productId: id,
+        productName: p.name,
+        quantityDelta: delta,
+        stockBefore: p.stock || 0,
+        stockAfter: newStock,
+        type: 'AJUSTEMENT_MANUEL',
+        userId: user?.uid || '',
+        userEmail: user?.email || '',
+        userName: user?.displayName || 'Gérant',
+        userRole: userRole || 'MANAGER',
+        reason: delta > 0 ? `Entrée manuelle (+${delta})` : `Ajustement/Prélèvement (${delta})`,
+        createdAt: serverTimestamp()
       });
 
       addTimelineLog(

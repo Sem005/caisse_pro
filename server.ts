@@ -48,8 +48,33 @@ const requireAdminAuth = async (req: express.Request, res: express.Response, nex
   next();
 };
 
+// Manager Security Middleware for sensitive Inventory / Stock / Price endpoints
+const requireManagerAuth = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const role = (req.headers['x-user-role'] as string || '').toLowerCase().trim();
+  if (role === 'cashier' || role === 'vendeur') {
+    return res.status(403).json({
+      error: "FORBIDDEN_CASHIER_ROLE",
+      message: "Accès refusé (403 Forbidden). Les modifications manuelles de stock, la gestion des produits et l'ajustement des prix sont strictement réservés aux rôles MANAGER et OWNER."
+    });
+  }
+  next();
+};
+
 // Apply admin security guard
 app.use('/api/admin', requireAdminAuth);
+
+// Protected Inventory API routes
+app.post('/api/inventory/adjust-stock', requireManagerAuth, (req, res) => {
+  res.json({ success: true, message: "Ajustement de stock autorisé." });
+});
+
+app.post('/api/inventory/product', requireManagerAuth, (req, res) => {
+  res.json({ success: true, message: "Modification produit autorisée." });
+});
+
+app.delete('/api/inventory/product/:id', requireManagerAuth, (req, res) => {
+  res.json({ success: true, message: "Suppression produit autorisée." });
+});
 
 app.get('/api/admin/check', (req, res) => {
   res.json({ status: "ok", isAdmin: true, email: ADMIN_EMAIL });

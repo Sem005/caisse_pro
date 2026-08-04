@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 
 import { useTranslation } from 'react-i18next';
 
+import TeamRoleManagement from './TeamRoleManagement';
+
 export default function OrganizationSettings() {
   const { currentOrg, setOrgId, userRole } = useOrganization();
   const { t } = useTranslation();
@@ -197,6 +199,9 @@ export default function OrganizationSettings() {
           </div>
         </div>
       </div>
+
+      {/* Team Roles & Permissions Section */}
+      <TeamRoleManagement />
     </div>
   );
 }

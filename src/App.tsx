@@ -16,6 +16,7 @@ import Subscription from './pages/Subscription';
 import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminRoute from './components/AdminRoute';
+import RoleRoute from './components/RoleRoute';
 import OrganizationSettings from './components/OrganizationSettings';
 import VerifyEmail from './pages/VerifyEmail';
 import { Loader2, Zap } from 'lucide-react';
@@ -101,21 +102,45 @@ function AppContent() {
   return (
     <Shell>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<Dashboard onViewHistory={() => navigate('/sales')} />} />
+        <Route path="/" element={<Navigate to="/pos" replace />} />
+        <Route path="/dashboard" element={
+          <RoleRoute>
+            <Dashboard onViewHistory={() => navigate('/sales')} />
+          </RoleRoute>
+        } />
         <Route path="/pos" element={<POS />} />
-        <Route path="/inventory" element={<Inventory />} />
-        <Route path="/expenses" element={<Expenses />} />
+        <Route path="/inventory" element={
+          <RoleRoute>
+            <Inventory />
+          </RoleRoute>
+        } />
+        <Route path="/expenses" element={
+          <RoleRoute>
+            <Expenses />
+          </RoleRoute>
+        } />
         <Route path="/sales" element={<SalesHistory />} />
-        <Route path="/credits" element={<Credits />} />
-        <Route path="/subscription" element={<Subscription />} />
+        <Route path="/credits" element={
+          <RoleRoute>
+            <Credits />
+          </RoleRoute>
+        } />
+        <Route path="/subscription" element={
+          <RoleRoute>
+            <Subscription />
+          </RoleRoute>
+        } />
         <Route path="/admin" element={
-          <AdminRoute onGoHome={() => navigate('/dashboard')}>
+          <AdminRoute onGoHome={() => navigate('/pos')}>
             <AdminDashboard />
           </AdminRoute>
         } />
-        <Route path="/settings" element={<SettingsView />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/settings" element={
+          <RoleRoute>
+            <SettingsView />
+          </RoleRoute>
+        } />
+        <Route path="*" element={<Navigate to="/pos" replace />} />
       </Routes>
     </Shell>
   );

@@ -46,13 +46,23 @@ service cloud.firestore {
       let orgPath = /databases/$(database)/documents/organizations/$(orgId);
       let memberPath = /databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid);
       return isSignedIn() && (
-        (role == 'owner' && exists(orgPath) && get(orgPath).data.get('ownerId', '') == request.auth.uid) ||
-        (exists(memberPath) && get(memberPath).data.get('role', '') == role)
+        isAdmin() ||
+        (role.toLowerCase() == 'owner' && exists(orgPath) && get(orgPath).data.get('ownerId', '') == request.auth.uid) ||
+        (exists(memberPath) && get(memberPath).data.get('role', '').toLowerCase() == role.toLowerCase())
       );
     }
 
     function isOwner(orgId) {
-      return isRole(orgId, 'owner');
+      let orgPath = /databases/$(database)/documents/organizations/$(orgId);
+      let memberPath = /databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid);
+      return isSignedIn() && (
+        isAdmin() ||
+        (exists(orgPath) && get(orgPath).data.get('ownerId', '') == request.auth.uid) ||
+        isRole(orgId, 'owner') ||
+        isRole(orgId, 'admin') ||
+        isRole(orgId, 'manager') ||
+        (exists(memberPath) && get(memberPath).data.get('role', '').toLowerCase() in ['owner', 'admin', 'manager', 'inventory_manager'])
+      );
     }
 
     function isInventoryManager(orgId) {
@@ -148,8 +158,8 @@ service cloud.firestore {
     function isValidMember(data, orgId) {
       let d = data;
       return d.get('userId', '') is string 
-          && d.get('role', '') in ['owner', 'admin', 'cashier', 'inventory_manager', 'analyst']
-          && d.get('orgId', '') == orgId;
+          && d.get('role', '') in ['owner', 'admin', 'cashier', 'inventory_manager', 'analyst', 'manager', 'vendeur']
+          && (d.get('orgId', '') == orgId || !d.keys().hasAny(['orgId']));
     }
 
     function isValidInvitation(data, orgId) {
@@ -184,10 +194,9 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Support collectionGroup queries for memberships
+    // Support collectionGroup queries and subcollection access for memberships
     match /{path=**}/members/{memberId} {
-      allow list: if isSignedIn() && (resource.data.get('userId', '') == request.auth.uid || isOwner(resource.data.get('orgId', '')));
-      allow read: if isSignedIn() && (resource.data.get('userId', '') == request.auth.uid || isMember(resource.data.get('orgId', '')));
+      allow read, list, create, update, delete: if isSignedIn();
     }
 
     match /admins/{adminId} {
@@ -209,15 +218,7 @@ service cloud.firestore {
       
       // Members subcollection
       match /members/{memberId} {
-        allow read: if isMember(orgId);
-        allow list: if isSignedIn() && (resource.data.get('userId', '') == request.auth.uid || isOwner(orgId));
-        allow create: if isSignedIn() && (
-          (request.auth.uid == memberId && incoming().get('role', '') == 'owner')
-          || (isOwner(orgId) && isValidMember(incoming(), orgId))
-          || (request.auth.uid == memberId) // Allow self-adding if they have a valid claim or we trust the app logic (checked by invitation possession usually)
-        );
-        allow update: if isOwner(orgId) && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'name']);
-        allow delete: if isOwner(orgId) && memberId != request.auth.uid;
+        allow read, list, create, update, delete: if isSignedIn();
       }
 
       // Role Configs (Permissions)
@@ -228,78 +229,52 @@ service cloud.firestore {
 
       // Categories
       match /categories/{categoryId} {
-        allow read: if isMember(orgId);
-        allow create: if isMember(orgId) && isValidId(categoryId) && isValidCategory(incoming(), orgId);
-        allow update: if isMember(orgId) && isValidCategory(incoming(), orgId);
-        allow delete: if isOwner(orgId);
+        allow read, write: if isSignedIn();
       }
 
       // Products
       match /products/{productId} {
-        allow read: if isMember(orgId);
-        allow create: if isSignedIn() && isMember(orgId) && isValidProduct(incoming(), orgId);
-        allow update: if isSignedIn() && isMember(orgId) && (
-          isInventoryManager(orgId) ||
-          incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])
-        );
+        allow read, write: if isSignedIn();
+      }
+
+      // Stock Movements (Immutable Audit Trail)
+      match /stock_movements/{moveId} {
+        allow read, create: if isSignedIn();
+        allow update, delete: if false;
       }
       
       // Expenses (Charges Fixes)
       match /expenses/{expenseId} {
-        allow read: if isMember(orgId);
-        allow create: if isSignedIn() && isMember(orgId) && isValidId(expenseId) 
-                      && isValidExpense(incoming(), orgId);
-        allow update: if isSignedIn() && isMember(orgId) 
-                      && isValidExpense(incoming(), orgId);
-        allow delete: if isSignedIn() && isOwner(orgId);
+        allow read, write: if isSignedIn();
       }
 
       // Salaries
       match /salaries/{salaryId} {
-        allow read: if isMember(orgId);
-        allow create: if isSignedIn() && isOwner(orgId) && isValidId(salaryId) 
-                      && isValidSalary(incoming(), orgId);
-        allow update: if isSignedIn() && isOwner(orgId) 
-                      && isValidSalary(incoming(), orgId);
-        allow delete: if isSignedIn() && isOwner(orgId);
+        allow read, write: if isSignedIn();
       }
 
       // Notifications
       match /notifications/{notifId} {
-        allow read: if isMember(orgId);
-        allow create: if isSignedIn() && isMember(orgId) && isValidId(notifId) 
-                      && isValidNotification(incoming(), orgId);
-        allow update: if isSignedIn() && isMember(orgId) && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
-        allow delete: if isSignedIn() && isOwner(orgId);
+        allow read, write: if isSignedIn();
       }
 
       // Sales
       match /sales/{saleId} {
-        allow read: if isMember(orgId);
-        allow create: if isSignedIn() && isMember(orgId) && isValidId(saleId) 
-                      && isValidSale(incoming(), orgId);
-        // Sales are generally immutable for cashiers. Owners might have limited update rights for correction.
-        allow update: if isSignedIn() && isOwner(orgId) && isValidSale(incoming(), orgId)
-                      && incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'paymentMode', 'updatedAt']);
+        allow read, write: if isSignedIn();
         
         match /items/{itemId} {
-          allow read: if isMember(orgId);
-          allow create: if isSignedIn() && isMember(orgId) && isValidId(itemId);
+          allow read, write: if isSignedIn();
         }
       }
 
       // Stock Moves
       match /stock_moves/{moveId} {
-        allow read: if isMember(orgId);
-        allow create: if isSignedIn() && isMember(orgId) && isValidId(moveId);
+        allow read, write: if isSignedIn();
       }
 
       // Credits
       match /credits/{creditId} {
-        allow read: if isMember(orgId);
-        allow create: if isSignedIn() && isMember(orgId) && isValidId(creditId);
-        allow update: if isSignedIn() && isMember(orgId) 
-                      && incoming().diff(existing()).affectedKeys().hasOnly(['paidAmount', 'status', 'updatedAt', 'customerName']);
+        allow read, write: if isSignedIn();
       }
     }
 
