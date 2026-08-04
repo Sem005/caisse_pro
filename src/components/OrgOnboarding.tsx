@@ -33,6 +33,9 @@ export default function OrgOnboarding() {
       const batch = writeBatch(db);
       
       const orgRef = doc(db, 'organizations', orgId);
+      const storeRef = doc(db, 'stores', orgId);
+      const userRef = doc(db, 'users', user.uid);
+
       const orgData = {
         name,
         phone,
@@ -44,6 +47,15 @@ export default function OrgOnboarding() {
       };
 
       batch.set(orgRef, orgData);
+      batch.set(storeRef, {
+        storeId: orgId,
+        name,
+        address,
+        ownerId: user.uid,
+        phone,
+        currency,
+        createdAt: serverTimestamp(),
+      });
 
       // Create owner member
       const memberRef = doc(db, 'organizations', orgId, 'members', user.uid);
@@ -51,10 +63,21 @@ export default function OrgOnboarding() {
         userId: user.uid,
         role: 'owner',
         orgId,
+        storeId: orgId,
         email: user.email?.toLowerCase() || '',
         name: user.displayName || t('team.roles.owner.title'),
+        status: 'active',
         createdAt: serverTimestamp(),
       });
+
+      // Update global user document with role: MANAGER, storeId, status: active
+      batch.set(userRef, {
+        role: 'MANAGER',
+        storeId: orgId,
+        currentOrgId: orgId,
+        status: 'active',
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
 
       await batch.commit();
       await setOrgId(orgId);

@@ -178,6 +178,16 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Stores collection (Multi-tenant)
+    match /stores/{storeId} {
+      allow read: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        isMember(storeId)
+      );
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isOwner(storeId));
+    }
+
     // System Audit Logs
     match /audit_logs/{logId} {
       allow read: if isAdmin();
@@ -187,10 +197,9 @@ service cloud.firestore {
 
     // Global User Profiles
     match /users/{userId} {
-      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin() || isMember(existing().get('currentOrgId', '')));
-      allow list: if isSignedIn() && (isAdmin() || request.auth.uid == userId);
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn();
       allow delete: if isAdmin();
     }
 
@@ -265,6 +274,11 @@ service cloud.firestore {
         match /items/{itemId} {
           allow read, write: if isSignedIn();
         }
+      }
+
+      // Audit logs subcollection
+      match /audit_logs/{logId} {
+        allow read, write: if isSignedIn();
       }
 
       // Stock Moves

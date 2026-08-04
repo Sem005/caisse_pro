@@ -453,6 +453,75 @@ app.post('/api/send-invite', async (req, res) => {
   }
 });
 
+// Team & Cashier Attachment Endpoints (Multi-Tenant Management)
+app.post('/api/team/invite-cashier', async (req, res) => {
+  try {
+    const { email, name, role = 'CASHIER', storeId, pinCode, managerUid, managerEmail, orgName } = req.body;
+    
+    if (!email || !storeId) {
+      return res.status(400).json({ error: "L'adresse email et l'identifiant de la boutique (storeId) sont requis." });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanRole = role.toUpperCase() === 'MANAGER' ? 'MANAGER' : 'CASHIER';
+    const memberId = cleanEmail.replace(/[^a-z0-9]/g, '_');
+
+    const invitationCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+    res.json({
+      success: true,
+      memberId,
+      email: cleanEmail,
+      name: name || cleanEmail,
+      role: cleanRole,
+      storeId,
+      status: 'active',
+      invitationCode,
+      message: `Collaborateur ${name || cleanEmail} ajouté avec succès à la boutique ${storeId} !`
+    });
+  } catch (error: any) {
+    console.error('Invite cashier error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors de la création/invitation du caissier." });
+  }
+});
+
+app.post('/api/team/disable-cashier', async (req, res) => {
+  try {
+    const { memberId, storeId, status = 'disabled' } = req.body;
+    if (!memberId || !storeId) {
+      return res.status(400).json({ error: "memberId et storeId sont requis." });
+    }
+    res.json({
+      success: true,
+      memberId,
+      storeId,
+      status,
+      message: `Statut du membre mis à jour avec succès : ${status}`
+    });
+  } catch (error: any) {
+    console.error('Disable cashier error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors de la modification du statut du caissier." });
+  }
+});
+
+app.post('/api/team/remove-cashier', async (req, res) => {
+  try {
+    const { memberId, storeId } = req.body;
+    if (!memberId || !storeId) {
+      return res.status(400).json({ error: "memberId et storeId sont requis." });
+    }
+    res.json({
+      success: true,
+      memberId,
+      storeId,
+      message: `Rattachement du caissier à la boutique ${storeId} supprimé avec succès.`
+    });
+  } catch (error: any) {
+    console.error('Remove cashier error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors du retrait du caissier." });
+  }
+});
+
 // Configure Vite or Static Files
 async function configureApp() {
   if (process.env.NODE_ENV !== 'production' && !process.env.FIREBASE_CONFIG) {

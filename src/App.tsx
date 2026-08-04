@@ -61,7 +61,7 @@ function SettingsView() {
 }
 
 function AppContent() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, logout, loading: authLoading } = useAuth();
   const { currentOrg, loading: orgLoading } = useOrganization();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -83,6 +83,33 @@ function AppContent() {
         <Route path="/login" element={<Login />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
+    );
+  }
+
+  if (profile?.status === 'disabled') {
+    return (
+      <div className="min-h-screen bg-[#F5F5F0] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-[32px] p-8 shadow-xl border border-red-100 text-center space-y-6">
+          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div>
+            <h2 className="text-xl font-bold font-serif text-stone-900 mb-2">Compte Désactivé</h2>
+            <p className="text-sm text-stone-600 leading-relaxed">
+              Votre compte caissier a été suspendu par le gérant de la boutique.
+              Veuillez contacter votre gérant pour réactiver votre accès.
+            </p>
+          </div>
+          <button
+            onClick={() => logout()}
+            className="w-full py-3.5 bg-stone-900 text-white rounded-2xl text-xs font-bold uppercase tracking-wider hover:bg-black transition-all shadow-md"
+          >
+            Se Déconnecter
+          </button>
+        </div>
+      </div>
     );
   }
 
