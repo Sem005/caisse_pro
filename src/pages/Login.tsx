@@ -3,7 +3,6 @@ import { useAuth } from '../hooks/useAuth';
 import { LogIn, ShoppingCart, ShieldCheck, Globe, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'motion/react';
 import { auth } from '../lib/firebase';
-import VerificationCodeModal from '../components/VerificationCodeModal';
 
 import Logo from '../components/Logo';
 
@@ -22,8 +21,6 @@ export default function Login() {
   const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [isVerificationModalOpen, setIsVerificationModalOpen] = useState(false);
-  const [registeredUser, setRegisteredUser] = useState<{ userId: string; email: string } | null>(null);
 
   const handleResetPassword = async () => {
     if (!email) {
@@ -64,12 +61,6 @@ export default function Login() {
       if (isRegister) {
         if (password.length < 6) throw new Error(t('login.alerts.password_too_short'));
         await signUpEmail(email, password, name);
-        if (auth.currentUser) {
-          setRegisteredUser({ userId: auth.currentUser.uid, email: auth.currentUser.email || email });
-          setIsVerificationModalOpen(true);
-        } else {
-          setSuccess("Inscription réussie ! Un code de vérification à 6 chiffres a été envoyé.");
-        }
       } else {
         await signInEmail(email, password);
       }
@@ -263,18 +254,6 @@ export default function Login() {
           <span>{t('login.footer')}</span>
         </p>
       </footer>
-
-      {registeredUser && (
-        <VerificationCodeModal
-          isOpen={isVerificationModalOpen}
-          onClose={() => setIsVerificationModalOpen(false)}
-          userId={registeredUser.userId}
-          email={registeredUser.email}
-          onSuccess={() => {
-            setIsVerificationModalOpen(false);
-          }}
-        />
-      )}
     </div>
   );
 }

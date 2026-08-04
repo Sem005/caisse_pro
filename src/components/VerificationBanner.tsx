@@ -12,12 +12,18 @@ export default function VerificationBanner() {
   const [dismissed, setDismissed] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Close modal automatically if email becomes verified
+  // Close modal automatically if email becomes verified, or open on first mount
   useEffect(() => {
     if (user?.emailVerified) {
       setIsModalOpen(false);
+    } else if (user && !user.emailVerified) {
+      const modalOpenedKey = `verification_modal_opened_${user.uid}`;
+      if (!sessionStorage.getItem(modalOpenedKey)) {
+        setIsModalOpen(true);
+        sessionStorage.setItem(modalOpenedKey, 'true');
+      }
     }
-  }, [user?.emailVerified]);
+  }, [user, user?.emailVerified]);
 
   if (!user || user.emailVerified) return null;
 

@@ -17,6 +17,7 @@ import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminRoute from './components/AdminRoute';
 import OrganizationSettings from './components/OrganizationSettings';
+import VerifyEmail from './pages/VerifyEmail';
 import { Loader2, Zap } from 'lucide-react';
 
 import { useTranslation } from 'react-i18next';
@@ -80,6 +81,15 @@ function AppContent() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+
+  if (!user.emailVerified) {
+    return (
+      <Routes>
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="*" element={<Navigate to="/verify-email" replace />} />
       </Routes>
     );
   }
