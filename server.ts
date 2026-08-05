@@ -157,6 +157,16 @@ app.post('/api/auth/verify-code', async (req, res) => {
       return res.status(400).json({ error: "L'identifiant utilisateur (userId) et le code sont requis." });
     }
     const result = await verifyCode(userId, code);
+
+    // Update Firestore user document so snapshot listeners register verification immediately
+    await dbAdmin.doc(`users/${userId}`).set({
+      emailVerified: true,
+      isVerified: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true }).catch((e) => {
+      console.warn("Could not set user verified state in Firestore:", e);
+    });
+
     res.json(result);
   } catch (error: any) {
     logBackendError('verify-code', error);

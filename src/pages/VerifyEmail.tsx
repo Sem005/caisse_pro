@@ -35,13 +35,7 @@ export default function VerifyEmail() {
     setTimeout(() => {
       inputRefs.current[0]?.focus();
     }, 200);
-
-    // Auto-trigger verification email code on mount if not already triggered
-    if (user && !hasSentInitialRef.current) {
-      hasSentInitialRef.current = true;
-      handleResend();
-    }
-  }, [user]);
+  }, []);
 
   const handleChange = (index: number, value: string) => {
     const cleaned = value.replace(/[^0-9]/g, '');
