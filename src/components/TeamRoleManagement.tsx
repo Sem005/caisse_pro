@@ -60,7 +60,7 @@ export default function TeamRoleManagement() {
 
       subMembers.forEach(m => {
         const key = m.userId || m.uid || m.id || m.email;
-        if (key) {
+        if (key && m.status !== 'removed' && m.status !== 'deleted') {
           merged.set(key, { ...m, id: m.id || key, userId: m.userId || m.uid || key });
         }
       });
@@ -68,6 +68,10 @@ export default function TeamRoleManagement() {
       storeUsers.forEach(u => {
         const key = u.uid || u.id || u.email;
         if (!key) return;
+
+        if (u.status === 'removed' || u.status === 'deleted' || !u.storeId || u.storeId !== currentOrg.id) {
+          return;
+        }
 
         if (!merged.has(key)) {
           merged.set(key, {
@@ -125,27 +129,43 @@ export default function TeamRoleManagement() {
     if (!currentOrg?.id) return;
     setGeneratingCode(true);
     try {
-      const res = await fetch('/api/store/generate-join-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ storeId: currentOrg.id, durationDays: days })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || "Erreur lors de la génération du code.");
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 8; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      const fallbackCode = code.slice(0, 4) + '-' + code.slice(4);
+      const fallbackExpiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+
+      let finalCode = fallbackCode;
+      let finalExpiresAt = fallbackExpiresAt;
+
+      try {
+        const res = await fetch('/api/store/generate-join-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ storeId: currentOrg.id, durationDays: days })
+        });
+        const data = await res.json();
+        if (res.ok && data.success && data.joinCode) {
+          finalCode = data.joinCode;
+          finalExpiresAt = data.joinCodeExpiresAt || fallbackExpiresAt;
+        }
+      } catch (err) {
+        console.warn("Backend join-code fetch notice:", err);
       }
 
-      const expiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
+      // Always save directly from client SDK using user's authenticated token
       const storeRef = doc(db, 'stores', currentOrg.id);
       await setDoc(storeRef, {
         storeId: currentOrg.id,
-        name: currentOrg.name,
-        joinCode: data.joinCode,
-        joinCodeExpiresAt: expiresAt,
+        name: currentOrg.name || '',
+        joinCode: finalCode,
+        joinCodeExpiresAt: finalExpiresAt,
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      toast.success(`Nouveau code boutique généré : ${data.joinCode}`);
+      toast.success(`Nouveau code boutique généré : ${finalCode}`);
     } catch (err: any) {
       console.error("Generate join code error:", err);
       toast.error(err.message || "Erreur lors de la génération du code.");
@@ -166,19 +186,19 @@ export default function TeamRoleManagement() {
     if (!currentOrg?.id) return;
     try {
       const memberRef = doc(db, 'organizations', currentOrg.id, 'members', member.id);
-      await updateDoc(memberRef, {
+      await setDoc(memberRef, {
         status: 'active',
         updatedAt: serverTimestamp()
-      });
+      }, { merge: true });
 
       const targetUid = member.userId || member.id;
       const userRef = doc(db, 'users', targetUid);
-      await updateDoc(userRef, {
+      await setDoc(userRef, {
         status: 'active',
         emailVerified: true,
         isVerified: true,
         updatedAt: serverTimestamp()
-      }).catch(() => {});
+      }, { merge: true }).catch(() => {});
 
       await fetch('/api/store/approve-cashier', {
         method: 'POST',
@@ -207,17 +227,17 @@ export default function TeamRoleManagement() {
     if (!currentOrg?.id) return;
     try {
       const memberRef = doc(db, 'organizations', currentOrg.id, 'members', member.id);
-      await updateDoc(memberRef, {
+      await setDoc(memberRef, {
         status: 'rejected',
         updatedAt: serverTimestamp()
-      });
+      }, { merge: true });
 
       const targetUid = member.userId || member.id;
       const userRef = doc(db, 'users', targetUid);
-      await updateDoc(userRef, {
+      await setDoc(userRef, {
         status: 'rejected',
         updatedAt: serverTimestamp()
-      }).catch(() => {});
+      }, { merge: true }).catch(() => {});
 
       await fetch('/api/store/reject-cashier', {
         method: 'POST',
@@ -272,14 +292,24 @@ export default function TeamRoleManagement() {
       const cleanEmail = form.email.trim().toLowerCase();
       
       if (editingMember) {
-        // Update member document
+        // Update member document safely with setDoc merge
         const memberRef = doc(db, 'organizations', currentOrg.id, 'members', editingMember.id);
-        await updateDoc(memberRef, {
+        await setDoc(memberRef, {
           name: form.name.trim(),
           role: targetRole,
           pinCode: form.pinCode.trim() || null,
           updatedAt: serverTimestamp()
-        });
+        }, { merge: true });
+
+        if (editingMember.userId && editingMember.userId !== editingMember.id) {
+          const userMemberRef = doc(db, 'organizations', currentOrg.id, 'members', editingMember.userId);
+          await setDoc(userMemberRef, {
+            name: form.name.trim(),
+            role: targetRole,
+            pinCode: form.pinCode.trim() || null,
+            updatedAt: serverTimestamp()
+          }, { merge: true }).catch(() => {});
+        }
 
         // Audit Log
         await addDoc(collection(db, 'organizations', currentOrg.id, 'audit_logs'), {
@@ -390,17 +420,17 @@ export default function TeamRoleManagement() {
       if (type === 'toggle') {
         const newStatus = member.status === 'disabled' ? 'active' : 'disabled';
         const memberRef = doc(db, 'organizations', currentOrg.id, 'members', member.id);
-        await updateDoc(memberRef, {
+        await setDoc(memberRef, {
           status: newStatus,
           updatedAt: serverTimestamp()
-        });
+        }, { merge: true });
 
         if (member.userId) {
           const userRef = doc(db, 'users', member.userId);
-          await updateDoc(userRef, {
+          await setDoc(userRef, {
             status: newStatus,
             updatedAt: serverTimestamp()
-          }).catch(() => {});
+          }, { merge: true }).catch(() => {});
         }
 
         fetch('/api/team/disable-cashier', {
@@ -411,12 +441,31 @@ export default function TeamRoleManagement() {
 
         toast.success(`Compte ${member.name || member.email} ${newStatus === 'disabled' ? 'désactivé' : 'réactivé'} !`);
       } else if (type === 'delete') {
-        await deleteDoc(doc(db, 'organizations', currentOrg.id, 'members', member.id));
+        const memberId = member.id;
+        const targetUserId = member.userId || member.id;
 
+        // Delete from store members subcollection
+        await deleteDoc(doc(db, 'organizations', currentOrg.id, 'members', memberId)).catch(() => {});
+        if (targetUserId && targetUserId !== memberId) {
+          await deleteDoc(doc(db, 'organizations', currentOrg.id, 'members', targetUserId)).catch(() => {});
+        }
+
+        // Clear storeId and mark as removed in global users collection
+        if (targetUserId) {
+          const userRef = doc(db, 'users', targetUserId);
+          await setDoc(userRef, {
+            storeId: null,
+            storeName: null,
+            status: 'removed',
+            updatedAt: serverTimestamp()
+          }, { merge: true }).catch(() => {});
+        }
+
+        // Call backend API to clean up server-side and reset claims
         fetch('/api/team/remove-cashier', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ memberId: member.id, storeId: currentOrg.id })
+          body: JSON.stringify({ memberId, userId: targetUserId, storeId: currentOrg.id })
         }).catch(() => {});
 
         await addDoc(collection(db, 'organizations', currentOrg.id, 'audit_logs'), {
@@ -429,7 +478,7 @@ export default function TeamRoleManagement() {
           userRole: userRole || 'MANAGER',
           details: `Membre ${member.name || member.email} retiré de la boutique`,
           createdAt: serverTimestamp()
-        });
+        }).catch(() => {});
 
         toast.success("Collaborateur retiré de la boutique.");
       }

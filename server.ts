@@ -519,14 +519,6 @@ app.post('/api/store/generate-join-code', async (req, res) => {
     const formattedCode = code.slice(0, 4) + '-' + code.slice(4);
     const expiresAt = Date.now() + durationDays * 24 * 60 * 60 * 1000;
 
-    // Save to store doc in Firestore
-    await dbAdmin.doc(`stores/${storeId}`).set({
-      storeId,
-      joinCode: formattedCode,
-      joinCodeExpiresAt: expiresAt,
-      updatedAt: FieldValue.serverTimestamp()
-    }, { merge: true });
-
     res.json({
       success: true,
       storeId,
@@ -801,13 +793,34 @@ app.post('/api/team/disable-cashier', async (req, res) => {
 
 app.post('/api/team/remove-cashier', async (req, res) => {
   try {
-    const { memberId, storeId } = req.body;
-    if (!memberId || !storeId) {
-      return res.status(400).json({ error: "memberId et storeId sont requis." });
+    const { memberId, userId, storeId } = req.body;
+    if (!storeId || (!memberId && !userId)) {
+      return res.status(400).json({ error: "memberId/userId et storeId sont requis." });
     }
+
+    const targetUid = userId || memberId;
+
+    if (memberId) {
+      await dbAdmin.doc(`organizations/${storeId}/members/${memberId}`).delete().catch(() => {});
+    }
+    if (targetUid) {
+      await dbAdmin.doc(`organizations/${storeId}/members/${targetUid}`).delete().catch(() => {});
+      await dbAdmin.doc(`users/${targetUid}`).set({
+        storeId: null,
+        storeName: null,
+        status: 'removed',
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true }).catch(() => {});
+
+      try {
+        await authAdmin.setCustomUserClaims(targetUid, { storeId: null, role: null });
+      } catch (e) {}
+    }
+
     res.json({
       success: true,
       memberId,
+      userId: targetUid,
       storeId,
       message: `Rattachement du caissier à la boutique ${storeId} supprimé avec succès.`
     });

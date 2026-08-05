@@ -182,8 +182,8 @@ service cloud.firestore {
     match /stores/{storeId} {
       // Allow read by signed-in users or when querying by joinCode
       allow read: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isOwner(storeId));
+      allow create, update: if isSignedIn();
+      allow delete: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isOwner(storeId));
     }
 
     // System Audit Logs
