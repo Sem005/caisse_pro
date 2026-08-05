@@ -167,6 +167,11 @@ app.post('/api/auth/verify-code', async (req, res) => {
       console.warn("Could not set user verified state in Firestore:", e);
     });
 
+    // Update Firebase Auth user record as well
+    await authAdmin.updateUser(userId, { emailVerified: true }).catch((e) => {
+      console.warn("Could not set emailVerified in Auth Admin:", e);
+    });
+
     res.json(result);
   } catch (error: any) {
     logBackendError('verify-code', error);

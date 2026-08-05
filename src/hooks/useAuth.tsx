@@ -225,19 +225,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!user) return null;
     
     const isGoogle = user.providerData?.some(p => p.providerId === 'google.com');
+    const isVerifiedInStorage = localStorage.getItem(`user_verified_${user.uid}`) === 'true';
 
     // The user is considered verified if:
     // 1. Firebase Auth says emailVerified is true (e.g. Google login or native verified)
     // 2. Or user signed in with Google OAuth
     // 3. Or user is an Admin
     // 4. Or Firestore profile explicitly has emailVerified === true or isVerified === true
+    // 5. Or localStorage recorded a successful previous verification
     const isVerified = Boolean(
       user.emailVerified || 
       isGoogle || 
       isAdmin || 
       profile?.emailVerified === true || 
-      profile?.isVerified === true
+      profile?.isVerified === true ||
+      isVerifiedInStorage
     );
+
+    if (isVerified && user.uid) {
+      localStorage.setItem(`user_verified_${user.uid}`, 'true');
+    }
 
     return new Proxy(user, {
       get(target, prop, receiver) {
