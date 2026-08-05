@@ -267,7 +267,7 @@ export default function Shell({
     { id: 'sales', label: t('nav.sales'), icon: CreditCard },
     ...(!isUserCashier ? [{ id: 'credits', label: t('nav.credits'), icon: User }] : []),
     ...(!isUserCashier ? [{ id: 'subscription', label: t('nav.subscription'), icon: Zap }] : []),
-    ...(!isUserCashier ? [{ id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings }] : []),
+    { id: 'settings', label: t('nav.settings', 'Paramètres'), icon: Settings },
   ];
 
   if (isAdmin) {

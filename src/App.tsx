@@ -168,11 +168,7 @@ function AppContent() {
             <AdminDashboard />
           </AdminRoute>
         } />
-        <Route path="/settings" element={
-          <RoleRoute>
-            <SettingsView />
-          </RoleRoute>
-        } />
+        <Route path="/settings" element={<SettingsView />} />
         <Route path="*" element={<Navigate to="/pos" replace />} />
       </Routes>
     </Shell>

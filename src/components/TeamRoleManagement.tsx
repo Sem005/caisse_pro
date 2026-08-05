@@ -50,23 +50,76 @@ export default function TeamRoleManagement() {
   }, [currentOrg]);
 
   useEffect(() => {
-    if (!currentOrg) return;
+    if (!currentOrg?.id) return;
 
-    const q = collection(db, 'organizations', currentOrg.id, 'members');
-    const unsubscribe = onSnapshot(q, (snap) => {
-      const list: any[] = [];
-      snap.forEach(d => {
-        list.push({ id: d.id, ...d.data() });
+    let subMembers: any[] = [];
+    let storeUsers: any[] = [];
+
+    const combineMembers = () => {
+      const merged = new Map<string, any>();
+
+      subMembers.forEach(m => {
+        const key = m.userId || m.uid || m.id || m.email;
+        if (key) {
+          merged.set(key, { ...m, id: m.id || key, userId: m.userId || m.uid || key });
+        }
       });
-      setMembers(list);
+
+      storeUsers.forEach(u => {
+        const key = u.uid || u.id || u.email;
+        if (!key) return;
+
+        if (!merged.has(key)) {
+          merged.set(key, {
+            id: u.uid || u.id,
+            userId: u.uid || u.id,
+            email: u.email,
+            name: u.displayName || u.name || u.email,
+            role: u.role || 'cashier',
+            status: u.status || 'pending',
+            pinCode: u.pinCode || null,
+            createdAt: u.createdAt,
+            updatedAt: u.updatedAt
+          });
+        } else {
+          const existing = merged.get(key);
+          merged.set(key, {
+            ...existing,
+            status: existing.status || u.status || 'pending',
+            pinCode: existing.pinCode || u.pinCode || null,
+            userId: existing.userId || u.uid || u.id,
+            name: existing.name || u.displayName || u.name || u.email
+          });
+        }
+      });
+
+      setMembers(Array.from(merged.values()));
       setLoading(false);
-    }, (error) => {
-      console.warn("Notice loading members:", error?.message || error);
-      setLoading(false);
+    };
+
+    const q1 = collection(db, 'organizations', currentOrg.id, 'members');
+    const unsub1 = onSnapshot(q1, (snap) => {
+      subMembers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      combineMembers();
+    }, (err) => {
+      console.warn("Notice loading members subcollection:", err);
+      combineMembers();
     });
 
-    return () => unsubscribe();
-  }, [currentOrg]);
+    const q2 = query(collection(db, 'users'), where('storeId', '==', currentOrg.id));
+    const unsub2 = onSnapshot(q2, (snap) => {
+      storeUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      combineMembers();
+    }, (err) => {
+      console.warn("Notice loading store users:", err);
+      combineMembers();
+    });
+
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }, [currentOrg?.id]);
 
   const handleGenerateJoinCode = async (days: number = durationDays) => {
     if (!currentOrg?.id) return;
