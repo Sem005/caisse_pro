@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
-import { collection, query, where, onSnapshot, doc, getDoc, updateDoc, collectionGroup } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, getDoc, updateDoc, setDoc, serverTimestamp, collectionGroup } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from './useAuth';
 
@@ -76,12 +76,31 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         const orgId = data.orgId || memberDoc.ref.parent.parent?.id;
         if (!orgId) return null;
 
-        // Auto-link UID if matched by email
-        if (user.email && data.email === user.email.toLowerCase() && data.userId !== user.uid) {
+        // Auto-link UID and ensure member document at organizations/{orgId}/members/{user.uid} exists
+        if (user.email && data.email === user.email.toLowerCase()) {
           try {
-            await updateDoc(memberDoc.ref, { userId: user.uid });
+            const uidMemberRef = doc(db, 'organizations', orgId, 'members', user.uid);
+            await setDoc(uidMemberRef, {
+              ...data,
+              orgId,
+              storeId: orgId,
+              userId: user.uid,
+              role: data.role || 'cashier',
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+
+            const userProfileRef = doc(db, 'users', user.uid);
+            await setDoc(userProfileRef, {
+              uid: user.uid,
+              email: user.email.toLowerCase(),
+              role: (data.role || 'CASHIER').toUpperCase(),
+              storeId: orgId,
+              currentOrgId: orgId,
+              status: 'active',
+              updatedAt: serverTimestamp()
+            }, { merge: true });
           } catch (e) {
-            console.warn("Notice auto-linking member UID:", e);
+            console.warn("Notice auto-linking member UID and profile:", e);
           }
         }
 

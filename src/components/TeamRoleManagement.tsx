@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { collection, query, where, onSnapshot, doc, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, onSnapshot, doc, setDoc, updateDoc, deleteDoc, addDoc, getDocs, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useOrganization } from '../hooks/useOrganization';
 import { useAuth } from '../hooks/useAuth';
@@ -20,6 +20,7 @@ export default function TeamRoleManagement() {
   const [generatingCode, setGeneratingCode] = useState(false);
   const [durationDays, setDurationDays] = useState(7);
   const [copied, setCopied] = useState(false);
+  const [quickEmailInput, setQuickEmailInput] = useState('semkolawole604@gmail.com');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<any | null>(null);
@@ -259,6 +260,77 @@ export default function TeamRoleManagement() {
       toast.info(`La demande de ${member.name || member.email} a été refusée.`);
     } catch (err: any) {
       toast.error("Erreur lors du refus de la demande.");
+    }
+  };
+
+  const handleQuickAssignCashier = async (emailToAssign: string) => {
+    if (!currentOrg?.id) {
+      toast.error("Aucune boutique sélectionnée.");
+      return;
+    }
+    const cleanEmail = emailToAssign.trim().toLowerCase();
+    if (!cleanEmail) {
+      toast.error("Saisissez une adresse email valide.");
+      return;
+    }
+
+    try {
+      const emailMemberId = cleanEmail.replace(/[^a-z0-9]/g, '_');
+      
+      // Update store member doc by email key
+      const memberRef = doc(db, 'organizations', currentOrg.id, 'members', emailMemberId);
+      await setDoc(memberRef, {
+        orgId: currentOrg.id,
+        storeId: currentOrg.id,
+        userId: emailMemberId,
+        email: cleanEmail,
+        name: cleanEmail.split('@')[0],
+        role: 'cashier',
+        status: 'active',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      // Update users collection by email key
+      const userDocRef = doc(db, 'users', emailMemberId);
+      await setDoc(userDocRef, {
+        uid: emailMemberId,
+        email: cleanEmail,
+        role: 'CASHIER',
+        storeId: currentOrg.id,
+        currentOrgId: currentOrg.id,
+        status: 'active',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      // Search if a user document exists with this email directly
+      const q = query(collection(db, 'users'), where('email', '==', cleanEmail));
+      const querySnap = await getDocs(q);
+      for (const uDoc of querySnap.docs) {
+        await setDoc(uDoc.ref, {
+          role: 'CASHIER',
+          storeId: currentOrg.id,
+          currentOrgId: currentOrg.id,
+          status: 'active',
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        // Also add member doc under user's actual UID
+        const uidMemberRef = doc(db, 'organizations', currentOrg.id, 'members', uDoc.id);
+        await setDoc(uidMemberRef, {
+          orgId: currentOrg.id,
+          storeId: currentOrg.id,
+          userId: uDoc.id,
+          email: cleanEmail,
+          role: 'cashier',
+          status: 'active',
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+
+      toast.success(`Rôle Caissier (CASHIER) attribué avec succès à ${cleanEmail} !`);
+    } catch (err: any) {
+      console.error("Erreur d'attribution directe :", err);
+      toast.error("Erreur lors de l'attribution du rôle : " + (err?.message || err));
     }
   };
 
@@ -605,6 +677,39 @@ export default function TeamRoleManagement() {
             <p className="text-xs text-amber-800 font-medium">Aucun code boutique actif. Cliquez sur "Générer Code" pour autoriser de nouveaux caissiers à s'inscrire.</p>
           </div>
         )}
+      </div>
+
+      {/* QUICK ROLE ASSIGNMENT TOOL */}
+      <div className="p-6 bg-slate-50 rounded-3xl border border-slate-200/80 space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0">
+            <UserCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-slate-900 font-serif">Attribution Rapide du Rôle Caissier</h4>
+            <p className="text-xs text-slate-500">Forcer l'attribution du rôle Caissier (CASHIER) sur un compte utilisateur spécifique.</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
+          <div className="relative flex-1 w-full">
+            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="email"
+              value={quickEmailInput}
+              onChange={(e) => setQuickEmailInput(e.target.value)}
+              placeholder="ex: semkolawole604@gmail.com"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 font-bold text-xs outline-none focus:border-slate-800"
+            />
+          </div>
+          <button
+            onClick={() => handleQuickAssignCashier(quickEmailInput)}
+            className="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 shrink-0 shadow-md"
+          >
+            <Shield className="w-4 h-4 text-emerald-400" />
+            <span>Attribuer le Rôle Caissier</span>
+          </button>
+        </div>
       </div>
 
       {/* PENDING APPROVAL REQUESTS SECTION */}

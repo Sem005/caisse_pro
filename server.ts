@@ -830,6 +830,151 @@ app.post('/api/team/remove-cashier', async (req, res) => {
   }
 });
 
+// Admin verification route: Inspect role for any email
+app.post('/api/admin/check-user', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: "L'adresse email est requise." });
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    
+    let authUser = null;
+    try {
+      authUser = await authAdmin.getUserByEmail(cleanEmail);
+    } catch (e: any) {
+      console.log(`Auth lookup note for ${cleanEmail}:`, e?.message);
+    }
+
+    let userDoc = null;
+    let uid = authUser?.uid;
+    if (uid) {
+      const snap = await dbAdmin.doc(`users/${uid}`).get();
+      if (snap.exists) userDoc = snap.data();
+    } else {
+      // Search users by email query
+      const usersSnap = await dbAdmin.collection('users').where('email', '==', cleanEmail).limit(1).get();
+      if (!usersSnap.empty) {
+        userDoc = usersSnap.docs[0].data();
+        uid = usersSnap.docs[0].id;
+      }
+    }
+
+    // Search members subcollections
+    const membersSnap = await dbAdmin.collectionGroup('members').where('email', '==', cleanEmail).get();
+    const memberships = membersSnap.docs.map(doc => ({
+      path: doc.ref.path,
+      data: doc.data()
+    }));
+
+    res.json({
+      success: true,
+      email: cleanEmail,
+      uid: uid || null,
+      authUser: authUser ? {
+        uid: authUser.uid,
+        email: authUser.email,
+        customClaims: authUser.customClaims || {}
+      } : null,
+      userDoc,
+      memberships
+    });
+  } catch (error: any) {
+    console.error('Check user error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors de la vérification de l'utilisateur." });
+  }
+});
+
+// Admin force cashier route: Set CASHIER role in Auth and Firestore
+app.post('/api/admin/force-cashier', async (req, res) => {
+  try {
+    const { email, storeId } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: "L'adresse email est requise." });
+    }
+    const cleanEmail = email.trim().toLowerCase();
+
+    let uid = null;
+    try {
+      const authUser = await authAdmin.getUserByEmail(cleanEmail);
+      uid = authUser.uid;
+    } catch (e) {
+      // Search users collection
+      const usersSnap = await dbAdmin.collection('users').where('email', '==', cleanEmail).limit(1).get();
+      if (!usersSnap.empty) {
+        uid = usersSnap.docs[0].id;
+      }
+    }
+
+    if (!uid) {
+      return res.status(404).json({
+        error: `Aucun compte Firebase Auth ou document utilisateur n'a été trouvé pour ${cleanEmail}. L'utilisateur doit d'abord s'inscrire ou se connecter au moins une fois.`
+      });
+    }
+
+    // Determine target storeId if not provided
+    let targetStoreId = storeId;
+    if (!targetStoreId) {
+      const userSnap = await dbAdmin.doc(`users/${uid}`).get();
+      if (userSnap.exists) {
+        targetStoreId = userSnap.data()?.storeId || userSnap.data()?.currentOrgId;
+      }
+    }
+
+    // 1. Update user profile document in Firestore
+    const userUpdate: any = {
+      role: 'CASHIER',
+      status: 'active',
+      emailVerified: true,
+      isVerified: true,
+      updatedAt: FieldValue.serverTimestamp()
+    };
+    if (targetStoreId) {
+      userUpdate.storeId = targetStoreId;
+      userUpdate.currentOrgId = targetStoreId;
+    }
+
+    await dbAdmin.doc(`users/${uid}`).set(userUpdate, { merge: true });
+
+    // 2. Update store member document if storeId exists
+    if (targetStoreId) {
+      await dbAdmin.doc(`organizations/${targetStoreId}/members/${uid}`).set({
+        orgId: targetStoreId,
+        storeId: targetStoreId,
+        userId: uid,
+        email: cleanEmail,
+        role: 'cashier',
+        status: 'active',
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+    }
+
+    // 3. Update Firebase Auth Custom Claims
+    try {
+      await authAdmin.setCustomUserClaims(uid, {
+        role: 'CASHIER',
+        status: 'active',
+        storeId: targetStoreId || null
+      });
+    } catch (claimsErr) {
+      console.warn("Could not set custom claims:", claimsErr);
+    }
+
+    res.json({
+      success: true,
+      email: cleanEmail,
+      uid,
+      storeId: targetStoreId || null,
+      role: 'CASHIER',
+      status: 'active',
+      message: `Rôle Caissier (CASHIER) attribué avec succès à ${cleanEmail} !`
+    });
+  } catch (error: any) {
+    console.error('Force cashier error:', error);
+    res.status(500).json({ error: error.message || "Erreur lors de l'attribution du rôle caissier." });
+  }
+});
+
 // Configure Vite or Static Files
 async function configureApp() {
   if (process.env.NODE_ENV !== 'production' && !process.env.FIREBASE_CONFIG) {
