@@ -622,6 +622,14 @@ app.post('/api/store/join-with-code', async (req, res) => {
       console.warn("Custom claims warning:", e);
     }
 
+    // 7. Send Email Verification OTP Code automatically
+    let emailResult = null;
+    try {
+      emailResult = await sendVerificationCode(uid, cleanEmail);
+    } catch (emailErr: any) {
+      console.warn("Could not send verification email on cashier join:", emailErr?.message || emailErr);
+    }
+
     res.json({
       success: true,
       storeId,
@@ -632,7 +640,8 @@ app.post('/api/store/join-with-code', async (req, res) => {
       name: displayName,
       status: 'pending',
       role: 'CASHIER',
-      message: "Demande de rattachement envoyée au gérant. Votre compte est en attente de validation."
+      emailResult,
+      message: "Demande de rattachement envoyée au gérant. Un code de vérification a été envoyé à votre e-mail."
     });
   } catch (error: any) {
     console.error('Join store error:', error);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { Clock, XCircle, LogOut, RefreshCw, ShieldAlert, Store } from 'lucide-react';
+import { Clock, XCircle, LogOut, RefreshCw, ShieldAlert, Store, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function PendingApprovalScreen() {
@@ -25,11 +25,19 @@ export default function PendingApprovalScreen() {
         </div>
 
         <div>
-          <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-3 ${
-            isRejected ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900'
-          }`}>
-            {isRejected ? 'Demande Refusée' : 'En Attente de Validation'}
-          </span>
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+              isRejected ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900'
+            }`}>
+              {isRejected ? 'Demande Refusée' : 'En Attente de Validation'}
+            </span>
+            {user?.emailVerified && (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                E-mail vérifié
+              </span>
+            )}
+          </div>
 
           <h2 className="text-2xl font-serif font-bold text-stone-900 mb-2">
             {isRejected ? 'Accès Non Autorisé' : 'Demande Envoyée au Gérant'}
@@ -39,7 +47,7 @@ export default function PendingApprovalScreen() {
             {isRejected ? (
               'Votre demande de rattachement à la boutique a été refusée par le gérant. Veuillez contacter votre gérant ou vérifier le code boutique.'
             ) : (
-              'Votre inscription a bien été enregistrée. Votre compte est actuellement en attente d\'approbation par le gérant de la boutique.'
+              'Votre e-mail a été vérifié avec succès ! Votre compte est actuellement en attente d\'approbation finale par le gérant de la boutique.'
             )}
           </p>
         </div>

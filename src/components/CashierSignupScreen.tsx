@@ -64,7 +64,22 @@ export default function CashierSignupScreen({ onBackToLogin }: CashierSignupScre
         throw new Error(data.error || "Impossible de rattacher votre compte à la boutique. Vérifiez le code.");
       }
 
-      toast.success(`Inscription réussie ! Votre compte est rattaché à ${data.storeName || 'la boutique'} et est en attente de validation par le gérant.`);
+      // 3. Ensure client sends verification code request
+      try {
+        await fetch('/api/auth/send-verification-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: createdUser.uid, email: cleanEmail }),
+        });
+      } catch (e) {
+        console.warn("Client verification trigger warning:", e);
+      }
+
+      if (data.emailResult?.devCode) {
+        toast.success(`[Mode Test] Votre code de vérification est : ${data.emailResult.devCode}`);
+      } else {
+        toast.success(`Inscription réussie ! Un code de vérification à 6 chiffres a été envoyé à ${cleanEmail}.`);
+      }
     } catch (err: any) {
       console.error("Cashier signup error:", err);
       if (err.code === 'auth/email-already-in-use') {

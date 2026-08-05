@@ -88,8 +88,13 @@ function AppContent() {
     );
   }
 
-  if (profile?.status === 'pending' || profile?.status === 'rejected') {
-    return <PendingApprovalScreen />;
+  if (!user.emailVerified) {
+    return (
+      <Routes>
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="*" element={<Navigate to="/verify-email" replace />} />
+      </Routes>
+    );
   }
 
   if (profile?.status === 'disabled') {
@@ -119,13 +124,8 @@ function AppContent() {
     );
   }
 
-  if (!user.emailVerified) {
-    return (
-      <Routes>
-        <Route path="/verify-email" element={<VerifyEmail />} />
-        <Route path="*" element={<Navigate to="/verify-email" replace />} />
-      </Routes>
-    );
+  if (profile?.status === 'pending' || profile?.status === 'rejected') {
+    return <PendingApprovalScreen />;
   }
 
   if (!currentOrg) {
