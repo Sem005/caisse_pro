@@ -21,7 +21,7 @@ interface AuthContextType {
   loading: boolean;
   signIn: () => Promise<void>;
   signInEmail: (email: string, pass: string) => Promise<void>;
-  signUpEmail: (email: string, pass: string, name: string) => Promise<void>;
+  signUpEmail: (email: string, pass: string, name: string) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (data: any) => Promise<void>;
   sendVerification: () => Promise<void>;
@@ -185,6 +185,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       console.error('Erreur lors de l\'envoi du code OTP Brevo:', e);
     }
+
+    return res.user;
   };
 
   const logout = () => signOut(auth);

@@ -19,6 +19,7 @@ import AdminRoute from './components/AdminRoute';
 import RoleRoute from './components/RoleRoute';
 import OrganizationSettings from './components/OrganizationSettings';
 import VerifyEmail from './pages/VerifyEmail';
+import JoinTeamScreen from './pages/JoinTeamScreen';
 import { Loader2, Zap } from 'lucide-react';
 
 import { useTranslation } from 'react-i18next';
@@ -83,6 +84,7 @@ function AppContent() {
     return (
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/join" element={<JoinTeamScreen />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );

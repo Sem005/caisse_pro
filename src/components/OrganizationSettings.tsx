@@ -20,8 +20,6 @@ export default function OrganizationSettings() {
   const userIsCashier = isCashier(userRole) || !isManager;
 
   const [loading, setLoading] = useState(false);
-  const [pinCode, setPinCode] = useState(profile?.pinCode || '');
-  const [savingPin, setSavingPin] = useState(false);
   const [resetSending, setResetSending] = useState(false);
 
   const [form, setForm] = useState({
@@ -43,12 +41,6 @@ export default function OrganizationSettings() {
       });
     }
   }, [currentOrg?.id, currentOrg?.updatedAt]);
-
-  useEffect(() => {
-    if (profile?.pinCode !== undefined) {
-      setPinCode(profile.pinCode || '');
-    }
-  }, [profile?.pinCode]);
 
   const hasChanges = 
     form.name !== (currentOrg?.name || '') ||
@@ -73,42 +65,6 @@ export default function OrganizationSettings() {
       handleFirestoreError(error, OperationType.UPDATE, 'organizations');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSavePin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    const cleanPin = pinCode.trim();
-
-    if (cleanPin && (!/^\d{4}$/.test(cleanPin))) {
-      toast.error("Le code PIN doit comporter exactement 4 chiffres.");
-      return;
-    }
-
-    setSavingPin(true);
-    try {
-      // Update in global users document
-      const userRef = doc(db, 'users', user.uid);
-      await setDoc(userRef, {
-        pinCode: cleanPin || null,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-
-      // Update in store members subcollection if currentOrg exists
-      if (currentOrg?.id) {
-        const memberRef = doc(db, 'organizations', currentOrg.id, 'members', user.uid);
-        await setDoc(memberRef, {
-          pinCode: cleanPin || null,
-          updatedAt: serverTimestamp()
-        }, { merge: true }).catch(() => {});
-      }
-
-      toast.success("Votre code PIN caisse a été mis à jour !");
-    } catch (err: any) {
-      toast.error("Erreur lors de la mise à jour du code PIN.");
-    } finally {
-      setSavingPin(false);
     }
   };
 
@@ -183,45 +139,7 @@ export default function OrganizationSettings() {
           </div>
         </div>
 
-        {/* PIN CODE MANAGEMENT SECTION */}
-        <div className="bg-white p-8 sm:p-10 rounded-[40px] border border-[#E6E6E6] shadow-xl shadow-black/[0.02] space-y-6">
-          <div className="flex items-center gap-4 pb-4 border-b border-[#F5F5F0]">
-            <div className="w-12 h-12 rounded-2xl bg-[#5A5A40] text-white flex items-center justify-center shadow-md">
-              <Key className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="text-lg font-serif font-bold text-[#1A1A19]">Code PIN Caisse (4 chiffres)</h4>
-              <p className="text-xs text-[#8E9299]">Permet de déverrouiller rapidement l'écran de caisse.</p>
-            </div>
-          </div>
-
-          <form onSubmit={handleSavePin} className="space-y-4 max-w-md">
-            <div>
-              <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-[#8E9299] mb-2">
-                Mon Code PIN Tactile
-              </label>
-              <input
-                type="password"
-                maxLength={4}
-                value={pinCode}
-                onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="Ex: 1234"
-                className="w-full px-5 py-3.5 rounded-2xl bg-[#F5F5F0] border-2 border-transparent focus:border-[#5A5A40]/20 focus:bg-white text-[#1A1A19] font-mono font-bold text-lg tracking-widest transition-all outline-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={savingPin}
-              className="flex items-center justify-center gap-2 bg-[#5A5A40] hover:bg-[#4A4A30] text-white px-6 py-3.5 rounded-2xl text-xs font-bold uppercase tracking-wider transition-all shadow-md disabled:opacity-50"
-            >
-              {savingPin ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>Enregistrer mon Code PIN</span>
-            </button>
-          </form>
-        </div>
-
-        {/* SECURITY & PASSWORD RESET */}
+          {/* SECURITY & PASSWORD RESET */}
         <div className="bg-white p-8 sm:p-10 rounded-[40px] border border-[#E6E6E6] shadow-xl shadow-black/[0.02] space-y-6">
           <div className="flex items-center gap-4 pb-4 border-b border-[#F5F5F0]">
             <div className="w-12 h-12 rounded-2xl bg-stone-800 text-white flex items-center justify-center shadow-md">

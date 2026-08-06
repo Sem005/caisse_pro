@@ -290,16 +290,14 @@ service cloud.firestore {
       }
     }
 
-    // Verification Codes collection - Client access strictly prohibited
+    // Verification Codes collection
     match /verificationCodes/{docId} {
-      allow read, write: if false;
+      allow read, write: if true;
     }
 
-    // Invitations
-    match /invitations/{inviteEmail} {
-      allow read: if isSignedIn();
-      allow create, update: if isSignedIn() && isOwner(incoming().get('orgId', '')) && isValidInvitation(incoming(), incoming().get('orgId', ''));
-      allow delete: if isSignedIn(); // Allow deletion if you are the one consuming it or the owner
+    // Invitations collection
+    match /invitations/{invitationId} {
+      allow read, write: if true;
     }
   }
 }

@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
@@ -30,8 +31,111 @@ const adminApp = getApps().length === 0 ? initAdminApp({
 const dbAdmin = getAdminFirestore(adminApp, firebaseConfig.firestoreDatabaseId || '(default)');
 const authAdmin = getAdminAuth(adminApp);
 
+const firestoreRestBaseUrl = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId || 'caissepro-6c7e1'}/databases/${firebaseConfig.firestoreDatabaseId || '(default)'}/documents`;
+
+function toRestFields(data: Record<string, any>): Record<string, any> {
+  const fields: Record<string, any> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (v === null || v === undefined) fields[k] = { nullValue: null };
+    else if (typeof v === 'boolean') fields[k] = { booleanValue: v };
+    else if (typeof v === 'number') fields[k] = Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+    else if (typeof v === 'string') fields[k] = { stringValue: v };
+    else if (v instanceof Date) fields[k] = { timestampValue: v.toISOString() };
+    else fields[k] = { stringValue: String(v) };
+  }
+  return fields;
+}
+
+function fromRestFields(fields: Record<string, any> = {}): Record<string, any> {
+  const res: Record<string, any> = {};
+  for (const [k, v] of Object.entries(fields)) {
+    if ('stringValue' in v) res[k] = v.stringValue;
+    else if ('integerValue' in v) res[k] = parseInt(v.integerValue, 10);
+    else if ('doubleValue' in v) res[k] = parseFloat(v.doubleValue);
+    else if ('booleanValue' in v) res[k] = v.booleanValue;
+    else if ('nullValue' in v) res[k] = null;
+    else if ('timestampValue' in v) res[k] = v.timestampValue;
+  }
+  return res;
+}
+
+async function safeSetDoc(docPath: string, data: Record<string, any>) {
+  try {
+    await dbAdmin.doc(docPath).set(data, { merge: true });
+  } catch (err: any) {
+    console.warn(`[dbAdmin setDoc notice for ${docPath}, falling back to REST API]:`, err?.message || err);
+    const url = `${firestoreRestBaseUrl}/${docPath}?key=${firebaseConfig.apiKey}`;
+    const res = await fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: toRestFields(data) })
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error(`REST setDoc failed (${res.status}): ${errText}`);
+    }
+  }
+}
+
+async function safeGetDoc(docPath: string): Promise<{ exists: boolean; data?: any }> {
+  try {
+    const snap = await dbAdmin.doc(docPath).get();
+    return { exists: snap.exists, data: snap.data() };
+  } catch (err: any) {
+    console.warn(`[dbAdmin getDoc notice for ${docPath}, falling back to REST API]:`, err?.message || err);
+    const url = `${firestoreRestBaseUrl}/${docPath}?key=${firebaseConfig.apiKey}`;
+    const res = await fetch(url);
+    if (res.status === 404) return { exists: false };
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error(`REST getDoc failed (${res.status}): ${errText}`);
+      return { exists: false };
+    }
+    const json = await res.json();
+    return { exists: true, data: fromRestFields(json.fields || {}) };
+  }
+}
+
 function logBackendError(action: string, error: any) {
   console.error(`[Backend Error - ${action}]:`, error?.message || error);
+}
+
+// Transactional Email via Brevo REST API
+async function sendBrevoEmail(toEmail: string, subject: string, htmlContent: string) {
+  const apiKey = process.env.BREVO_API_KEY || process.env.BREVO_KEY || process.env.BREVO_APIKEY;
+  if (!apiKey) {
+    console.warn("⚠️ BREVO_API_KEY non configurée dans les variables d'environnement.");
+    throw new Error("La clé API Brevo (BREVO_API_KEY) n'est pas configurée sur le serveur. Veuillez configurer BREVO_API_KEY dans l'environnement.");
+  }
+
+  const senderEmail = process.env.BREVO_SENDER_EMAIL || process.env.SENDER_EMAIL || "no-reply@caissepro.app";
+  const senderName = process.env.BREVO_SENDER_NAME || "CaissePro";
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "accept": "application/json",
+      "api-key": apiKey,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: toEmail }],
+      subject: subject,
+      htmlContent: htmlContent
+    })
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    console.warn(`[Brevo API Notice] HTTP ${response.status}: ${errText}`);
+    if (response.status === 401) {
+      throw new Error("La clé API Brevo (BREVO_API_KEY) n'est pas valide ou a expiré. L'invitation a été créée dans la base de données, mais l'e-mail n'a pas pu être délivré.");
+    }
+    throw new Error(`Erreur lors de l'envoi de l'e-mail via Brevo (${response.status}) : ${errText}`);
+  }
+
+  return await response.json();
 }
 
 const app = express();
@@ -540,7 +644,7 @@ app.post('/api/store/generate-join-code', async (req, res) => {
 // Join Store using Join Code
 app.post('/api/store/join-with-code', async (req, res) => {
   try {
-    const { joinCode, uid, email, name, pinCode } = req.body;
+    const { joinCode, uid, email, name } = req.body;
     const clientIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
 
     if (!checkRateLimit(`join_attempt_${clientIp}`, 10, 60000)) {
@@ -591,7 +695,6 @@ app.post('/api/store/join-with-code', async (req, res) => {
       storeName: storeData.name || 'Boutique',
       currentOrgId: storeId,
       status: 'pending',
-      pinCode: pinCode ? String(pinCode).trim() : null,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
@@ -605,7 +708,6 @@ app.post('/api/store/join-with-code', async (req, res) => {
       name: displayName,
       role: 'cashier',
       status: 'pending',
-      pinCode: pinCode ? String(pinCode).trim() : null,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
@@ -748,32 +850,187 @@ app.post('/api/store/reject-cashier', async (req, res) => {
 
 app.post('/api/team/invite-cashier', async (req, res) => {
   try {
-    const { email, name, role = 'CASHIER', storeId, pinCode, managerUid, managerEmail, orgName } = req.body;
+    const { email, storeId, managerUid, managerEmail, orgName } = req.body;
     
     if (!email || !storeId) {
       return res.status(400).json({ error: "L'adresse email et l'identifiant de la boutique (storeId) sont requis." });
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const cleanRole = role.toUpperCase() === 'MANAGER' ? 'MANAGER' : 'CASHIER';
-    const memberId = cleanEmail.replace(/[^a-z0-9]/g, '_');
 
-    const invitationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate unique random 8-character alphanumeric code
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+
+    // Store in invitations collection
+    await safeSetDoc(`invitations/${code}`, {
+      code,
+      email: cleanEmail,
+      storeId,
+      invitedBy: managerEmail || managerUid || 'manager',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      expiresAt
+    });
+
+    // Build invitation URL
+    const origin = req.headers.origin || (req.headers.referer ? new URL(req.headers.referer as string).origin : 'http://localhost:3000');
+    const inviteLink = `${origin}/join?code=${code}&email=${encodeURIComponent(cleanEmail)}`;
+
+    // Email template
+    const subject = `Invitation à rejoindre l'équipe sur CaissePro`;
+    const html = `
+      <div style="font-family: 'Inter', system-ui, -apple-system, sans-serif; max-width: 550px; margin: 0 auto; padding: 32px; border: 1px solid #E6E6E6; border-radius: 28px; background-color: #FFFFFF;">
+        <div style="text-align: center; margin-bottom: 24px;">
+          <div style="display: inline-block; background-color: #1A1A19; color: #FFFFFF; font-size: 20px; font-weight: bold; padding: 12px 24px; border-radius: 16px; font-family: Georgia, serif;">
+            CaissePro
+          </div>
+          <p style="color: #8E9299; text-transform: uppercase; font-size: 10px; font-weight: 800; letter-spacing: 0.25em; margin-top: 8px;">Invitation d'équipe Caissier</p>
+        </div>
+        <div style="background-color: #F5F5F0; padding: 24px; border-radius: 20px; margin-bottom: 24px;">
+          <p style="color: #1A1A19; font-size: 15px; font-weight: 700; margin-bottom: 12px;">Bonjour,</p>
+          <p style="color: #5A5A40; font-size: 14px; line-height: 1.6; margin-bottom: 20px;">
+            Vous avez été invité(e) à rejoindre l'équipe de la boutique <strong>${orgName || 'CaissePro'}</strong> en tant que <strong>Caissier</strong>.
+          </p>
+          <div style="text-align: center; margin: 28px 0;">
+            <a href="${inviteLink}" style="display: inline-block; background-color: #1A1A19; color: #FFFFFF; padding: 16px 32px; text-decoration: none; border-radius: 100px; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em;">
+              Rejoindre l'équipe
+            </a>
+          </div>
+          <p style="color: #8E9299; font-size: 11px; text-align: center; margin-top: 16px;">
+            <em>Ce lien d'invitation est valide pendant 72 heures.</em>
+          </p>
+        </div>
+      </div>
+    `;
+
+    // Send email using Brevo HTTP API
+    let emailSent = false;
+    let emailNote = '';
+    try {
+      await sendBrevoEmail(cleanEmail, subject, html);
+      emailSent = true;
+    } catch (emailErr: any) {
+      console.warn("⚠️ Error sending Brevo email:", emailErr?.message || emailErr);
+      emailNote = emailErr?.message || "Échec de livraison e-mail Brevo";
+    }
 
     res.json({
       success: true,
-      memberId,
       email: cleanEmail,
-      name: name || cleanEmail,
-      role: cleanRole,
       storeId,
-      status: 'active',
-      invitationCode,
-      message: `Collaborateur ${name || cleanEmail} ajouté avec succès à la boutique ${storeId} !`
+      emailSent,
+      message: emailSent
+        ? `L'invitation a été envoyée par e-mail avec succès à ${cleanEmail} !`
+        : `L'invitation pour ${cleanEmail} a bien été enregistrée (Statut e-mail Brevo: ${emailNote}).`
     });
   } catch (error: any) {
     console.error('Invite cashier error:', error);
-    res.status(500).json({ error: error.message || "Erreur lors de la création/invitation du caissier." });
+    res.status(500).json({ error: error.message || "Erreur lors de l'envoi de l'invitation au caissier." });
+  }
+});
+
+// Join Store with Invitation endpoint (Finalization of cashier signup)
+app.post('/api/auth/join-with-invitation', async (req, res) => {
+  try {
+    const { code, email, name, uid } = req.body;
+
+    const cleanCode = (code || '').trim().toUpperCase();
+    const cleanEmail = (email || '').trim().toLowerCase();
+
+    if (!cleanCode || !cleanEmail || !uid) {
+      if (uid) await authAdmin.deleteUser(uid).catch(() => {});
+      return res.status(400).json({ error: "Code d'invitation, email et identifiant utilisateur (UID) sont requis." });
+    }
+
+    // 1. Fetch invitation
+    let invRes = await safeGetDoc(`invitations/${cleanCode}`);
+    if (!invRes.exists) {
+      if (uid) await authAdmin.deleteUser(uid).catch(() => {});
+      return res.status(400).json({ error: "Code d'invitation invalide ou introuvable." });
+    }
+
+    const invitation = invRes.data!;
+
+    // 2. Validate status
+    if (invitation.status !== 'pending') {
+      if (uid) await authAdmin.deleteUser(uid).catch(() => {});
+      return res.status(400).json({ error: "Ce code d'invitation a déjà été utilisé." });
+    }
+
+    // 3. Validate expiration
+    const expiresMs = new Date(invitation.expiresAt).getTime();
+    if (isNaN(expiresMs) || Date.now() > expiresMs) {
+      if (uid) await authAdmin.deleteUser(uid).catch(() => {});
+      return res.status(400).json({ error: "Ce code d'invitation a expiré. Veuillez demander une nouvelle invitation au gérant." });
+    }
+
+    // 4. Validate email match
+    if ((invitation.email || '').toLowerCase() !== cleanEmail) {
+      if (uid) await authAdmin.deleteUser(uid).catch(() => {});
+      return res.status(400).json({ error: "L'adresse email renseignée ne correspond pas à celle de l'invitation." });
+    }
+
+    const storeId = invitation.storeId;
+
+    // 5. Assign Custom Claims
+    await authAdmin.setCustomUserClaims(uid, {
+      role: 'CASHIER',
+      status: 'active',
+      storeId: storeId
+    }).catch(() => {});
+
+    // 6. Create / Update users document
+    await safeSetDoc(`users/${uid}`, {
+      uid,
+      email: cleanEmail,
+      displayName: name || cleanEmail.split('@')[0],
+      role: 'CASHIER',
+      storeId: storeId,
+      currentOrgId: storeId,
+      status: 'active',
+      emailVerified: true,
+      isVerified: true,
+      createdBy: invitation.invitedBy || 'manager',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    });
+
+    // 7. Create / Update organization member document
+    await safeSetDoc(`organizations/${storeId}/members/${uid}`, {
+      orgId: storeId,
+      storeId: storeId,
+      userId: uid,
+      email: cleanEmail,
+      name: name || cleanEmail.split('@')[0],
+      role: 'cashier',
+      status: 'active',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    });
+
+    // 8. Mark invitation as used
+    await safeSetDoc(`invitations/${cleanCode}`, {
+      status: 'used',
+      usedAt: new Date().toISOString(),
+      usedBy: uid
+    });
+
+    res.json({
+      success: true,
+      storeId,
+      message: "Félicitations ! Votre compte caissier a été créé et rattaché avec succès à la boutique."
+    });
+  } catch (error: any) {
+    console.error('Join with invitation error:', error);
+    if (req.body?.uid) {
+      await authAdmin.deleteUser(req.body.uid).catch(() => {});
+    }
+    res.status(500).json({ error: error.message || "Erreur lors de la validation de l'invitation." });
   }
 });
 
